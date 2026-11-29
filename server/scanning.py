@@ -174,6 +174,15 @@ def _sha_file(p):
 
 # ── PDFs ─────────────────────────────────────────────────────────────
 
+def doc_kind(exam):
+    """What kind of document an exam.json is: "exam" (a test), "assignment" or "handout" (no marks).
+    Before exam-builder/3 there were two kinds, and a "handout" was what's now an assignment."""
+    layout = ((exam or {}).get("settings") or {}).get("layout")
+    if layout == "handout" and (exam or {}).get("format") != "exam-builder/3":
+        return "assignment"
+    return layout if layout in ("assignment", "handout") else "exam"
+
+
 def latex_ok():
     return bool(shutil.which("pdflatex"))
 
@@ -733,7 +742,7 @@ def overview():
     total = sum(_points(_first(it)) for it in ex.exam.get("items") or [] if it.get("kind") == "question")
     return jsonify(
         exam={"title": ex.settings.get("title") or ex.e, "scan": bool(ex.settings.get("scan")), "versions": ex.versions,
-              "layout": ex.settings.get("layout") or "exam", "total": total},
+              "layout": doc_kind(ex.exam), "total": total},
         eval=ev and {"id": ev.get("id"), "name": ev.get("name") or ev.get("id"), "total": ev.get("total")},
         copies=copies, uploads=_uploads(ex), job=job, latex=latex_ok(), role=ex.role,
         wrote=_wrote(ex, ev, roster), nextBooklet=_next_booklet(printed), questions=_questions(ex),

@@ -101,7 +101,7 @@ export function scansPage({ $, esc, pageHTML, toast, confirmBox, go, api, render
   // ── The page ──
   function draw() {
     pathTo();
-        const X = S.exam, can = S.can, N = X.versions, what = X.layout === "handout" ? "handout" : "exam";   // what it is, in words
+        const X = S.exam, can = S.can, N = X.versions, what = ({ assignment: "assignment", handout: "handout" })[X.layout] || "test";   // what it is, in words
     const notes = [
       !S.latex ? `<p class="lt-note"><b>This Lectern can't make PDFs:</b> its server doesn't have LaTeX. Ask whoever runs it to install TeX Live (see the README).</p>` : "",
       !X.scan ? `<p class="lt-note"><b>Marking from scans is off for this ${what}.</b> Tick Marking from Scans in the <button type="button" class="lt-link" data-open>Exam Builder</button> (with nothing selected), save, then print it ${into ? "from the Exam Builder (Student Copy)" : "here"}: the student copy then has the corner squares and codes the grader needs.</p>` : "",
@@ -143,7 +143,7 @@ export function scansPage({ $, esc, pageHTML, toast, confirmBox, go, api, render
       const m = (res && res.mail) || {}, mailing = m.state === "running";
       const allDone = bs.length > 0 && ready === bs.length, nMatched = bs.length - loose;
       // Two buttons: the script (in the Exam Builder) and Upload Scans; how many are scanned is the list's first row.
-      const meter = `<div class="lx-adds sc-top"><button type="button" class="lt-btn" id="sc-edit" title="Its questions, answers and marking scheme, and its PDFs, in the Exam Builder">${DOC}Edit ${what === "handout" ? "Handout" : "Test"} Script</button>${res && S.can.print ? `<button type="button" class="lt-btn" id="sc-email"${allDone && !mailing ? "" : " disabled"} title="${allDone ? "Email each student their own booklet, marked: their pages with each question's score and comments drawn on, as a PDF" : "Once every booklet is graded"}">Email ${allDone ? (freshMail && freshMail < ready ? `${freshMail} New Booklet${freshMail === 1 ? "" : "s"}` : `${ready} Booklet${ready === 1 ? "" : "s"}`) : "Booklets"}</button>` : ""}</div>
+      const meter = `<div class="lx-adds sc-top"><button type="button" class="lt-btn" id="sc-edit" title="Its questions, answers and marking scheme, and its PDFs, in the Exam Builder">${DOC}Edit ${what[0].toUpperCase() + what.slice(1)} Script</button>${res && S.can.print ? `<button type="button" class="lt-btn" id="sc-email"${allDone && !mailing ? "" : " disabled"} title="${allDone ? "Email each student their own booklet, marked: their pages with each question's score and comments drawn on, as a PDF" : "Once every booklet is graded"}">Email ${allDone ? (freshMail && freshMail < ready ? `${freshMail} New Booklet${freshMail === 1 ? "" : "s"}` : `${ready} Booklet${ready === 1 ? "" : "s"}`) : "Booklets"}</button>` : ""}</div>
         ${ui.differ && ui.differ.length ? `<ul class="sc-looks"><li>${pl(ui.differ.length, "student already has", "students already have")} a different mark in the gradebook: <button type="button" class="lt-link" id="sc-replace">use the scanned ${ui.differ.length === 1 ? "mark" : "marks"}</button></li></ul>` : ""}
         ${job.state === "failed" ? `<p class="lt-note err">${esc(job.error || "The marking stopped.")} <button type="button" class="lt-link" data-scans>See the scans</button></p>` : ""}`;
       const sentLine = !res ? "" : [res.sent ? `Marks last put in the gradebook ${esc(when(res.sent.at)).replace(/\.$/, "")}.` : "",
@@ -154,7 +154,7 @@ export function scansPage({ $, esc, pageHTML, toast, confirmBox, go, api, render
       const pages = S.uploads.reduce((t, u) => t + (u.pages || 0), 0);
       // Part of the evaluation's Scripts and Scans (no heading of its own): the scans, under the script.
       box.innerHTML = `${notes}
-        ${changed ? `<p class="lt-note">The ${what === "handout" ? "handout" : "test"} has changed since it was printed: print it again before handing it out.</p>` : ""}
+        ${changed ? `<p class="lt-note">The ${what} has changed since it was printed: print it again before handing it out.</p>` : ""}
         ${meter}
         <div class="sc-up" id="sc-up"></div>
         ${X.scan ? `<div class="sc-qlist${res ? "" : " off"}">${res ? resultsHTML(res) : `<div class="hb lt-dc sc-dc"><section class="dc">

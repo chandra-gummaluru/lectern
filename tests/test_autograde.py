@@ -26,7 +26,7 @@ from server.autograde import grade, layout, report, scan  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BUILDER = os.path.join(ROOT, "tools", "exam-builder.html")
-NAMES = ["LET", "num", "fmtNum", "TOKEN", "isQ", "nodePoints", "variantFor", "numbering", "handout", "texEsc", "ptsTex", "cm",
+NAMES = ["LET", "num", "fmtNum", "TOKEN", "isQ", "nodePoints", "variantFor", "numbering", "KINDS", "layoutOf", "assignment", "handout", "paras", "paraTex", "texEsc", "ptsTex", "cm",
          "examSlug", "pts", "scanning", "spaced", "scanId", "scanCode", "spaceTex", "solutionTex", "markingTex", "itemize", "widestRow",
          "boxSizeTex", "studentInfoTex", "compTex", "bodyTex", "choicesTex", "nodeTex", "genTex"]
 
@@ -132,16 +132,57 @@ def test_without_scanning_nothing_changes():
     assert "\\ScanID" not in p.stdout and "\\ScanCode" not in p.stdout
 
 
-def test_a_handout_can_be_scanned_too():
-    # Marked from scans, a handout gets the codes and its answer spaces; without, it has neither (as before).
+def tex_of(exam, version=0):
+    p = subprocess.run(["node", "-e", builder_js()], input=json.dumps({"exam": exam, "version": version}), capture_output=True, text=True, timeout=60)
+    assert p.returncode == 0, p.stderr
+    return p.stdout
+
+
+def test_an_assignment_can_be_scanned_too():
+    # Marked from scans, an assignment gets the codes and its answer spaces; without, it has neither (as before).
     exam = make_exam()
-    exam["settings"]["layout"] = "handout"
+    exam["settings"]["layout"] = "assignment"
     run = lambda: subprocess.run(["node", "-e", builder_js()], input=json.dumps({"exam": exam, "version": 0}), capture_output=True, text=True, timeout=60).stdout
     on = run()
     assert "\\ScanCode{" in on and "\\ScanID{n6.space}" in on and "\\answerspace{3cm}" in on
     exam["settings"]["scan"] = False
     off = run()
     assert "\\ScanCode" not in off and "\\answerspace" not in off
+
+
+def test_a_handout_has_no_marks(tmp_path):
+    # A handout: its heading, sections that follow on (no new pages), its checklist; no questions, cover, scan codes
+    # or end-of-exam line, even with scanning ticked. And it compiles.
+    exam = make_exam()
+    exam["settings"].update(layout="handout", versions=1, date="Monday, January 12, 2027",
+                            checklist="Your report, as a PDF\nYour code, zipped", checklistTitle="What to submit")
+    exam["items"] = [{"kind": "page", "id": "s1", "title": "Overview", "body": "First paragraph.\nSecond paragraph, with $x^2$.\n\\begin{itemize}\n\\item one\n\\item two\n\\end{itemize}"},
+                     {"kind": "page", "id": "s2", "title": "Lab rules", "body": "Be kind."}] + exam["items"][:2]
+    tex = tex_of(exam)
+    assert "\\begin{questions}" not in tex and "\\question" not in tex and "\\MakeCoverPage" not in tex
+    assert "\\ScanCode" not in tex and "\\EndOfExam" not in tex and "\\clearpage" not in tex
+    assert "\\section*{Overview}" in tex and "\\section*{What to submit}" in tex
+    assert "\\begin{checklist}\n\\item Your report, as a PDF\n\\item Your code, zipped\n\\end{checklist}" in tex
+    assert "\\begin{paragraphs}\nFirst paragraph.\n\nSecond paragraph, with $x^2$.\n\\begin{itemize}\n\\item one\n\\item two\n\\end{itemize}\n\\end{paragraphs}" in tex
+    shutil.copy(os.path.join(ROOT, "tools", "course.cls"), tmp_path / "course.cls")
+    (tmp_path / "h.tex").write_text(tex, encoding="utf-8")
+    r = subprocess.run(["pdflatex", "-interaction=nonstopmode", "-halt-on-error", "h.tex"], cwd=tmp_path, capture_output=True, text=True, timeout=120)
+    assert r.returncode == 0, r.stdout[-3000:]
+
+
+def test_each_line_is_a_paragraph():
+    # A line of text is a paragraph (a blank line between them in the PDF); environments, display maths and
+    # comments are left as they are, and a run of blank lines is one break.
+    exam = make_exam()
+    exam["settings"]["scan"] = False
+    body = "One.\nTwo.\n\n\nThree, then a table:\n\\begin{tabular}{ll}\na & b \\\\\n\nc & d\n\\end{tabular}\n\\[\nx = 1\n\\]\n% a note\nFour \\\\\nstill four."
+    exam["items"][5]["variants"][0]["body"] = body
+    tex = tex_of(exam)
+    want = ("\\question[3] \\begin{paragraphs}\nOne.\n\nTwo.\n\nThree, then a table:\n\\begin{tabular}{ll}\na & b \\\\\n\nc & d\n\\end{tabular}"
+            "\n\\[\nx = 1\n\\]\n% a note\nFour \\\\\nstill four.\n\\end{paragraphs}")
+    assert want in tex, tex[tex.index("Question 6"):][:500]
+    one = make_exam()
+    assert "\\begin{paragraphs}" not in tex_of(one)          # one paragraph each: as before
 
 
 def test_layout_has_every_piece(built):

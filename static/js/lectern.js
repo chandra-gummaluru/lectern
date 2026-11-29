@@ -1027,7 +1027,7 @@ function offeringPage(c, t) {
       </section>
       <section class="lt-part">
         <div class="lt-part-head">${ICON.evals}<h2>Evaluations</h2></div>
-        <p class="lt-part-text">${o.grades ? `The assignments, tests and exams: weights, dates, files, and what happens if one is missed.${edit ? " Build each one's exam or handout from here." : ""}` : "No evaluations for this term yet."}</p>
+        <p class="lt-part-text">${o.grades ? `The assignments, tests and exams: weights, dates, files, and what happens if one is missed.${edit ? " Build each one's test or assignment from here." : ""}` : "No evaluations for this term yet."}</p>
         <div id="lt-loose"></div>
         <div class="lt-part-acts">${o.grades || edit ? `<button type="button" class="lt-btn${edit ? " primary" : ""}"${book("evals")}>${o.grades ? (edit ? "Open Evaluations" : "See Evaluations") : "Add Evaluations"}</button>` : ""}</div>
       </section>
@@ -1774,20 +1774,24 @@ async function requestsFor(c, t) {
   return S.user ? { url: `${await lecternURL()}request`, repo: curOwner() || S.user.handle, offering: `${c}/${t}` } : null;
 }
 
-// Each evaluation's exam or handout in an offering: the Exam Builder's open one, and every exam.json
+// What kind of document an exam.json is: "exam" (a test), "assignment" or "handout". Before exam-builder/3 a
+// "handout" was what's now an assignment.
+const docKind = d => (d.layout === "handout" && d.format !== "exam-builder/3" ? "assignment" : d.layout === "assignment" || d.layout === "handout" ? d.layout : "exam");
+// Each evaluation's test, assignment or handout in an offering: the Exam Builder's open one, and every exam.json
 // that names the evaluation it's for. → { evaluation id: { folder, total, layout } }
 async function docLinks(c, t) {
   const out = {}, x = Lectern.tools.exams, live = x && x.api ? x.api.state() : null;
-  const add = (folder, d) => { if (d.link && !out[d.link]) out[d.link] = { folder, total: num(d.total), layout: d.layout === "handout" ? "handout" : "exam", versions: Math.max(1, num(d.versions) || 1) }; };
+  const add = (folder, d) => { if (d.link && !out[d.link]) out[d.link] = { folder, total: num(d.total), layout: docKind(d), versions: Math.max(1, num(d.versions) || 1) }; };
   if (live && live.path && live.path.startsWith(`${c}/${t}/`)) add(live.path.split("/")[2], live);
   await Promise.all(offering(c, t).exams.map(async e => {
     if (live && live.path === `${c}/${t}/${e}/exam.json`) return;
-    try { const j = JSON.parse(await readPriv(`${c}/${t}/${e}/exam.json`) || "null"); if (j && j.settings) add(e, { link: j.settings.link, total: j.total, layout: j.settings.layout, versions: j.settings.versions }); } catch (_) {}
+    try { const j = JSON.parse(await readPriv(`${c}/${t}/${e}/exam.json`) || "null"); if (j && j.settings) add(e, { link: j.settings.link, total: j.total, format: j.format, layout: j.settings.layout, versions: j.settings.versions }); } catch (_) {}
   }));
   return out;
 }
 
-// Build, from an evaluation in Grades: open its exam or handout, or start one, named after it and dated.
+// Build, from an evaluation in Grades: open its test or assignment, or start one (a test for a test or an exam,
+// otherwise an assignment), named after it and dated.
 Lectern.build = async info => {
   const r = S.route; if (!r.c) return;
   const links = await docLinks(r.c, r.t).catch(() => ({}));
@@ -1802,7 +1806,7 @@ Lectern.build = async info => {
     const d = new Date(`${info.date}T${info.time || "12:00"}`);
     if (!isNaN(d)) date = d.toLocaleDateString("en-CA", { weekday: "long", month: "long", day: "numeric", year: "numeric" }) + (info.time ? `, ${info.time}` : "");
   }
-  go({ page: "tool", tool: "exams", c: r.c, t: r.t, e: folder }, { title: info.name, date, layout: info.type === "test" || info.type === "exam" ? "exam" : "handout", link: info.id, created: true });
+  go({ page: "tool", tool: "exams", c: r.c, t: r.t, e: folder }, { title: info.name, date, layout: info.type === "test" || info.type === "exam" ? "exam" : "assignment", link: info.id, created: true });
 };
 
 // Before a builder shows: the course page gets the gradebook's scheme; the gradebook gets its linked documents.
@@ -1929,7 +1933,7 @@ async function openTool(r, my) {
       t.taBase = tool === "grades" && roleIn(r.c, r.t) === "ta" && t.api.book ? noMarks(t.api.book()) : "";
       const where = "in Lectern";
       if (!has) toast(tool === "course" ? `Started ${target}. Save to create it.` : tool === "grades" ? `New gradebook for ${r.c}/${r.t}. Save to put it ${where}.`
-        : opts && opts.created ? `New ${opts.layout === "handout" ? "handout" : "exam"} for ${opts.title}, in ${folder}. Its total marks become the evaluation's out of. Save to put it ${where}.` : `New exam ${folder}. Save to put it ${where}.`);
+        : opts && opts.created ? `New ${({ assignment: "assignment", handout: "handout" })[opts.layout] || "test"} for ${opts.title}, in ${folder}. Its total marks become the evaluation's out of. Save to put it ${where}.` : `New exam ${folder}. Save to put it ${where}.`);
     } catch (e) {
       if (my !== seq) return;
       $("#lt-page").hidden = false; $("#lt-bar").hidden = false;

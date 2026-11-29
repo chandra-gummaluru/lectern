@@ -1865,6 +1865,8 @@ const HOSTED = !!(window.Lectern && window.Lectern.hosting);
 let MINE = null;
 const notMine = s => !!(MINE && MINE.size && s && !(s.groups || []).some(g => MINE.has(g)));
 let docLinks = new Map();   // evaluation id → { folder, total, layout }, from Lectern (not saved in the gradebook)
+// A linked document's kind, in words: its layout is "exam" (a test), "assignment" or "handout".
+const docWord = layout => ({ assignment: "assignment", handout: "handout" })[layout] || "test";
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const clone = o => JSON.parse(JSON.stringify(o));
 const uid = () => Math.random().toString(36).slice(2, 10);
@@ -3236,9 +3238,9 @@ function drawEvalEditor() {
     ${HOSTED && window.Lectern.attendanceEl && sat(e) ? `<h3 class="ed-sec">Attendance</h3><div data-att-slot="${esc(e.id)}"></div>` : ""}
     <h3 class="ed-sec">Grading</h3>
     <div class="ed-grid pw">
-      ${docLinks.has(e.id) ? `<label class="pf"><span>Points</span><input type="number" value="${esc(e.total)}" disabled title="The total of its ${docLinks.get(e.id).layout === "handout" ? "handout" : "exam"}"></label>` : fld("total", "Points", e.total == null || e.total === "" ? "?" : e.total, "text", ' inputmode="decimal" placeholder="e.g. 20, or ? for not yet" autocomplete="off"')}
+      ${docLinks.has(e.id) ? `<label class="pf"><span>Points</span><input type="number" value="${esc(e.total)}" disabled title="The total of its ${docWord(docLinks.get(e.id).layout)}"></label>` : fld("total", "Points", e.total == null || e.total === "" ? "?" : e.total, "text", ' inputmode="decimal" placeholder="e.g. 20, or ? for not yet" autocomplete="off"')}
       ${g ? `<label class="pf"><span>Weight</span><span class="grp-pill" style="--c:${colorOf(g)}">In ${esc(g.name)}</span></label>` : e.makeupFor ? `<label class="pf"><span>Weight</span><span class="grp-pill" style="--c:${colorOf(e)}">Makeup</span></label>` : fld("weight", "Weight %", e.weight, "number", ' min="0" step="any"')}</div>
-    ${docLinks.has(e.id) ? `<p class="ed-help">Out of ${fmtNum(e.total)}: the total marks of its ${docLinks.get(e.id).layout === "handout" ? "handout" : "exam"}, <code>${esc(docLinks.get(e.id).folder)}</code>.</p>` : ""}
+    ${docLinks.has(e.id) ? `<p class="ed-help">Out of ${fmtNum(e.total)}: the total marks of its ${docWord(docLinks.get(e.id).layout)}, <code>${esc(docLinks.get(e.id).folder)}</code>.</p>` : ""}
     ${e.makeupFor && evalById(e.makeupFor) ? `<h4 class="ed-sub">A Makeup</h4>
     <p class="ed-help">${PIC.makeup} A makeup for <b>${esc(evalById(e.makeupFor).name)}</b>: it only counts for students who don't submit ${esc(shortName(evalById(e.makeupFor)))}, for the part its policy gives it. <button type="button" class="link" data-act="ed-eval" data-id="${esc(e.makeupFor)}">Open ${esc(shortName(evalById(e.makeupFor)))}</button></p>` : `
     <h4 class="ed-sub">If a Student Doesn't Submit It</h4>
@@ -3396,8 +3398,8 @@ function filesHTML(e) {
 // Scripts, for the teaching team (never students), with a test's Scans in it: its test or handout script (made in the Exam Builder; there by
 // itself once it's linked to this evaluation; its PDFs are in the Exam Builder); then its Scans (in data-scan-slot).
 function scriptsHTML(e) {
-  const d = docLinks.get(e.id), what = d ? (d.layout === "handout" ? "handout" : "exam") : sat(e) ? "exam" : "handout";
-  const name = what === "exam" ? "Test Script" : "Handout Script";
+  const d = docLinks.get(e.id), what = docWord(d ? d.layout : sat(e) ? "exam" : "assignment");
+  const name = `${what[0].toUpperCase() + what.slice(1)} Script`;
   // The script: Build, until there is one; then Edit, with its scans and grading (drawn by Lectern in the slot).
   if (!HOSTED) return "";
   return `<h3 class="ed-sec">Scripts and Scans</h3>
@@ -4859,7 +4861,7 @@ if (lectern) {
         pushUndo();
         moved.forEach(([id, d]) => { evalById(id).total = num(d.total); });
         unsaved = true;
-        toast(moved.length === 1 ? `${evalById(moved[0][0]).name} is now out of ${fmtNum(num(moved[0][1].total))}, from its ${moved[0][1].layout === "handout" ? "handout" : "exam"}.` : `${moved.length} evaluations' totals now come from their exams and handouts.`);
+        toast(moved.length === 1 ? `${evalById(moved[0][0]).name} is now out of ${fmtNum(num(moved[0][1].total))}, from its ${docWord(moved[0][1].layout)}.` : `${moved.length} evaluations' totals now come from their tests and assignments.`);
       }
       render();
     },

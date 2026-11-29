@@ -1,6 +1,6 @@
 """Cross-links, end to end against the real server: the course page's Evaluations is the gradebook's marking
 scheme (it goes to course.json when the gradebook is saved); a linked document's total is its evaluation's out
-of; Build opens an evaluation's handout, or starts its exam or handout. Asserts as it goes; screenshots in shots/.
+of; Build opens an evaluation's assignment, or starts its test or assignment. Asserts as it goes; screenshots in shots/.
 
 Run:  python tests/browser/flow_links.py
 """
@@ -27,6 +27,7 @@ BOOK = {"format": "grade-builder/1", "course": {"code": "CSC258", "term": "Fall 
                   ev("fe", "Final Exam", "Final Exam", "FE", "test", 45)],
         "groups": [{"id": "g1", "name": "Labs", "short": "Labs", "weight": 10, "keep": 1, "members": ["l1", "l2"]}],
         "students": [{"num": "1001", "first": "Maya", "last": "Castillo", "f": {}}], "marks": {"1001": {"a1": {"pts": 9}}}, "overrides": {}}
+# Saved before exam-builder/3, when an assignment's layout was called "handout": it's an assignment now.
 HANDOUT = {"format": "exam-builder/2", "settings": {"title": "Assignment 1", "layout": "handout", "link": "a1"}, "items": [], "total": 25}
 
 G, X = "[data-lt-tool='grades'] ", "[data-lt-tool='exams'] "
@@ -58,16 +59,16 @@ def main():
         shot = lambda n, full=False: page.screenshot(path=f"{OUT}/{n}.png", full_page=full)
         path = lambda: page.inner_text("#lt-path").replace("\n", " ")
 
-        # 1. Assignment 1's out of comes from its handout (25), and can't be typed over.
+        # 1. Assignment 1's out of comes from its assignment (25), and can't be typed over.
         srv.sign_in(page, hash="#/csc258/f26/evaluations")
         open_eval(page, "a1")
         print("1 A1:", page.inner_text(G + ".editor[data-eval='a1']").split("Points")[1][:80].replace("\n", " "))
-        expect(page.locator(G + ".editor[data-eval='a1']")).to_contain_text("Out of 25: the total marks of its handout")
-        tf = page.locator(G + ".editor[data-eval='a1'] [data-scan-slot] #sc-edit")             # Scripts and Scans: Edit Handout Script, Upload Scans
-        expect(tf).to_have_text("Edit Handout Script")
+        expect(page.locator(G + ".editor[data-eval='a1']")).to_contain_text("Out of 25: the total marks of its assignment")
+        tf = page.locator(G + ".editor[data-eval='a1'] [data-scan-slot] #sc-edit")             # Scripts and Scans: Edit Assignment Script, Upload Scans
+        expect(tf).to_have_text("Edit Assignment Script")
         expect(page.locator(G + ".editor[data-eval='a1'] h3.ed-sec", has_text="Scripts")).to_have_text("Scripts and Scans")   # a handout is scanned too
         page.wait_for_selector(G + ".editor[data-eval='a1'] [data-scan-slot] .lt-note", timeout=15000)
-        expect(page.locator(G + ".editor[data-eval='a1'] [data-scan-slot]")).to_contain_text("Marking from scans is off for this handout")
+        expect(page.locator(G + ".editor[data-eval='a1'] [data-scan-slot]")).to_contain_text("Marking from scans is off for this assignment")
         assert not page.query_selector(G + ".editor[data-eval='a1'] [data-doc]"), "its PDFs are in the Exam Builder"
         assert not page.query_selector(G + ".editor[data-eval='a1'] .ed-acts [data-act='ev-build']"), "no Open button in the head any more"
         shot("83-grades-build")
@@ -121,14 +122,14 @@ def main():
         assert page.query_selector(X + ".cover-blk"), "a test's document is an exam (a cover page)"
         shot("84-built-exam")
 
-        # 4. Lab 2: a handout (an assignment's document). The new exam isn't saved yet: Lectern may ask first.
+        # 4. Lab 2: an assignment (its due date and instructions at the top). The new exam isn't saved yet: Lectern may ask first.
         open_eval(page, "mt")
         print("4 midterm button now:", page.inner_text(G + ".editor[data-eval='mt'] [data-act='ev-build'], " + G + ".editor[data-eval='mt'] #sc-edit"))
         open_eval(page, "l2"); page.click(G + ".editor[data-eval='l2'] [data-act='ev-build']"); page.wait_for_timeout(1000)
         if page.query_selector(".lt-modal [data-yes]"): page.click(".lt-modal [data-yes]"); page.wait_for_timeout(1000)
         page.wait_for_selector(X + ".ho-head", timeout=15000)
-        print("5 path:", path(), "| handout head:", bool(page.query_selector(X + ".ho-head")), "| answer-space buttons:", len(page.query_selector_all(X + ".add-space")))
-        shot("85-built-handout")
+        print("5 path:", path(), "| assignment head:", bool(page.query_selector(X + ".ho-head")), "| answer-space buttons:", len(page.query_selector_all(X + ".add-space")))
+        shot("85-built-assignment")
         b.close()
     print("\n".join(errors) or "no page errors")
     assert not errors

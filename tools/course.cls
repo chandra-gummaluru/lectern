@@ -39,10 +39,14 @@
 %      code on every page of the student copy, and \ScanID{...} tags the
 %      next bubble, box, row of cells or answer space so the grader can
 %      find it (see SCANNING below).
+%  Changes in v2.7:
+%    * No paragraph indent; the paragraphs environment puts a blank line
+%      between its paragraphs (\ParagraphSkip).
+%    * checklist: a list with a box to tick for each item (what to submit).
 % ============================================================================
 
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesClass{course}[2026/11/17 v2.6 course handout/assignment/exam/quiz class]
+\ProvidesClass{course}[2026/11/28 v2.7 course handout/assignment/exam/quiz class]
 
 % ---- switches (defined first so the class options can set them) ------------
 \newif\ifshowstudentinfo
@@ -177,6 +181,23 @@
   \InfoBoxRow{Last Name}{16}
   \InfoBoxRow{First Name}{16}
   \InfoBoxRowPair{UTORId (e.g. \texttt{gummalur})}{8}{Student \#}{10}
+}
+
+% ---- paragraphs ---------------------------------------------------------------
+% No indent: paragraphs are set apart by space instead. Inside
+% \begin{paragraphs} ... \end{paragraphs} there's a blank line (\ParagraphSkip)
+% between paragraphs, wherever it is (in a question, a part, a solution).
+% Text is justified, as LaTeX does by default.
+\setlength{\parindent}{0pt}
+\newcommand{\ParagraphSkip}{\baselineskip}
+% (It starts the first paragraph with the spacing before it, then sets the skip for the rest.)
+\newenvironment{paragraphs}{\ifvmode\leavevmode\fi\setlength{\parskip}{\ParagraphSkip}\setlength{\parindent}{0pt}\ignorespaces}{}
+
+% ---- checklist: \begin{checklist} \item Your report as a PDF \end{checklist} --
+\newenvironment{checklist}{%
+  \begin{itemize}[leftmargin=2em, label={$\square$}, itemsep=3pt, topsep=4pt]%
+}{%
+  \end{itemize}%
 }
 
 % ---- dotted-leader helper, e.g. "Duration:\cdotfill 90 minutes" -----------

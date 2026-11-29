@@ -28,5 +28,5 @@ a flow is fine when it ends without an error (several print `<name>: OK`).
 | Gradebook | `flow_evals`, `flow_fx`, `flow_cellst`, `flow_finals`, `flow_makeups`, `flow_policies` |
 | Exams | `flow_examui`, `flow_standalone`, `flow_scans` (print, scans, marking, review, marks to the gradebook) |
 | Course page | `flow_hub`, `flow_course`, `flow_drag`, `flow_lectures`, `flow_parts`, `flow_sections`, `flow_links`, `flow_evalfiles`, `flow_ann` |
-| Students | `flow_students`, `flow_accommodations`, `flow_attendance`, `flow_mail` |
+| Students | `flow_students`, `flow_accommodations`, `flow_attendance`, `flow_mail`, `flow_student_teams` (team sets, teams made on the course page, By Team marks) |
 | Export, Import, the demo course, My Marks | `flow_transfer` |

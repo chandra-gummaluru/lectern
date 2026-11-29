@@ -1821,4 +1821,42 @@ option.sc-taken { color: var(--ink-3); }
 .sc-gr-meta { display: flex; align-items: center; gap: 7px; }
 .sc-gr-act { display: flex; margin-top: 18px; }
 .sc-gr-act .lt-btn { min-width: 120px; justify-content: center; }
-@media (max-width: 760px) { .sc-gr { grid-template-columns: 1fr; } 
+@media (max-width: 760px) { .sc-gr { grid-template-columns: 1fr; } }
+
+/* ── Student teams (studentteams.js): a team set's page ── */
+.stm-loose { color: var(--warn); font-weight: 600; }
+.lx-grid.stm-grid { grid-template-columns: 1fr 1fr; margin-bottom: 12px; }
+.lx-grid.stm-grid4 { grid-template-columns: 120px 120px 1fr 1.4fr; margin-top: 12px; }
+.stm-n { margin-left: 6px; padding: 1px 7px; border-radius: 99px; background: var(--home-strip); color: var(--home-ink-2); letter-spacing: 0; }
+.stm-acts { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 12px; }
+.stm-acts .spacer { flex: 1; }
+.stm-teams { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
+.stm-team { border: 1px solid var(--home-line-2); border-radius: 12px; background: var(--home-card); padding: 12px 12px 8px; min-width: 0; }
+.stm-th { display: flex; align-items: center; gap: 4px; }
+.stm-th .lx-ic { width: 30px; height: 30px; }
+.stm-tname { flex: 1; min-width: 0; font: 500 18px var(--font-serif); color: var(--home-ink); }
+input.stm-tname { height: 32px; padding: 0 6px; margin-left: -7px; border: 1px solid transparent; border-radius: 7px; background: transparent; }
+input.stm-tname:hover { border-color: var(--lx-line); }
+input.stm-tname:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgb(201 154 6 / .14); }
+.stm-tmeta { margin: 2px 0 8px; font-size: 12.5px; color: var(--home-ink-3); }
+.stm-tmeta code { font: 600 12.5px ui-monospace, Menlo, monospace; letter-spacing: .06em; color: var(--home-ink-2); }
+.stm-bad { color: var(--warn); font-weight: 600; }
+.stm-empty { margin: 4px 0 8px; font-size: 13px; color: var(--home-ink-3); }
+.stm-ms { list-style: none; margin: 0; padding: 0; }
+.stm-m { display: flex; align-items: center; gap: 4px; border-top: 1px solid var(--home-line); }
+.stm-team .stm-m:first-child { border-top: 0; }
+.stm-who { flex: 1; min-width: 0; display: grid; gap: 1px; padding: 7px 0; border: 0; background: none; text-align: left; cursor: pointer; font: inherit; }
+.stm-who b { font: 600 14px var(--font-ui); color: var(--home-ink); }
+.stm-who small { font-size: 12px; color: var(--home-ink-3); }
+.stm-who:hover b { text-decoration: underline; }
+.stm-m .lx-ic { width: 30px; height: 30px; }
+.stm-m .lx-ic:hover { border-color: var(--lx-line); background: var(--home-strip); color: var(--home-ink); }
+.stm-m.gone .stm-who b { color: var(--home-ink-3); text-decoration: line-through; }
+.stm-loose-l { border: 1px solid var(--home-line-2); border-radius: 12px; background: var(--home-card); padding: 0 12px; columns: 2 260px; column-gap: 24px; }
+.stm-loose-l .stm-m { break-inside: avoid; }
+.stm-picks { display: grid; gap: 6px; max-height: 50vh; overflow: auto; margin: 12px 0 4px; }
+.stm-pick { display: grid; gap: 1px; padding: 9px 12px; border: 1px solid var(--home-line-2); border-radius: 9px; background: var(--home-card); text-align: left; cursor: pointer; font: inherit; }
+.stm-pick:hover { border-color: var(--accent); background: var(--accent-bg); }
+.stm-pick b { font: 600 14px var(--font-ui); color: var(--home-ink); }
+.stm-pick small { font-size: 12.5px; color: var(--home-ink-3); }
+@media (max-width: 760px) { .lx-grid.stm-grid, .lx-grid.stm-grid4 { grid-template-columns: 1fr 1fr; } }

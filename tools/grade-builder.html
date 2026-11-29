@@ -1063,6 +1063,16 @@ body.dock-open .gshell { padding-bottom: calc(34vh + 80px); }
 .fx-fpop label.check input { margin-top: 3px; }
 .fx-fpop label.check small { display: block; font-size: 12px; color: var(--ink-3); font-weight: 400; }
 .fx-fpop .link { justify-self: start; }
+/* By Team (student teams, in Lectern): a row per team, its students under its name */
+.fx-byteam button { padding: 0 12px; font-size: 12.5px; }
+.fx-grid .tm-row .c-name small { white-space: normal; line-height: 1.4; }
+.tm-who.own { color: #9a5b06; }
+.tm-who i { font-style: normal; font-weight: 600; }
+.tm-own { color: #9a5b06; font-weight: 600; }
+.fx-grid .tm-sep td { padding: 14px 12px 6px; font: 700 11px var(--font-ui); letter-spacing: .08em; text-transform: uppercase; color: #6b7079; background: transparent; }
+.c-cell .mk-team { width: 100%; height: 44px; box-sizing: border-box; border: 0; background: transparent; color: var(--ink); text-align: center; font: 500 14.5px var(--font-ui); font-variant-numeric: tabular-nums; padding: 0 6px; }
+.c-cell.st-missed .mk-team { color: var(--danger); font-weight: 700; }
+.c-cell .mk-team:focus { outline: 2px solid var(--accent, #c99a06); outline-offset: -2px; }
 /* Filter: tick boxes, as Lectern's tick-box dropdowns (pick.js) have them. */
 .fpop .fx-fpop { gap: 1px; padding: 0; }
 .fpop .fx-fpop > b { padding: 6px 9px 4px; font: 700 10.5px/1.3 var(--font-ui); letter-spacing: .08em; color: #80848b; }
@@ -2296,10 +2306,15 @@ const overrideOf = (s, e) => ((model.overrides[s] || {})[e]) || null;
 const STATUSES = { missed: "Not submitted", aiv: "Academic integrity violation", excused: "Excused", deferred: "Deferred" };
 const statusOf = m => (m.missed ? "missed" : STATUSES[m.status] ? m.status : "");   // only a known one (it goes into class names)
 const hasEntry = m => m.pts != null || !!statusOf(m);
-function setStatus(s, e, st) { setMark(s, e, st === "missed" ? { missed: true, pts: null, status: null } : st ? { missed: false, pts: null, status: st } : { missed: false, status: null }); }
+function setStatus(s, e, st) { setMark(s, e, { ...(st === "missed" ? { missed: true, pts: null, status: null } : st ? { missed: false, pts: null, status: st } : { missed: false, status: null }), ...byHand(s, e) }); }
+// A mark entered for a student team (Lectern's By Team view) has team: "<team id>". One set by hand, for a student
+// in a team for that evaluation, is their own (own: true): the team's mark doesn't change it.
+const byHand = (s, e) => ({ team: null, own: typeof inTeamFor === "function" && inTeamFor(s, e) ? true : null });
 function setMark(s, e, patch) {
   const m = Object.assign({}, markOf(s, e), patch);
   if (!m.status) delete m.status;
+  if (m.team == null || m.team === "") delete m.team;
+  if (m.own !== true) delete m.own;
   if (m.pts == null && !m.missed && !m.status) { if (model.marks[s]) delete model.marks[s][e]; }
   else (model.marks[s] = model.marks[s] || {})[e] = m;
 }
@@ -2759,7 +2774,7 @@ function exportMenu(anchor) {
 // view: grades | evals | students. cell: the mark being edited ({ s, e }).
 const ui = { view: "grades", cell: null, find: "", sort: "name", sortDir: 1, showDropped: false, section: "", onlyAcc: false, student: "", stAcc: "", stFrom: "students", evalEd: "", groupEd: "",
   stats: { who: "all", picked: [], one: "", what: "grade", q: "" },
-  focus: "grade", fxPct: false, fxOff: {} };   // fxPct stays off: marks are shown as points   // fxPct: show percentages instead of points   // in Lectern's Gradebook: the one evaluation shown (or "grade": the course grade)
+  focus: "grade", fxPct: false, fxOff: {}, byTeam: true };   // fxPct stays off: marks are shown as points   // fxPct: show percentages instead of points   // in Lectern's Gradebook: the one evaluation shown (or "grade": the course grade)
 let GH_W = "GitHub", GH_ON = "on GitHub", GH_TO = "to GitHub";   // hosted by Lectern: "Lectern" (its server), or your folder
 const gh = { repo: "", branch: "main", token: "", path: "", sha: null, last: "" };
 let model = BLANK_BOOK();
@@ -2784,8 +2799,8 @@ const pushUndo = () => { undoStack.push(JSON.stringify(model)); if (undoStack.le
 // instructors and staff). The rest is disabled as it's drawn (lockDown), and a change that touches it anyway is undone.
 const ACCESS = () => (HOSTED && window.Lectern.access ? window.Lectern.access() : "all");
 const ED_OK = new Set(["rq-open", "open-accom", "acc-open", "acc-back", "done"]);
-const ACT_OK = { marks: new Set(["cell-st", "crumb", "ed-eval", "ed-group", "ed-student", "fx-filter", "fx-menu", "go-evals", "goto", "m-export", "only-acc", "sec", "sort", "st-pick", "st-unpick", "st-what-menu", "st-who-menu", "student", "up-marks", "view", "acc-cell"]),
-  view: new Set(["crumb", "ed-eval", "ed-group", "ed-student", "fx-filter", "fx-menu", "go-evals", "goto", "m-export", "only-acc", "sec", "sort", "st-pick", "st-unpick", "st-what-menu", "st-who-menu", "student", "view", "acc-cell"]) };
+const ACT_OK = { marks: new Set(["fx-team", "tm-open", "cell-st", "crumb", "ed-eval", "ed-group", "ed-student", "fx-filter", "fx-menu", "go-evals", "goto", "m-export", "only-acc", "sec", "sort", "st-pick", "st-unpick", "st-what-menu", "st-who-menu", "student", "up-marks", "view", "acc-cell"]),
+  view: new Set(["fx-team", "tm-open", "crumb", "ed-eval", "ed-group", "ed-student", "fx-filter", "fx-menu", "go-evals", "goto", "m-export", "only-acc", "sec", "sort", "st-pick", "st-unpick", "st-what-menu", "st-who-menu", "student", "view", "acc-cell"]) };
 const notMarks = m => JSON.stringify({ ...m, marks: null });
 let allowedBase = null;   // the model as it may be, apart from the marks (for "marks"), or entirely (for "view"): set as it's first drawn
 const baseOf = m => (ACCESS() === "marks" ? notMarks(m) : JSON.stringify(m));
@@ -2793,7 +2808,7 @@ function lockDown() {
   const mode = ACCESS(); if (mode === "all") return;
   document.body.classList.add("gb-limited");
   document.querySelectorAll("#view, .modal, #tb-right").forEach(root => {
-    root.querySelectorAll("input, select, textarea").forEach(x => { if (x.matches("[type=search], .gfind, [data-att-slot] *, [data-dc-slot] *, [data-scan-slot] *, [data-scan-list] *") || (mode === "marks" && x.matches(".mk"))) return; x.disabled = true; });
+    root.querySelectorAll("input, select, textarea").forEach(x => { if (x.matches("[type=search], .gfind, [data-att-slot] *, [data-dc-slot] *, [data-scan-slot] *, [data-scan-list] *") || (mode === "marks" && x.matches(".mk, .mk-team"))) return; x.disabled = true; });
     root.querySelectorAll("[contenteditable=true]").forEach(x => { if (!x.closest("[data-dc-slot]")) x.setAttribute("contenteditable", "false"); });
     root.querySelectorAll("[data-ed]").forEach(b => { if (!ED_OK.has(b.dataset.ed)) b.disabled = true; });
     root.querySelectorAll("[data-act]").forEach(b => { if (!ACT_OK[mode].has(b.dataset.act)) b.disabled = true; });
@@ -2967,13 +2982,15 @@ function focusHTML() {
   const head = e
     ? `<tr><th class="c-name" ${sortable("name", "name")}>Student${sortArrow("name")}</th><th class="c-ev fx-mk" style="--c:${colorOf(e)}" ${sortable(e.id, esc(e.name))}><span class="h-n" title="${esc(e.name)}">${evIcon(e)}<span class="h-nt">${esc(String(e.name).split(":")[0])}</span>${sortArrow(e.id)}</span><span class="h-t">${ui.fxPct ? "%" : `/${outOf(e)}`}</span></th></tr>`
     : `<tr><th class="c-name" ${sortable("name", "name")}>Student${sortArrow("name")}</th><th class="c-ev fx-mk" style="--c:#5f6166" ${sortable("grade", "course grade")}><span class="h-n">${evIcon("grade")}Course Grade${sortArrow("grade")}</span><span class="h-t">%</span></th></tr>`;
-  const rows = list.map(st => {
+  const tset = e ? teamSetOf(e) : null, byTeam = !!(tset && ui.byTeam);
+  const rowOf = st => {
     const res = studentResult(st.num), who = `<td class="c-name${notMine(st) ? " notmine" : ""}"><button type="button" data-act="student" data-s="${esc(st.num)}"><b>${esc(st.name) || "<i>No name</i>"}</b><small>${esc(st.num)}${st.dropped ? " · Dropped" : ""}${notMine(st) ? ` · <span class="nm-tag">Not your section</span>` : ""}</small></button></td>`;
     if (!e) return `<tr data-s="${esc(st.num)}"${st.dropped ? ' class="dropped"' : ""}>${who}<td class="fx-pct fx-gcell" data-grade="${esc(st.num)}" title="${res.final != null ? "Final" : `${res.pending} still to come`}">${gradeCell(st.num)}</td></tr>`;
     const m = markOf(st.num, e.id), r = res.rows[e.id], reg = e.makeupFor && markOf(st.num, e.makeupFor), unused = reg && (reg.pts != null || ["aiv", "excused"].includes(statusOf(reg)));
     if (ui.fxPct) return `<tr data-s="${esc(st.num)}"${st.dropped ? ' class="dropped"' : ""}>${who}<td class="fx-pct fx-pcell" data-pct="${esc(st.num)}">${fxPct(st.num, e) || '<span class="none">—</span>'}</td></tr>`;
     return `<tr data-s="${esc(st.num)}"${st.dropped ? ' class="dropped"' : ""}>${who}<td class="c-cell ${cellClass(st.num, e, r)}${unused ? " mk-unused" : ""}"><input class="mk" data-s="${esc(st.num)}" data-e="${esc(e.id)}" value="${esc(cellView(m, r))}" inputmode="decimal" spellcheck="false" autocomplete="off" aria-label="${esc(st.name || st.num)}, ${esc(shortName(e))}"${unused ? ' readonly tabindex="-1"' : ""}>${statusOf(m) ? statusIco(statusOf(m)) : ""}${unused ? "" : `<button type="button" class="mk-st" data-act="cell-st" data-s="${esc(st.num)}" data-e="${esc(e.id)}" tabindex="-1" title="Not submitted, excused, deferred…" aria-label="Status">${svg("caret")}</button>`}</td></tr>`;
-  }).join("");
+  };
+  const rows = byTeam ? teamRowsHTML(e, tset, list, rowOf) : list.map(rowOf).join("");
   const acts = `${HOSTED ? "" : `<button type="button" class="btn" data-act="imp-roster">${svg("upload")}Import a Class List</button><button type="button" class="btn add" data-act="st-add">${svg("plus")}Add a Student</button>`}
       ${evs.length && model.students.length ? `<button type="button" class="btn" data-act="up-marks" title="A CSV: student ID, then a column per evaluation, headed with its name">${svg("upload")}Upload Marks</button>` : ""}
       ${HOSTED ? `<button type="button" class="btn" data-act="view" data-v="settings" title="Grade ranges, rounding and course rules">${PIC.gear || ""}Settings</button>` : ""}`;
@@ -2985,12 +3002,60 @@ function focusHTML() {
   return `<div class="page-in xwide"><div class="pg-head"><div class="pg-title"><h1>Grades</h1></div></div>
     ${emailNoticeHTML()}
     <div class="fx-wrap">
-      <div class="stools fx-tools">${picker}${filterBtn}<input class="gfind" id="gfind" type="search" placeholder="Find a student" value="${esc(ui.find)}" aria-label="Find a student">
+      <div class="stools fx-tools">${picker}${tset ? `<div class="seg fx-byteam" role="group" aria-label="Enter marks">${[["0", "By Student"], ["1", "By Team"]].map(([v, l]) => `<button type="button" data-act="fx-team" data-v="${v}" aria-pressed="${String(+byTeam) === v}" title="${v === "1" ? `${esc(tset.name)}: a team's mark goes to each of its students` : "Each student's own mark"}">${l}</button>`).join("")}</div>` : ""}${filterBtn}<input class="gfind" id="gfind" type="search" placeholder="Find a student" value="${esc(ui.find)}" aria-label="Find a student">
         ${sections.length > 1 ? `<div class="sec-filter">${[["", `All ${esc(filterField().label.toLowerCase())}s`], ...sections.map(x => [x, x])].map(([v2, l]) => `<button type="button" data-act="sec" data-v="${esc(v2)}" aria-pressed="${ui.section === v2}">${esc(l)}</button>`).join("")}</div>` : ""}
         ${nDrop ? `<label class="tb-check gdrop"><input type="checkbox" id="gdrop"${ui.showDropped ? " checked" : ""}> Show Dropped (${nDrop})</label>` : ""}<span class="spacer"></span><span class="fx-acts">${acts}</span></div>
       <div class="fx-main"><div class="gscroll fx-scroll"><table class="grid fx-grid${e ? "" : " fx-g"}"><thead>${head}</thead><tbody>${rows || `<tr><td colspan="2" class="g-nomatch">${all.length ? "No student matches the filters." : "No student matches."}</td></tr>`}</tbody></table></div>
     </div><aside class="fx-stats" id="fx-stats" aria-label="Statistics">${fxStatsHTML(f)}</aside></div>
 </div>`;
+}
+// ── Student teams (Lectern): an evaluation done in teams has a By Team view, one mark per team ──
+// Lectern.studentTeams(): { sets: [{ id, name, evals: [evaluation ids], teams: [{ id, name, members: [numbers] }] }] }.
+// A team's mark is written to each member, tagged { team: "<id>" }. A member's own mark (set by hand in By Student,
+// own: true; or entered for another team before they moved) is kept: the team's row lists it, and typing skips it.
+let TEAMS, teamsAt = 0;   // undefined: not read yet; null: none (or not in Lectern)
+function loadTeams(force) {
+  if (!(HOSTED && window.Lectern.studentTeams)) { TEAMS = null; return; }
+  if (!force && TEAMS !== undefined && Date.now() - teamsAt < 8000) return;
+  teamsAt = Date.now(); if (TEAMS === undefined) TEAMS = null;
+  window.Lectern.studentTeams().then(d => { const had = JSON.stringify(TEAMS); TEAMS = d || null; if (JSON.stringify(TEAMS) !== had && ui.view === "grades") render(); }).catch(() => {});
+}
+const teamSetOf = e => { loadTeams(); return ((TEAMS && TEAMS.sets) || []).find(x => (x.evals || []).includes(e.id)) || null; };
+function inTeamFor(n, e) { const set = ((TEAMS && TEAMS.sets) || []).find(x => (x.evals || []).includes(e)); return !!(set && set.teams.some(t => t.members.includes(String(n)))); }
+const teamTag = t => String(t.id);
+const ownMark = (e, t, n) => { const m = markOf(n, e.id); return hasEntry(m) && (m.own === true || (!!m.team && m.team !== teamTag(t))); };
+const markKey = m => (statusOf(m) || (m.pts != null ? `p${m.pts}` : ""));
+// The team's mark: what was entered for it; else, when every member's (not their own) mark is the same, that one.
+function teamMark(e, t) {
+  const n = t.members.find(x => markOf(x, e.id).team === teamTag(t)); if (n) return markOf(n, e.id);
+  const rest = t.members.filter(x => model.students.some(st => st.num === x) && !ownMark(e, t, x)).map(x => markOf(x, e.id));
+  return rest.length && rest.every(m => markKey(m) && markKey(m) === markKey(rest[0])) ? rest[0] : {};
+}
+const markWords = m => cellView(m) || STATUSES[statusOf(m)] || "";
+function teamRowsHTML(e, set, list, rowOf) {
+  const shown = new Set(list.map(st => st.num)), byNum = new Map(model.students.map(st => [st.num, st]));
+  const inTeam = new Set(set.teams.flatMap(t => t.members));
+  const q = ui.find.trim().toLowerCase();
+  const T = set.teams.filter(t => t.members.some(n => shown.has(n)) || (q && t.name.toLowerCase().includes(q)));
+  const rows = T.map(t => {
+    const m = teamMark(e, t), st = statusOf(m), tk = markKey(m);
+    const own = t.members.filter(n => ownMark(e, t, n));
+    // Members whose mark isn't the team's (their own, or one from before the team's): shown with it.
+    const odd = new Set(t.members.filter(n => hasEntry(markOf(n, e.id)) && (own.includes(n) || markKey(markOf(n, e.id)) !== tk)));
+    const names = t.members.map(n => { const x = byNum.get(n), mk = markOf(n, e.id), o = own.includes(n);
+      return `<span class="tm-who${o ? " own" : ""}">${esc(x ? [x.first, x.last].filter(Boolean).join(" ") || x.name : n)}${odd.has(n) ? ` <i title="${o ? "Their own mark: the team's doesn't change it" : "Their mark now: the team's mark replaces it"}">${esc(markWords(mk))}${o ? " (own)" : ""}</i>` : ""}</span>`; }).join(", ");
+    return `<tr class="tm-row" data-team="${esc(teamTag(t))}"><td class="c-name"><button type="button" data-act="tm-open" title="Open ${esc(set.name)} in Lectern"><b>${esc(t.name)}</b><small>${names || "No one yet"}${own.length ? ` · <span class="tm-own">${own.length} with their own mark</span>` : ""}</small></button></td>
+      <td class="c-cell${st ? ` st-${st === "missed" ? "missed" : "quiet"}` : ""}"><input class="mk-team" data-team="${esc(teamTag(t))}" data-e="${esc(e.id)}" value="${esc(cellView(m))}" placeholder="${st ? "" : "—"}" inputmode="decimal" spellcheck="false" autocomplete="off" aria-label="${esc(t.name)}, ${esc(shortName(e))}"${t.members.length && t.members.length === own.length ? ' title="Every student in it has their own mark"' : ""}>${st ? statusIco(st) : ""}</td></tr>`;
+  }).join("");
+  const loose = list.filter(st => !inTeam.has(st.num) && !st.dropped);
+  return (rows || `<tr><td colspan="2" class="g-nomatch">No teams yet. Make them in Lectern: ${esc(set.name)}, in Student Teams on the offering's page.</td></tr>`)
+    + (loose.length ? `<tr class="tm-sep"><td colspan="2">Without a team (${loose.length}): their own marks</td></tr>${loose.map(rowOf).join("")}` : "");
+}
+// Typed in a team's box: each member's mark, tagged with the team (but not a member's own).
+function setTeamMark(e, tid, p) {
+  const ev = evalById(e), set = teamSetOf(ev), t = set && set.teams.find(x => teamTag(x) === tid); if (!t) return;
+  t.members.forEach(n => { if (!model.students.some(st => st.num === n) || ownMark(ev, t, n)) return;
+    setMark(n, e, hasEntry(p) ? { ...p, team: tid, own: null } : { pts: null, missed: false, status: null, team: null, own: null }); });
 }
 function fxPct(sNum, e) { const v = statValue(model.students.find(x => x.num === sNum), e.id); return typeof v === "number" ? `<span class="${band(v)}">${r1(v)}%</span>` : v === "missed" ? `<span class="low">0%</span>` : ""; }
 // The statistics beside the table: the average, the spread, how many are marked, and the distribution.
@@ -3067,9 +3132,13 @@ const statusIco = st => `<span class="ns-ico st-${st}" title="${STATUSES[st]}">$
 stage.addEventListener("input", e => {
   if (e.target.closest && e.target.closest("[data-scan-slot], [data-scan-list], [data-dc-slot]")) return;   // Lectern's own parts (Scans, a discussion): not the gradebook
   const t = e.target;
+  if (t.matches(".mk-team")) {
+    const p = parseCell(t.value); t.classList.toggle("bad-input", !p); if (!p) return;
+    noteTyping(); setTeamMark(t.dataset.e, t.dataset.team, p); clearTimeout(fxTimer); fxTimer = setTimeout(drawFxStats, 250); refreshSoon(); return;
+  }
   if (t.matches(".mk")) {
     const p = parseCell(t.value); t.classList.toggle("bad-input", !p); if (!p) return;
-    noteTyping(); setMark(t.dataset.s, t.dataset.e, p); refreshRow(t.dataset.s); placeBar(); refreshSoon(); return;
+    noteTyping(); setMark(t.dataset.s, t.dataset.e, { ...p, ...byHand(t.dataset.s, t.dataset.e) }); refreshRow(t.dataset.s); placeBar(); refreshSoon(); return;
   }
   if (t.dataset.fl === "emailDomain") { noteTyping(); model.fields.emailDomain = cleanDomain(t.value); refreshSoon(); return; }
   if (t.dataset.fl === "idLabel") { noteTyping(); model.fields.idLabel = t.value.trim() || "Student Identifier"; refreshSoon(); return; }
@@ -3096,7 +3165,14 @@ stage.addEventListener("change", e => {
 });
 // Moving around the grid like a spreadsheet.
 stage.addEventListener("keydown", e => {
-  const t = e.target; if (!t.matches(".mk")) return;
+  const t = e.target;
+  if (t.matches(".mk-team")) {   // up and down the teams; a status in words (missing, excused…) as in a student's box
+    const L = $$("#view .mk-team"), i = L.indexOf(t), to = e.key === "ArrowUp" || (e.key === "Enter" && e.shiftKey) ? i - 1 : e.key === "ArrowDown" || e.key === "Enter" ? i + 1 : null;
+    if (to != null && L[to]) { e.preventDefault(); L[to].focus(); L[to].select(); }
+    if (e.key === "Escape") t.blur();
+    return;
+  }
+  if (!t.matches(".mk")) return;
   const cells = $$("#view .mk"), cols = model.evals.length, i = cells.indexOf(t);
   const go = k => { const n = cells[k]; if (n) { e.preventDefault(); n.focus(); n.select(); } };
   if (e.key === "Enter" || e.key === "ArrowDown") return go(e.shiftKey && e.key === "Enter" ? i - cols : i + cols);
@@ -3109,6 +3185,7 @@ stage.addEventListener("keydown", e => {
 stage.addEventListener("focusin", e => {
   const t = e.target;
   if (t.matches(".mk")) { ui.cell = { s: t.dataset.s, e: t.dataset.e }; t.select(); markCross(); placeBar(); }
+  if (t.matches(".mk-team")) { ui.cell = null; t.select(); placeBar(); }
 });
 function markCross() {
   $$("#view .cross").forEach(x => x.classList.remove("cross"));
@@ -4373,6 +4450,8 @@ function act(b) {
       return popover(b, `<div class="menu-list dd-list" role="listbox">${opts.map(([id, name, c, sh], k) => `${k === 1 ? '<span class="dd-sep"></span>' : ""}<button type="button" role="option" data-pick="${esc(id)}" style="--c:${c}" aria-selected="${ui.focus === id}">${evIcon(id)}<span class="dd-t">${sh ? `<small>${esc(name)}</small>` : ""}<b title="${esc(name)}">${esc(sh || name)}</b></span>${ui.focus === id ? svg("check") : ""}</button>`).join("")}</div>`,
         pop => pop.addEventListener("click", ev => { const o = ev.target.closest("[data-pick]"); if (!o) return; closePops(); ui.focus = o.dataset.pick; if (ui.sort !== "name" && ui.sort !== "grade") ui.sort = "name"; render(); }), "dd-pop");
     }
+    case "fx-team": ui.byTeam = b.dataset.v === "1"; return render();
+    case "tm-open": { const set = teamSetOf(evalById(ui.focus)); if (set && window.Lectern.openTeamSet) window.Lectern.openTeamSet(set.id); return; }
     case "fx": ui.focus = b.dataset.v; if (ui.sort !== "name" && ui.sort !== "grade") ui.sort = "name"; return render();
     case "sort": { const k = b.dataset.v; if (ui.sort === k) ui.sortDir = -(ui.sortDir || 1); else { ui.sort = k; ui.sortDir = k === "name" ? 1 : -1; } return render(); }   // marks and grades start highest first
     case "ev-back": return goPage(() => { ui.evalEd = ui.groupEd = ""; });
@@ -4529,7 +4608,7 @@ async function fetchBook(path) {
 }
 function loadBook(book, path, sha, label) {
   if (unsaved) undoStack.push(JSON.stringify(model));
-  model = book; allowedBase = null; gh.path = path; gh.sha = sha; if (path) gh.last = path; fileName = path ? "" : label || ""; unsaved = !sha && !!path;
+  model = book; allowedBase = null; TEAMS = undefined; gh.path = path; gh.sha = sha; if (path) gh.last = path; fileName = path ? "" : label || ""; unsaved = !sha && !!path;
   ui.view = model.evals.length ? "grades" : "evals"; ui.cell = null; ui.find = ""; ui.student = ""; ui.stAcc = "";
   leaveHome(); render();
 }

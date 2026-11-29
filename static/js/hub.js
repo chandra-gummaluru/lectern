@@ -156,6 +156,7 @@ const soonOf = c => { const d = c && c.release ? day(c.release) : "", t = c && c
 const withDc = (files, link, soon) => { const f = filesHTML(files); return f ? (link ? f.replace(/<\/div>$/, `${link}</div>`) : f) : `${soon ? `<p class="hs-soon">Files coming soon</p>` : ""}${link ? `<div class="hs-files">${link}</div>` : ""}`; };
 // Discussion is on unless Lectern turned it off for the item (Allow Discussion unticked), or for the whole
 // course (its Sign in button hidden: D.discussion false).
+const TEAM_IC = svg('<circle cx="8" cy="8" r="3"/><circle cx="16.5" cy="9" r="2.5"/><path d="M2.5 19c0-3.2 2.5-5.5 5.5-5.5s5.5 2.3 5.5 5.5"/><path d="M14 14.2c.8-.4 1.6-.6 2.5-.6 2.6 0 5 2 5 5.4"/>');
 const PAGE_IC = svg('<path d="M6 3.5h8l4 4V20.5H6z"/><path d="M14 3.5v4h4"/><path d="m9 14 2 2 4-4"/>');
 // Email Me My Booklet: the server sends it to the address the class list has for them (server/scanning.py).
 document.addEventListener("click", async e => {
@@ -473,18 +474,77 @@ function evalCard(u, group, E) {
   const rmk = rk ? `<div class="ec-accrow"><span class="hs-ic sm">${REDO}</span><div class="ec-acct"><b>Remarks</b><span>${esc(rkText)}</span>${rk.by ? `<small>${rkBy && !isNaN(rkBy) && rkBy < new Date() ? `Requests are closed because the deadline (${esc(`${day(rk.by, true)}, ${rk.byTime || "23:59"}`)}) has passed.` : `Requests close ${esc(`${day(rk.by, true)}, ${rk.byTime || "23:59"}`)}.`}</small>` : ""}</div>${rkBtn ? `<span class="ec-accbtn">${rkBtn}</span>` : ""}</div>` : "";
   // Their marked booklet (the gradebook's "Students can get their marked booklet"): emailed to them, never downloaded.
   const bk = me && m && m.booklet ? `<div class="ec-accrow"><span class="hs-ic sm">${PAGE_IC}</span><div class="ec-acct"><b>Marked Booklet</b><span>Your own pages, with each question's score and the marker's comments, emailed to you.</span><small class="ec-bk-st" hidden></small></div><span class="ec-accbtn"><button type="button" class="hb-btn" data-booklet="${esc(u.id)}">Email Me My Booklet</button></span></div>` : "";
+  const tm = teamRow(u, group);
   return `${path([["Evaluations", "#evaluations"], ...(group ? [[group.name, `#evaluation/${encodeURIComponent(group.id)}`]] : []), [u.name]])}
     <article class="ec-card">
       <header class="ec-head"><span class="hs-ic ec-ic">${EV_ICON[t]}</span><div class="ec-tt"><p class="hs-kick">${esc(u.name)}</p><h1>${esc(u.title || u.name)}</h1>${subline ? `<p class="ec-subline">${esc(subline)}</p>` : ""}</div>${grading}</header>
       <div class="ec-part">${dates}</div>
       ${policy ? `<div class="ec-part">${policy}</div>` : ""}
       ${acc ? `<div class="ec-part">${acc.replace("@@REQ@@", req ? `<span class="ec-accbtn">${req}</span>` : "")}</div>` : req ? `<div class="ec-part ec-req">${req}</div>` : ""}
+      ${tm ? `<div class="ec-part">${tm}</div>` : ""}
       ${rmk ? `<div class="ec-part">${rmk}</div>` : ""}
       ${bk ? `<div class="ec-part">${bk}</div>` : ""}
       ${files ? `${sec("Files and Links")}${files}` : ""}
       ${A.length ? `${sec("Announcements")}<div class="hs-stack">${A.map(annCard).join("")}</div>` : ""}
       ${dcHere(`eval:${u.id}`)}
     </article>`;
+}
+// ── Teams (server/studentteams.py): an evaluation (or a group's evaluations) done in student teams ──
+// The row says so for everyone; a signed-in student's own team is filled in (teamFill), with what they can do:
+// make a team (it gets a code), join one with its code, rename it or leave it, while the set lets students.
+function teamRow(u, group) {
+  const T = u.teams; if (!T) return "";
+  const size = T.min === T.max ? `teams of ${T.max}` : `teams of ${T.min} to ${T.max}`;
+  const whole = T.group ? ` The same team for every evaluation in ${group ? group.name : u.name}.` : "";
+  setTimeout(() => teamFill(u.id), 0);
+  return `<div class="ec-accrow tm-row" data-tm="${esc(u.id)}"><span class="hs-ic sm">${TEAM_IC}</span><div class="ec-acct"><b>${esc(T.name)}</b><span>Done in ${esc(size)}.${esc(whole)}</span><div class="tm-box"><small>${D.viewer.signedIn ? "Loading your team…" : ""}</small></div></div>
+    ${D.viewer.signedIn ? "" : `<span class="ec-accbtn"><a class="hb-btn" href="${esc(D.signIn || D.lectern)}">Sign in to See Your Team</a></span>`}</div>`;
+}
+function teamFill(id, got) {
+  const row = document.querySelector(`.tm-row[data-tm="${CSS.escape(id)}"]`); if (!row || !D.viewer.signedIn) return;
+  const box = row.querySelector(".tm-box"), btns = () => row.querySelector(".ec-accbtn") || row.appendChild(Object.assign(document.createElement("span"), { className: "ec-accbtn" }));
+  const call = (what, body) => fetch(`${root.dataset.api}/teams/${what}`, { method: "POST", credentials: "same-origin", headers: { "X-Lectern": "1", "Content-Type": "application/json" }, body: JSON.stringify(body) })
+    .then(r => r.json().then(d => (r.ok ? d : Promise.reject(new Error(d.error || "That didn't work. Try again in a moment.")))));
+  const draw = d => {
+    const S = d.set, t = d.team; if (!S) { box.innerHTML = ""; return; }
+    if (d.preview) { box.innerHTML = `<small>A student sees their team here${S.mode === "students" ? ", and makes or joins one" : ""}.</small>`; return; }
+    const who = t ? t.members.map(m => `${esc(m.name)}${m.me ? " (you)" : ""}`).join(", ") : "";
+    const closed = S.mode === "students" && !S.open ? `Teams can't be changed any more${S.lock ? ` (since ${esc(S.lock)})` : ""}.` : "";
+    const until = S.open && S.lock ? ` You can change teams until ${esc(S.lock)}.` : "";
+    let html = "", acts = "";
+    if (t) {
+      html = `<p class="tm-mine">You're in <b>${esc(t.name)}</b>: ${who}.</p>${t.code ? `<p class="tm-code">Teammates join with the code <code>${esc(t.code)}</code>${t.full ? " (it's full)" : ` (${t.size} of ${S.max})`}.${until}</p>` : ""}${closed ? `<small>${closed}</small>` : ""}`;
+      if (S.open) acts = `<button type="button" class="hb-btn" data-tm-act="rename">Rename</button><button type="button" class="hb-btn" data-tm-act="leave">Leave</button>`;
+    } else if (S.open) {
+      html = `<p class="tm-mine">You're not in a team yet. Make one and share its code, or join a teammate's with theirs.${until}</p>
+        <div class="tm-join"><input type="text" class="tm-in" placeholder="A team's code" autocomplete="off" spellcheck="false" maxlength="12" aria-label="A team's code"><button type="button" class="hb-btn" data-tm-act="join">Join</button></div>`;
+      acts = `<button type="button" class="hb-btn" data-tm-act="create">Make a Team</button>`;
+    } else {
+      html = `<p class="tm-mine">You're not in a team yet. ${S.mode === "students" ? `${closed} ` : ""}Your instructors will put you in one.</p>`;
+    }
+    box.innerHTML = `${html}<p class="rq-err tm-err"></p>`;
+    btns().innerHTML = acts; if (!acts) btns().remove();
+    const err = box.querySelector(".tm-err"), go = (what, body) => call(what, { set: S.id, ...body }).then(draw).catch(e => { err.textContent = e.message; });
+    function wire() { row.querySelectorAll("[data-tm-act]").forEach(b => { b.onclick = () => {
+      err.textContent = "";
+      const a = b.dataset.tmAct;
+      if (a === "join") { const v = box.querySelector(".tm-in").value.trim(); if (!v) { err.textContent = "Type the code your teammate gave you."; return; } go("join", { code: v }); }
+      if (a === "create") go("create", {});
+      if (a === "leave") { btns().innerHTML = `<button type="button" class="hb-btn" data-tm-act="leave-yes">Leave ${esc(t.name)}</button><button type="button" class="hb-btn" data-tm-act="back">Stay</button>`;
+        if (t.size === 1) err.textContent = "You're the only one in it, so the team goes."; wire(); }
+      if (a === "leave-yes") go("leave", {});
+      if (a === "back") draw(d);
+      if (a === "rename") { box.querySelector(".tm-mine").innerHTML = `<span class="tm-join"><input type="text" class="tm-name" value="${esc(t.name)}" maxlength="40" aria-label="Your team's name"></span>`;
+        btns().innerHTML = `<button type="button" class="hb-btn" data-tm-act="rename-yes">Save</button><button type="button" class="hb-btn" data-tm-act="back">Cancel</button>`; wire();
+        const n = box.querySelector(".tm-name"); n.focus(); n.select(); n.addEventListener("keydown", e => { if (e.key === "Enter") row.querySelector('[data-tm-act="rename-yes"]').click(); if (e.key === "Escape") draw(d); }); }
+      if (a === "rename-yes") { const v = box.querySelector(".tm-name").value.trim(); if (!v) { err.textContent = "Give your team a name."; return; } if (v === t.name) return draw(d); go("rename", { name: v }); }
+    }; }); }
+    wire();
+    const inp = box.querySelector(".tm-in"); if (inp) inp.addEventListener("keydown", e => { if (e.key === "Enter") row.querySelector('[data-tm-act="join"]').click(); });
+  };
+  if (got) return draw(got);
+  fetch(`${root.dataset.api}/teams?e=${encodeURIComponent(id)}`, { credentials: "same-origin" }).then(r => r.json().then(d => (r.ok ? d : Promise.reject(new Error(d.error || "")))))
+    .then(draw).catch(e => { box.innerHTML = `<small>${esc(e.message || "Your team couldn't be loaded. Try again in a moment.")}</small>`; });
 }
 // A signed-in student's alternate sitting, once they're in one: under Accommodations on the test's page.
 function mySitting(u) {
@@ -595,6 +655,7 @@ const PAGES = {
       return `${path([["Evaluations", "#evaluations"], [u.name]])}
         <article class="ec-card wk-card">
           <header class="ec-head"><span class="hs-ic ec-ic">${EV_ICON.group}</span><div class="ec-tt"><p class="hs-kick">Group</p><h1>${esc(u.name)}</h1><p class="ec-subline">Worth ${fmtW(u.weight)}% of your grade: the best ${u.keep} of ${u.count} count, ${fmtW(u.weight / Math.max(1, u.keep))}% each.</p></div></header>
+          ${u.teams ? `<div class="ec-part">${teamRow(u, null)}</div>` : ""}
           ${(u.members || []).length ? `<div class="wk-group"><div class="wk-list">${u.members.map(evItem).join("")}</div></div>` : ""}
         </article>`;
     }

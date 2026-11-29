@@ -10,6 +10,7 @@
      #/csc258/f26/lectures   the weeks and their lectures (lectures.js), shown on the course page
      #/csc258/f26/announcements   announcements (announcements.js), each in its week on the course page
      #/csc258/f26/team/12    a teaching team member: their sections, times and office hours (team.js)
+     #/csc258/f26/student-teams/3   a team set: students in teams for an evaluation or a group (studentteams.js)
      #/csc258/f26/exams/midterm   the Exam Builder on csc258/f26/midterm/exam.json (private repo)
      #/csc258/f26/scans/midterm[/3]   the exam on paper: its PDFs, its scans and their marks (scans.js); /3: booklet 3;
                                       /questions/4: question 4, in every booklet
@@ -34,6 +35,7 @@ import { studentsCard } from "./students.js";
 import { emailCard } from "./mailsettings.js";
 import { groupsCard, groupPage, readGroups, groupIdsFor, GROUP_ICON, runsSection, sectionKind, SECTION_ICON, sortSections } from "./groups.js";
 import { pickMany } from "./pick.js";
+import { studentTeamsCard, studentTeamsPage, TEAMS_ICON } from "./studentteams.js";
 import { richText } from "./richtext.js";
 import { COURSE_ICONS, courseIcon, guessIcon, iconName, isIcon } from "./courseicons.js";
 
@@ -237,7 +239,7 @@ function listAll() {
     return map;
   })().catch(e => { S.listError = e; throw e; });
   // Pages that show the list draw again when it arrives (not a builder, and not your account page, which doesn't use it).
-  const redraw = () => { if (["home", "offering", "accom", "lectures", "team", "groups", "announcements"].includes(S.route.page)) renderPage(); };
+  const redraw = () => { if (["home", "offering", "accom", "lectures", "team", "groups", "steams", "announcements"].includes(S.route.page)) renderPage(); };
   S.listing.then(redraw, redraw);
   return S.listing;
 }
@@ -261,6 +263,7 @@ function parseHash() {
     if (tool === "lectures" || tool === "activities") return { page: "lectures", c, t, o, w: e || "", l: p[4] || "" };
     if (tool === "team" && e) return { page: "team", c, t, o, p: e };
     if ((tool === "groups" || tool === "sections") && e) return { page: "groups", c, t, o, g: e };
+    if (tool === "student-teams" && e && /^\d+$/.test(e)) return { page: "steams", c, t, o, s: e };
     if (tool === "announcements") return { page: "announcements", c, t, o, a: e || "" };
     if (tool === "attendance" && e && slugOK(e)) return { page: "attend", c, t, o, e };
     if (tool === "scans" && e && slugOK(e)) return { page: "scans", c, t, o, e, b: /^\d+$/.test(p[4] || "") ? p[4] : "", q: p[4] === "questions" && p[5] ? p[5] : "" };
@@ -276,7 +279,7 @@ const hashFor = r => {
   if (r.page === "home") return "#/";
   if (r.page === "account") return "#/account";
   const at = `#/${r.o ? `~${r.o}/` : ""}${r.c}/${r.t}`;
-  return r.page === "offering" ? at : r.page === "accom" ? `${at}/${r.k === "remark" ? "remarks" : "accommodations"}${r.q ? `/${encodeURIComponent(r.q)}` : ""}` : r.page === "team" ? `${at}/team/${encodeURIComponent(r.p)}` : r.page === "groups" ? `${at}/sections/${encodeURIComponent(r.g)}` : r.page === "announcements" ? `${at}/announcements${r.a ? `/${encodeURIComponent(r.a)}` : ""}` : r.page === "attend" ? `${at}/attendance/${encodeURIComponent(r.e)}` : r.page === "scans" ? `${at}/scans/${encodeURIComponent(r.e)}${r.q ? `/questions/${encodeURIComponent(r.q)}` : r.b ? `/${r.b}` : ""}` : r.page === "discuss" ? `${at}/discussions${r.tg && r.id ? `/${encodeURIComponent(r.tg)}/${encodeURIComponent(r.id)}` : ""}` : r.page === "lectures" ? `${at}/activities${r.w ? `/${encodeURIComponent(r.w)}${r.l ? `/${encodeURIComponent(r.l)}` : ""}` : ""}` : r.tool === "exams" ? `${at}/exams/${r.e}`
+  return r.page === "offering" ? at : r.page === "accom" ? `${at}/${r.k === "remark" ? "remarks" : "accommodations"}${r.q ? `/${encodeURIComponent(r.q)}` : ""}` : r.page === "team" ? `${at}/team/${encodeURIComponent(r.p)}` : r.page === "groups" ? `${at}/sections/${encodeURIComponent(r.g)}` : r.page === "steams" ? `${at}/student-teams/${encodeURIComponent(r.s)}` : r.page === "announcements" ? `${at}/announcements${r.a ? `/${encodeURIComponent(r.a)}` : ""}` : r.page === "attend" ? `${at}/attendance/${encodeURIComponent(r.e)}` : r.page === "scans" ? `${at}/scans/${encodeURIComponent(r.e)}${r.q ? `/questions/${encodeURIComponent(r.q)}` : r.b ? `/${r.b}` : ""}` : r.page === "discuss" ? `${at}/discussions${r.tg && r.id ? `/${encodeURIComponent(r.tg)}/${encodeURIComponent(r.id)}` : ""}` : r.page === "lectures" ? `${at}/activities${r.w ? `/${encodeURIComponent(r.w)}${r.l ? `/${encodeURIComponent(r.l)}` : ""}` : ""}` : r.tool === "exams" ? `${at}/exams/${r.e}`
     : r.tool === "grades" ? `${at}/${PARTS[r.part || "book"].slug}` : `${at}/${r.tool}`;
 };
 const routeKey = r => hashFor(r);
@@ -688,6 +691,9 @@ function renderPage() {
     left: async () => { toast(`You left ${r.c}/${r.t}.`); await listAll().catch(() => null); go({ page: "home" }); },
     steps: [HOME_STEP, offeringStep(r.c, r.t)], api: Auth.api, owner: () => curOwner() || S.user.handle,
     groups: () => readGroups(Store, area(Store.PRIV), r.c, r.t).then(x => x.data.groups) }, r);
+  if (r.page === "steams") return studentTeamsPage({ $, esc, pageHTML, toast, confirmBox, modal, go, canEdit, ICON, renderPath, route: () => S.route,
+    steps: [HOME_STEP, offeringStep(r.c, r.t)], api: Auth.api, owner: curOwner() || S.user.handle, book: () => teamsBook(r.c, r.t),
+    openStudent: num => { S.studentFrom = { num: String(num), route: { ...S.route } }; go({ page: "tool", tool: "grades", part: "book", c: r.c, t: r.t }, { where: { view: "students", student: num, stFrom: "grades", stAcc: "", evalEd: "", groupEd: "" } }); } }, r);
   if (r.page === "groups") return groupPage({ $, esc, pageHTML, toast, confirmBox, go, Store, repo: area(Store.PRIV), canEdit, ICON, renderPath, route: () => S.route,
     steps: [HOME_STEP, offeringStep(r.c, r.t)], team: () => teamPeople(r.c, r.t), students: () => getBook(r.c, r.t).then(b => (b && b.students) || []) }, r);
   const ctx = { S, pageHTML, modal, toast, setUser: u => { S.user = u; renderBar(); } };
@@ -1063,6 +1069,10 @@ function offeringPage(c, t) {
         <div class="lt-part-head">${ICON.user}<h2>Students</h2></div>
         <div class="lt-team-body"><p class="lt-part-text">Loading…</p></div>
       </section>
+      <section class="lt-part lt-wide lt-team" id="lt-steams">
+        <div class="lt-part-head">${TEAMS_ICON}<h2>Student Teams</h2></div>
+        <div class="lt-team-body"><p class="lt-part-text">Loading…</p></div>
+      </section>
       ${edit ? `<section class="lt-part lt-wide lt-team" id="lt-parts">
         <div class="lt-part-head">${ICON.page}<h2>Course Page</h2></div>
         <p class="lt-part-text">The parts the course page has, and who sees each. Turn off the ones this course doesn't use.</p>
@@ -1100,6 +1110,7 @@ function offeringPage(c, t) {
   teamPart(c, t);
   groupsPart(c, t);
   studentsPart(c, t);
+  steamsPart(c, t);
   if (edit) partsCard(c, t);
   if (edit) emailCard({ box: $("#lt-email .em-body"), esc, toast, api: Auth.api, owner: curOwner() || S.user.handle, c, t });
   // Exams and handouts that no evaluation builds (made before they were linked): still reachable here.
@@ -1160,6 +1171,18 @@ function studentsPart(c, t) {
     gradebook: () => gradebookOf(c, t, o),
     // The file changed: an open gradebook reads it again when it next shows; a new one is on Home.
     changedBook: made => { const g = gradebookOf(c, t, o); if (g) g.stale = true; if (made) listAll().catch(() => null); } }, c, t);
+}
+
+// ── Student teams (studentteams.js): students in teams for an evaluation, or every evaluation in a group ──
+// The gradebook (its students, evaluations and groups) with the sections, and each section's type.
+async function teamsBook(c, t, o = curOwner()) {
+  const [b, G] = await Promise.all([getBook(c, t).catch(() => null), readGroups(Store, area(Store.PRIV, o), c, t).catch(() => ({ data: { groups: [] } }))]);
+  return { ...(b || {}), groupsList: G.data.groups, sectionKinds: Object.fromEntries(G.data.groups.map(g => [g.id, sectionKind(g)])) };
+}
+function steamsPart(c, t) {
+  const box = $("#lt-steams .lt-team-body"), o = curOwner();
+  return studentTeamsCard({ box, esc, toast, modal, go, api: Auth.api, owner: o || S.user.handle, lead: canEdit(c, t), ICON, book: () => teamsBook(c, t, o),
+    here: () => S.route.page === "offering" && S.route.c === c && S.route.t === t && curOwner() === o && document.body.contains(box) }, c, t);
 }
 
 // ── Sections (groups.js): the course's lecture, tutorial and lab sections and their weekly times ──
@@ -1736,6 +1759,10 @@ Lectern.richText = richText;
 Lectern.markdown = md => window.HubView.markdown(md || "");
 Lectern.sectionIcon = k => SECTION_ICON[k] || SECTION_ICON.lecture;
 // For the gradebook: a TA's or instructor's sections (the ones they run), or null.
+// The student teams (studentteams.js), for the Gradebook's By Team view; and a team set's page.
+Lectern.studentTeams = async () => { const r = S.route; if (!r.c || !r.t) return null;
+  return Auth.api(`/api/student-teams/${encodeURIComponent(curOwner() || S.user.handle)}/${encodeURIComponent(r.c)}/${encodeURIComponent(r.t)}`); };
+Lectern.openTeamSet = id => { const r = S.route; if (r.c && r.t) go({ page: "steams", c: r.c, t: r.t, s: String(id) }); };
 Lectern.myGroups = async () => {
   const r = S.route; if (!r.c || !r.t || !["ta", "instructor"].includes(roleIn(r.c, r.t))) return null;
   const G = await readGroups(Store, area(Store.PRIV), r.c, r.t);

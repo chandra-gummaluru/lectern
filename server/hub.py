@@ -703,6 +703,17 @@ def hub_api(handle, course, term):
         for mm in _list(unit.get("members") if isinstance(unit, dict) else None):
             if isinstance(mm, dict) and mm.get("id") in pol and "total" in pol[mm["id"]]:
                 mm["total"] = pol[mm["id"]]["total"]
+    # Done in teams (studentteams.py): the set's name and sizes, on the evaluation or group it's for, and on a group's members.
+    from .studentteams import public_sets
+    tsets = public_sets(o["id"], offering)
+    for unit in _list((all_b.get("evaluations") or {}).get("units")):
+        if isinstance(unit, dict) and unit.get("id") in tsets:
+            unit["teams"] = tsets[unit["id"]]
+        for mm in _list(unit.get("members") if isinstance(unit, dict) else None):
+            if isinstance(mm, dict):
+                t = tsets.get(mm.get("id")) or (tsets.get(unit.get("id")) if unit.get("kind") == "group" else None)
+                if t:
+                    mm["teams"] = t
     # An evaluation's dates for some sections: with those sections' names (the course page says which).
     gname = {str(x.get("id")): x.get("name") or "" for x in all_b["about"]["groups"] or [] if isinstance(x, dict)}
     gkind = {str(x.get("id")): x.get("kind") or "" for x in all_b["about"]["groups"] or [] if isinstance(x, dict)}

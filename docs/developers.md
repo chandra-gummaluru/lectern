@@ -192,6 +192,7 @@ server/                 the Flask server (one module per area; each starts with 
   hub.py                the course page (/c/<handle>/<course>/<term>/) and its API (/api/hub/…)
   students.py           each offering's class list, and students signing in to its course page
   accommodations.py     accommodation and remark requests (from the signed-in course page) and decisions
+  studentteams.py       student teams: team sets for an evaluation or a gradebook group, made by the team or by students
   discuss.py            discussions on the course page
   attendance.py         attendance at a test (ID cards read by a phone's camera)
   places.py             finding a building or address for a Where
@@ -206,6 +207,7 @@ static/js/              one file per page or part, each starting with what it is
   scope.js              runs each builder in its own scope (see below)
   hub.js, hub-view.js   the course page (hub-view.js is its look, shared with the Course Page Builder)
   scans.js              an exam's Print and Scan page: its PDFs, scans, the grader's results, reviewing a booklet
+  studentteams.js       Student Teams: the offering's card, and a team set's page (its settings and teams)
   sw.js                 the service worker that makes Lectern installable as an app (Install Lectern, in the
                         account menu); it caches nothing, and only shows "You're offline" when the server can't be reached
 static/vendor/          Tesseract (reading ID cards in the browser), with its licences

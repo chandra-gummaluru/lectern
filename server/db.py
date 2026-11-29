@@ -283,6 +283,40 @@ CREATE TABLE IF NOT EXISTS attendance (           -- a student was there (once p
   at         REAL NOT NULL,
   PRIMARY KEY (owner_id, offering, eval, student)
 );
+CREATE TABLE IF NOT EXISTS team_sets (        -- student teams (studentteams.py): one way of putting an offering's students in teams
+  id          INTEGER PRIMARY KEY,
+  owner_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  offering    TEXT NOT NULL,
+  name        TEXT NOT NULL,
+  applies     TEXT NOT NULL DEFAULT '',          -- what it's for: "e:<evaluation id>" or "g:<group id>" (every evaluation in a gradebook group); '' not yet
+  mode        TEXT NOT NULL DEFAULT 'staff',     -- staff: the teaching team makes the teams | students: students make them (until lock), then the team finishes
+  min_size    INTEGER NOT NULL DEFAULT 1,
+  max_size    INTEGER NOT NULL DEFAULT 4,
+  section     TEXT NOT NULL DEFAULT '',          -- '' or a section type (lecture | tutorial | lab): teammates share their section of that type
+  lock_date   TEXT NOT NULL DEFAULT '',          -- students can change teams until then (the course's time zone); '' no end
+  lock_time   TEXT NOT NULL DEFAULT '',
+  created     REAL NOT NULL,
+  created_by  INTEGER
+);
+CREATE INDEX IF NOT EXISTS team_sets_offering ON team_sets(owner_id, offering);
+CREATE TABLE IF NOT EXISTS student_teams (    -- one team in a team set
+  id          INTEGER PRIMARY KEY,
+  set_id      INTEGER NOT NULL REFERENCES team_sets(id) ON DELETE CASCADE,
+  name        TEXT NOT NULL,
+  code        TEXT NOT NULL,                     -- what a student types to join it (unique in its set)
+  created     REAL NOT NULL,
+  created_by  TEXT NOT NULL DEFAULT '',          -- "staff:<user id>" or "student:<number>"
+  UNIQUE (set_id, code)
+);
+CREATE TABLE IF NOT EXISTS student_team_members (  -- who's in each team: a student is in at most one team of a set
+  set_id      INTEGER NOT NULL REFERENCES team_sets(id) ON DELETE CASCADE,
+  team_id     INTEGER NOT NULL REFERENCES student_teams(id) ON DELETE CASCADE,
+  num         TEXT NOT NULL,                     -- the student's identifier in the gradebook
+  added       REAL NOT NULL,
+  added_by    TEXT NOT NULL DEFAULT '',
+  PRIMARY KEY (set_id, num)
+);
+CREATE INDEX IF NOT EXISTS student_team_members_team ON student_team_members(team_id);
 CREATE TABLE IF NOT EXISTS events (           -- a record of security events (sign-ins, changes)
   id      INTEGER PRIMARY KEY,
   user_id INTEGER,

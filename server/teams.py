@@ -248,11 +248,13 @@ class Access:
 
 TA_UPLOAD = 4 * 1024 * 1024
 STATUSES = {"missed", "aiv", "excused", "deferred"}
+_TEAM_TAG = re.compile(r"^[\w-]{1,40}$")
 TA_MAY_CLEAR = 25          # marks a TA's one save may remove (clearing typos), so a TA can't wipe the gradebook
 
 
 def _mark(m):
-    """One mark, as a TA may set it: points, not submitted, a status. Anything else is dropped."""
+    """One mark, as a TA may set it: points, not submitted, a status (and the student team it was entered for).
+    Anything else is dropped."""
     if not isinstance(m, dict):
         return None
     out = {}
@@ -265,6 +267,10 @@ def _mark(m):
         out["missed"] = m["missed"]
     if m.get("status") in STATUSES:
         out["status"] = m["status"]
+    if out and isinstance(m.get("team"), str) and _TEAM_TAG.match(m["team"]):   # entered for a student team (studentteams.py)
+        out["team"] = m["team"]
+    if out and m.get("own") is True:   # a team member's own mark (not their team's)
+        out["own"] = True
     return out or None
 
 

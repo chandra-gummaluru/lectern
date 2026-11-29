@@ -151,18 +151,16 @@ def test_an_assignment_can_be_scanned_too():
 
 
 def test_a_handout_has_no_marks(tmp_path):
-    # A handout: its heading, sections that follow on (no new pages), its checklist; no questions, cover, scan codes
+    # A handout: its heading and sections that follow on (no new pages); no questions, cover, scan codes
     # or end-of-exam line, even with scanning ticked. And it compiles.
     exam = make_exam()
-    exam["settings"].update(layout="handout", versions=1, date="Monday, January 12, 2027",
-                            checklist="Your report, as a PDF\nYour code, zipped", checklistTitle="What to submit")
+    exam["settings"].update(layout="handout", versions=1, date="Monday, January 12, 2027")
     exam["items"] = [{"kind": "page", "id": "s1", "title": "Overview", "body": "First paragraph.\nSecond paragraph, with $x^2$.\n\\begin{itemize}\n\\item one\n\\item two\n\\end{itemize}"},
                      {"kind": "page", "id": "s2", "title": "Lab rules", "body": "Be kind."}] + exam["items"][:2]
     tex = tex_of(exam)
     assert "\\begin{questions}" not in tex and "\\question" not in tex and "\\MakeCoverPage" not in tex
     assert "\\ScanCode" not in tex and "\\EndOfExam" not in tex and "\\clearpage" not in tex
-    assert "\\section*{Overview}" in tex and "\\section*{What to submit}" in tex
-    assert "\\begin{checklist}\n\\item Your report, as a PDF\n\\item Your code, zipped\n\\end{checklist}" in tex
+    assert "\\section*{Overview}" in tex and "\\section*{Lab rules}" in tex
     assert "\\begin{paragraphs}\nFirst paragraph.\n\nSecond paragraph, with $x^2$.\n\\begin{itemize}\n\\item one\n\\item two\n\\end{itemize}\n\\end{paragraphs}" in tex
     shutil.copy(os.path.join(ROOT, "tools", "course.cls"), tmp_path / "course.cls")
     (tmp_path / "h.tex").write_text(tex, encoding="utf-8")

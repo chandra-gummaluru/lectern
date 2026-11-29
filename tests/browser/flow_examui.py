@@ -37,11 +37,7 @@ def main():
         page.click(X + ".addbar [data-act='add-q']"); page.wait_for_timeout(500)
         print("editing: solution shown", bool(page.query_selector(X + ".pq-sol")), "| rubric shown", bool(page.query_selector(X + ".pq-mark")), "| sheet:", page.evaluate("document.querySelector(\"[data-lt-tool='exams'] #sheet\").className"))
         page.screenshot(path=f"{OUT}/222-exam-edit.png")
-        page.click(X + ".fl-eye"); page.wait_for_timeout(500)
-        print("preview: solution shown", bool(page.query_selector(X + ".pq-sol")), "| rubric", bool(page.query_selector(X + ".pq-mark")), "| addbar", page.is_visible(X + ".addbar"), "| path:", path(), "| bar:", page.inner_text(X + "#ctx").replace("\n", " "))
-        page.screenshot(path=f"{OUT}/224-exam-preview.png")
-        page.click(X + ".fl-eye"); page.wait_for_timeout(400)
-        print("eye again:", page.evaluate("document.querySelector(\"[data-lt-tool='exams'] #sheet\").className"), page.eval_on_selector_all(X + ".float-in button", "e => e.map(x => x.className + ':' + x.getAttribute('aria-pressed'))"))
+        assert not page.query_selector(X + ".fl-eye"), "no preview button: the page is edited as it prints"
         page.mouse.click(5, 880); page.wait_for_timeout(200)
         page.select_option(X + "#set-ver-n", "2"); page.wait_for_timeout(400)
         print("versions 2: bar", page.inner_text(X + "#ctx").replace("\n", " "))

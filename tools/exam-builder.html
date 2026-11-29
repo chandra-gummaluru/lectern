@@ -266,6 +266,9 @@ body { background: var(--bg); color: var(--ink); font-family: var(--font-ui); }
 .blk-warn svg { width: 13px; height: 13px; color: #9a5b06; }
 .blk-ctl { position: absolute; left: calc(100% + var(--pm) - 4px); top: 2px; display: flex; flex-direction: column; gap: 2px; padding: 4px; border-radius: 9px; background: var(--bar); border: 1px solid var(--line); box-shadow: 0 2px 8px rgb(0 0 0 / .08); opacity: 0; transition: opacity .12s; }
 .it:hover > .blk-ctl, .blk-ctl:focus-within { opacity: 1; }
+/* The bin in a block's controls is one of the row: the arrows' size, no frame, red only on hover */
+.blk-ctl button.ic.trash { width: 28px; height: 28px; border-color: transparent; background: transparent; color: var(--ink-2); }
+.blk-ctl button.ic.trash:hover:not(:disabled) { border-color: transparent !important; }
 .cover-blk, .head-blk { margin-bottom: 4px; }
 .head-blk { padding-top: 12px; }
 .head-blk .sheet-head { margin-bottom: 0; }
@@ -487,7 +490,9 @@ body { background: var(--bg); color: var(--ink); font-family: var(--font-ui); }
 .ed:focus { background: rgb(201 154 6 / .08); box-shadow: 0 1.5px 0 var(--accent); }
 .ed:empty::before, .ed.lines:has(> li:only-child > br:only-child)::before { content: attr(data-ph); color: #b3b6bb; font-style: italic; pointer-events: none; }
 .ed.lines:has(> li:only-child > br:only-child) { position: relative; }
-.ed.lines:has(> li:only-child > br:only-child)::before { position: absolute; left: 0; top: 0; }
+/* An empty list's hint starts where the typing does: beside its bullet (or at the left, in a list without bullets) */
+.ed.lines:has(> li:only-child > br:only-child)::before { position: absolute; left: 1.6em; top: 0; }
+.cv-aids:has(> li:only-child > br:only-child)::before, .mrow .ed.lines:has(> li:only-child > br:only-child)::before { left: 0; }
 .ed.plain { display: inline-block; min-width: 2ch; padding: 0 2px; }
 .ed.rich { display: block; min-height: 1.5em; padding: 0 3px; white-space: pre-wrap; word-break: break-word; font: inherit; }
 .pq-text .ed.rich { display: block; }
@@ -986,11 +991,6 @@ body.on-settings, body.on-settings #stage { background: #fdfcfa; }
 #sheet .ed.rich { text-align: justify; hyphens: auto; }
 #sheet .ed.rich > div:not([class]) { margin-top: 1.2em; margin-top: 1lh; }
 
-/* A handout's checklist at the end: a box to tick for each item */
-.ho-check { margin-top: 22px; }
-.ho-check .pg-title { font-size: 17px; margin-bottom: 6px; }
-.ho-check .ed.lines { list-style-type: "\2610\00a0\00a0"; padding-left: 2em; }
-
 /* An assignment's due date and instructions (or a handout's date), under its heading */
 .ho-head { margin: 0 0 1.2em; }
 .ho-due { margin: 0 0 .6em; text-align: center; font-style: italic; }
@@ -1152,7 +1152,6 @@ button.ic.trash:hover:not(:disabled), button.ic.x:hover:not(:disabled), button.c
 .mode-preview .add-cover, .mode-preview .qmeta, .mode-preview .sp-h, .mode-preview .ed-empty { display: none !important; }
 .mode-preview [data-ph]:empty::before, .mode-preview .ed:empty::before { content: none !important; }
 .mode-preview .sel { outline: none !important; box-shadow: none !important; }
-.fl-eye[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--bar); }
 /* Above the first page while editing: LaTeX (folded) and the blank space at the top */
 .pre-blk { display: grid; gap: 8px; margin: 0 0 14px; font: 13.5px var(--font-ui); color: var(--ink-2); }
 .tex-tog { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; padding: 8px 12px; border: 1px dashed #c9cbcf; border-radius: 6px; background: transparent; color: var(--ink-3); font: 400 12.5px var(--font-ui); cursor: pointer; text-align: left; }
@@ -1265,8 +1264,7 @@ const BLANK_EXAM = () => ({
     // scan: prepare the student copy for marking from scans (corner squares, a QR page code, tags on answer pieces)
     scan: false,
     // layout: what kind of document (see KINDS). "exam" (a test), "assignment" or "handout".
-    // checklist: a handout's checklist at the end (what to submit, say), one item per line, under checklistTitle.
-    layout: "exam", instructions: "", link: "", checklist: "", checklistTitle: "What to submit" },   // link: the gradebook evaluation this is for (its id)
+    layout: "exam", instructions: "", link: "" },   // link: the gradebook evaluation this is for (its id)
   cover: {
     on: true, pointsTable: true, scoreRow: true, instructionsOn: true, goodLuck: false, aids: "None", instructions: DEFAULT_INSTRUCTIONS,
     fields: [
@@ -1335,7 +1333,7 @@ const variantFor = (q, vi) => (q.variants.length === 1 ? q.variants[0] : q.varia
 function numbering() { let n = 0; return model.items.map(it => (isQ(it) ? ++n : null)); }
 // Three kinds of document. A test: a cover page, answer spaces, marks. An assignment: marks too, but worked on in
 // students' own time: a heading with its due date and instructions, and answer spaces only when it's marked from
-// scans. A handout: no marks, only information (sections), and a checklist at the end if it has one.
+// scans. A handout: no marks, only information, in sections.
 const KINDS = { exam: "Test", assignment: "Assignment", handout: "Handout" };
 const layoutOf = () => (KINDS[model.settings.layout] ? model.settings.layout : "exam");
 const assignment = () => layoutOf() === "assignment";
@@ -1672,10 +1670,10 @@ function genTex(vi) {
   if (S.preamble.trim()) L.push("", "% Extra preamble", S.preamble.trim());
   L.push("", "\\begin{document}");
   if (C.on) L.push("\\MakeCoverPage");
-  else if (layoutOf() !== "exam") {   // an assignment's or a handout's own heading: title, course and term, its date (an assignment's due date), then an assignment's instructions
+  else if (layoutOf() !== "exam") {   // an assignment's or a handout's own heading: title, course and term, its date (an assignment's due date), then its instructions
     L.push("\\begin{center}", `{\\LARGE\\bfseries ${texEsc(S.title || KINDS[layoutOf()])}\\par}\\vspace{2mm}`,
       `{${texEsc([S.courseCode, S.term].filter(x => String(x || "").trim()).join(" \u00b7 "))}\\par}`, ...(S.date ? [`{${handout() ? "" : "Due "}${texEsc(S.date)}\\par}`] : []), "\\end{center}", "\\vspace{4mm}");
-    if (assignment() && String(S.instructions || "").trim()) L.push("\\noindent\\textbf{Instructions}", "\\begin{itemize}[leftmargin=2em, itemsep=0.5pt, topsep=1pt]", itemize(S.instructions), "\\end{itemize}", "\\vspace{4mm}");
+    if (String(S.instructions || "").trim()) L.push("\\noindent\\textbf{Instructions}", "\\begin{itemize}[leftmargin=2em, itemsep=0.5pt, topsep=1pt]", itemize(S.instructions), "\\end{itemize}", "\\vspace{4mm}");
   }
   // The list of questions opens at the first question: a page before it (a handout's overview, say) can't sit in
   // the list, since LaTeX wants an \item before any text there. With no questions there's no list (an empty one doesn't compile).
@@ -1694,8 +1692,6 @@ function genTex(vi) {
     else L.push("% Content page", "\\clearpage", ...(it.title.trim() ? [`\\section*{${texEsc(it.title.trim())}}`] : []), paraTex(it.body), "\\clearpage", "");
   });
   if (opened) L.push("\\end{questions}");
-  if (handout() && String(S.checklist || "").trim())   // its checklist: what to submit, say
-    L.push(...(String(S.checklistTitle || "").trim() ? [`\\section*{${texEsc(S.checklistTitle.trim())}}`] : ["\\bigskip"]), "\\begin{checklist}", itemize(S.checklist), "\\end{checklist}", "");
   L.push(...(layoutOf() === "exam" ? ["\\EndOfExam"] : []), "\\end{document}", "");
   return L.join("\n");
 }
@@ -1971,14 +1967,12 @@ function sheetHTML() {
   else if (!guide() && spaced()) parts.push(`<button type="button" class="add-cover" data-act="cover-on">Add a cover page</button>`);
   const title = (S.title || "") + (mode === "guide" ? " — Marking Guide" : "");
   parts.push(`<div class="sheet-head ed-head">${plainEd("settings", "courseCode", S.courseCode, "Course code")}<span>${mode !== "guide" ? plainEd("settings", "title", S.title, `${KINDS[kind]} title`) : esc(title)}</span>${plainEd("settings", "term", S.term, "Term")}</div>`);
-  if (kind !== "exam" && !C.on) parts.push(`<div class="ho-head">${S.date ? `<p class="ho-due">${handout() ? "" : "Due "}${esc(S.date)}</p>` : ""}${assignment() ? `<div class="ho-ins"><b>Instructions</b>${linesEd("settings", "instructions", S.instructions, "Instructions for the assignment, one per line")}</div>` : ""}</div>`);
+  if (kind !== "exam" && !C.on) parts.push(`<div class="ho-head">${S.date ? `<p class="ho-due">${handout() ? "" : "Due "}${esc(S.date)}</p>` : ""}${mode === "edit" || String(S.instructions || "").trim() ? `<div class="ho-ins"><b>Instructions</b>${linesEd("settings", "instructions", S.instructions, "One instruction per line, or none")}</div>` : ""}</div>`);
   // In a handout only a page break ends a page: its sections follow on.
   const endsPage = it => (handout() ? it.kind === "break" : !isQ(it) || (() => { const v = variantFor(it, vi); return !!v && endsWithFill(v); })());
   model.items.forEach((it, i) => parts.push(blockHTML(it, i, nums[i], vi, i > 0 && endsPage(model.items[i - 1]), mode)));
   if (!model.items.length) parts.push(handout() ? `<div class="ed-empty"><b>Nothing here yet</b>Use Add section below.</div>` : `<div class="ed-empty"><b>No questions yet</b>Use Add question below.</div>`);
-  if (handout()) {   // no marks: its checklist at the end, if it has one (what to submit, say)
-    if (mode === "edit" || String(S.checklist || "").trim()) parts.push(`<div class="ho-check"><div class="pg-title">${plainEd("settings", "checklistTitle", S.checklistTitle, "Checklist title (or none)")}</div>${linesEd("settings", "checklist", S.checklist, "A checklist at the end, one item per line (what to submit, say). Leave it empty for none.")}</div>`);
-  } else parts.push(assignment() ? `<div class="eoe"><i></i>This assignment is out of a total of <b class="eoe-tot">${fmtPts(total(vi))}</b>.</div>`
+  if (!handout()) parts.push(assignment() ? `<div class="eoe"><i></i>This assignment is out of a total of <b class="eoe-tot">${fmtPts(total(vi))}</b>.</div>`
     : `<div class="eoe"><i></i><b>End of Examination.</b> This examination is out of a total of <b class="eoe-tot">${fmtPts(total(vi))}</b>.</div>`);
   return parts.join("");
 }
@@ -2146,7 +2140,7 @@ function settingsPageHTML() {
     <h1>Settings</h1>
     <p class="sp-lede">The title, course, term, instructors, date and duration are printed on the cover, so you edit them there.</p>
     <section><h2>Layout</h2>
-      ${row("Test, assignment or handout", "A test has a cover page, answer spaces and marks. An assignment (worked on in students' own time) has marks, and its due date and instructions at the top; it has answer spaces only when it's marked from scans. A handout has no marks: it's information, in sections, with a checklist at the end if you want one (what to submit, say).",
+      ${row("Test, assignment or handout", "A test has a cover page, answer spaces and marks. An assignment (worked on in students' own time) has marks, and its due date and instructions at the top; it has answer spaces only when it's marked from scans. A handout has no marks: its date and instructions (if it has any) at the top, then information, in sections (what to submit, say, is a section of its own).",
         `<div class="seg2 sp-seg">${Object.entries(KINDS).map(([v, l]) => `<button type="button" data-act="set-layout" data-v="${v}" aria-pressed="${layoutOf() === v}">${l}</button>`).join("")}</div>`)}
     </section>${handout() ? "" : `
     <section><h2>Versions</h2>
@@ -2202,13 +2196,10 @@ function zoomStep(v) {
 addEventListener("resize", () => { if (ui.zoomFit && $("#sheet") && !stage.hidden) setZoom(fitZoom(), true); });
 // Over the page, top right: Fit (only once you've zoomed away from it) and the gear for the settings.
 const GEAR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>';
-const EYE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
 function drawFloat() {
   const f = $("#float-in"); if (!f) return;
   const set = ui.output === "settings";
-  f.innerHTML = `${!set && !ui.zoomFit ? `<button type="button" class="fl-btn fl-fit" data-act="zoom" data-v="fit" title="Back to fitting the window (${Math.round(ui.zoom * 100)}% now)">Fit to Window</button>` : ""}
-    ${set ? "" : `<button type="button" class="fl-btn fl-ico fl-eye" data-act="eye" aria-pressed="${ui.output === "preview"}" title="${ui.output === "preview" ? "Back to editing" : "Preview: the exam as students see it, without the solutions and marking"}" aria-label="Student preview">${EYE}</button>`}
-`;
+  f.innerHTML = `${!set && !ui.zoomFit ? `<button type="button" class="fl-btn fl-fit" data-act="zoom" data-v="fit" title="Back to fitting the window (${Math.round(ui.zoom * 100)}% now)">Fit to Window</button>` : ""}`;
 }
 // Zoom with the mouse (Ctrl or ⌘ and the wheel, or pinching on a trackpad) and the keyboard (Ctrl or ⌘ with + − 0).
 addEventListener("wheel", e => {
@@ -2760,7 +2751,7 @@ $(".tb").addEventListener("change", e => { if (e.target.id === "ver-sel") { ui.v
 const GUIDE_ACTS = new Set(["ed-output", "ed-version", "zoom", "gear", "optok", "tf", "comp", "marking", "rbadd", "rbfull", "rbdel",
   "fmt", "math", "mathedit", "tex", "chipedit", "code", "codestyle", "codedel", "tikz", "tikzcenter", "tikzdel", "img", "m-insert", "field-done"]);
 function act(b, e) {
-  if (ui.output === "preview" && !["zoom", "gear", "eye"].includes(b.dataset.act)) return;   // the student preview can't be edited
+  if (ui.output === "preview" && !["zoom", "gear"].includes(b.dataset.act)) return;   // the student preview can't be edited
   if (guide() && (!GUIDE_ACTS.has(b.dataset.act) || (b.closest && b.closest(".ed.ro") && b.dataset.act !== "comp"))) return;
   const a = b.dataset.act, i = b.dataset.i != null ? +b.dataset.i : -1, j = +b.dataset.j;
   const q = b.dataset.item ? itemById(b.dataset.item) : ui.sel && ui.sel !== "cover" ? itemById(ui.sel) : null;
@@ -2775,7 +2766,6 @@ function act(b, e) {
     case "ed-version": ui.version = +b.dataset.v; return render();
     case "ed-output": ui.output = b.dataset.v; return render();
     case "gear": if (ui.output === "settings") ui.output = ui.lastOut || "edit"; else { ui.lastOut = ui.output; ui.output = "settings"; } window.scrollTo(0, 0); return render();
-    case "eye": ui.output = ui.output === "preview" ? "edit" : "preview"; ui.sel = null; ui.path = ""; ui.field = null; return render();
     case "zoom": return zoomStep(b.dataset.v);
     case "set-versions": return change(() => { model.settings.versions = +b.dataset.v; });
     case "tex-toggle": ui.texOpen = !ui.texOpen; return render();

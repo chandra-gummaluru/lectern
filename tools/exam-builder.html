@@ -1291,7 +1291,7 @@ button.ic.trash:hover:not(:disabled), button.ic.x:hover:not(:disabled), button.c
 .texed-gut { flex: none; width: 40px; padding: 10px 10px 10px 0; box-sizing: border-box; overflow: hidden; text-align: right; color: #b3b6bb; font: 13px/1.7 var(--font-mono); user-select: none; }
 .texed-gut span { display: block; }
 .texed-code textarea { flex: 1; min-width: 0; margin: 0; padding: 10px 12px 10px 4px; border: 0; background: transparent; color: #1f2329; font: 13px/1.7 var(--font-mono); white-space: pre; overflow: auto hidden; resize: none; outline: none; tab-size: 2; }
-.rchip.editing-src { outline: 2px dashed #c99a06; outline-offset: 3px; }
+.rchip.editing-src { display: none !important; }
 </style>
 </head>
 <body>
@@ -2028,7 +2028,7 @@ const shownVariant = q => variantFor(q, ui.version) || q.variants[0];
 const nodeAt = (q, path) => (path ? getP(shownVariant(q), path) : shownVariant(q));
 
 function render(opts = {}) {
-  if (texEd) closeTexEd();   // a figure's source being edited: what's typed goes in first
+  $$("#sheet .texed-in").forEach(box => box._flush && box._flush());   // a figure's source being typed: it goes in first
   MACROS = parseMacros(model.settings.macros);
   if (ui.version >= model.settings.versions) ui.version = 0;
   // What's shown: Edit (everything editable), or a preview of one of the PDFs, read-only, as it prints.
@@ -2460,7 +2460,7 @@ function placeToolbar() {
   const keep = strips.find(x => x.isConnected && x.contains(document.activeElement) && document.activeElement.matches("input[type=number], input[type=text], input.qm-add, .qm-note"));
   if (keep) return;   // don't redraw the strip under your typing
   strips.forEach(x => x.remove()); strips = [];
-  markOutline();
+  markOutline(); syncTex();
   if (ui.output !== "edit" || !ui.sel) return;
   const host = ui.sel === "cover" ? $("#sheet .cover-blk") : $(`#sheet .it[data-sel="${CSS.escape(ui.sel)}"][data-path=""]`);
   if (!host) return;
@@ -2712,62 +2712,65 @@ function editComp(chip) {
     const rm = $('[data-pa="rm"]', pop); if (rm) rm.onclick = () => { closePops(); chip.remove(); syncEd(rich); };
   });
 }
-// A LaTeX chip (a circuit, a figure, a table…) is edited where it is: its source opens right under it, on the page,
-// and the figure above is drawn again as you type (Lectern's server typesets it). Done, Esc or clicking elsewhere
-// closes it; what's typed is already in.
-let texEd = null;   // the open one: { box, chip }
-function editChip(chip, isNew) {
-  if (texEd && texEd.chip === chip) return texEd.box.querySelector("textarea").focus();
-  closeTexEd(); closePops();
+// A LaTeX figure (a circuit, a tikzpicture, a table…) in the selected question shows as its source, to edit where it
+// is; it's drawn again (Lectern's server typesets it) when the question isn't selected any more.
+function openTex(chip, focus) {
+  if (chip.nextElementSibling && chip.nextElementSibling.classList.contains("texed-in")) { if (focus) $("textarea", chip.nextElementSibling).focus(); return; }
   const rich = chip.closest(".ed.rich"); if (!rich) return;
-  pushUndo(); clearTimeout(typingTimer); typingTimer = 0;
   const box = document.createElement("div");
   box.className = "texed-in"; box.setAttribute("contenteditable", "false");
-  const draws = !!(window.Lectern && window.Lectern.hosting && window.Lectern.texPreview);
-  box.innerHTML = `<div class="texed-bar"><b>LaTeX</b><span>${draws ? "· the figure above is drawn from this as you type" : "· typeset when the PDF is made"}</span><span class="spacer"></span>
-      <button type="button" class="texed-rm">Remove</button><button type="button" class="texed-done">Done</button></div>
-    <div class="texed-code"><div class="texed-gut" aria-hidden="true"></div><textarea spellcheck="false" wrap="off" aria-label="LaTeX source" placeholder="\\begin{circuitikz} … \\end{circuitikz}"></textarea></div>`;
+  box.innerHTML = `<div class="texed-bar"><b>LaTeX</b><span>· drawn when you click away</span><span class="spacer"></span><button type="button" class="texed-rm">Remove</button></div>
+    <div class="texed-code"><div class="texed-gut" aria-hidden="true"></div><textarea spellcheck="false" wrap="off" aria-label="LaTeX source" placeholder="Type or paste LaTeX: a circuitikz circuit, a tikzpicture, a tabular…"></textarea></div>`;
   chip.after(box); chip.classList.add("editing-src");
-  texEd = { box, chip, rich };
+  box._chip = chip; box._rich = rich;
   const ta = $("textarea", box), gut = $(".texed-gut", box);
   const size = () => {
     const n = Math.max(1, ta.value.split("\n").length);
     gut.innerHTML = Array.from({ length: n }, (_, i) => `<span>${i + 1}</span>`).join("");
-    ta.rows = Math.min(24, Math.max(4, n));
+    ta.rows = Math.min(24, Math.max(3, n));
   };
   ta.value = chip.dataset.src || ""; size();
-  let timer = 0;
-  const apply = () => {   // the chip above follows the source (and is drawn again)
-    const src = ta.value, fresh = nodeFrom(rawChip(src));
-    fresh.classList.add("editing-src"); texEd.chip.replaceWith(fresh); texEd.chip = fresh;
+  let timer = 0, undone = false;
+  const apply = () => {   // the (hidden) chip follows the source, so the question's text has it
+    timer = 0;
+    const fresh = nodeFrom(rawChip(ta.value)); fresh.classList.add("editing-src");
+    box._chip.replaceWith(fresh); box._chip = fresh;
     syncEd(rich);
   };
-  ta.addEventListener("input", e => { e.stopPropagation(); size(); clearTimeout(timer); timer = setTimeout(apply, 400); });
+  ta.addEventListener("input", e => {
+    e.stopPropagation(); size();
+    if (!undone) { undone = true; pushUndo(); clearTimeout(typingTimer); typingTimer = 0; }   // one undo step for an edit
+    clearTimeout(timer); timer = setTimeout(apply, 300);
+  });
   ta.addEventListener("scroll", () => { gut.scrollTop = ta.scrollTop; });
   ta.addEventListener("keydown", e => {
     e.stopPropagation();   // not the page's keys (Tab indents a list there)
     if (e.key === "Tab") { e.preventDefault(); document.execCommand("insertText", false, "  "); }
-    if (e.key === "Escape" || (e.key === "Enter" && (e.ctrlKey || e.metaKey))) { e.preventDefault(); closeTexEd(); }
+    if (e.key === "Escape") { e.preventDefault(); select(null); }
   });
   ta.addEventListener("paste", e => e.stopPropagation());
-  box.addEventListener("mousedown", e => e.stopPropagation());
-  $(".texed-done", box).onclick = () => closeTexEd();
-  $(".texed-rm", box).onclick = () => { clearTimeout(timer); const c = texEd.chip; box.remove(); texEd = null; c.remove(); syncEd(rich); };
-  box._flush = () => { if (timer) { clearTimeout(timer); timer = 0; apply(); } };
-  ta.focus(); ta.setSelectionRange(0, 0);
-  if (isNew) ta.placeholder = "Type or paste LaTeX: a circuitikz circuit, a tikzpicture, a tabular…";
+  $(".texed-rm", box).onclick = () => { clearTimeout(timer); pushUndo(); const c = box._chip; box.remove(); c.remove(); syncEd(rich); };
+  box._flush = () => { if (timer) { clearTimeout(timer); apply(); } };
+  if (focus) { ta.focus(); ta.setSelectionRange(0, 0); }
 }
-function closeTexEd() {
-  if (!texEd) return;
-  const { box, rich } = texEd;
+function closeTex(box) {
   if (box.isConnected) box._flush();
-  const chip = texEd.chip; texEd = null;
+  const chip = box._chip, rich = box._rich;
   box.remove(); chip.classList.remove("editing-src");
-  if (!(chip.dataset.src || "").trim()) chip.remove();
-  if (rich.isConnected) syncEd(rich);
+  if (!(chip.dataset.src || "").trim()) { chip.remove(); if (rich.isConnected) syncEd(rich); }
 }
-// Clicking anywhere else on the page closes it.
-document.addEventListener("mousedown", e => { if (texEd && !texEd.box.contains(e.target) && !texEd.chip.contains(e.target)) closeTexEd(); }, true);
+// The figures of the selected question show their source; every other one, its picture.
+function syncTex() {
+  const host = ui.output === "edit" && ui.sel && ui.sel !== "cover" ? $(`#sheet .it[data-sel="${CSS.escape(ui.sel)}"][data-path=""]`) : null;
+  $$("#sheet .texed-in").forEach(box => { if (!host || !host.contains(box)) closeTex(box); });
+  if (host) host.querySelectorAll(".rchip.block").forEach(c => openTex(c, false));
+}
+// (An inline chip, in a line of text, opens the same way when it's clicked.)
+function editChip(chip, isNew) {
+  const blk = chip.closest(".it[data-sel]");
+  if (blk && (ui.sel !== blk.dataset.sel)) select(blk.dataset.sel, "");
+  openTex(chip, true);
+}
 
 // Maths is edited where it sits: the chip turns into its $…$ source, and
 // renders again when you click away (or press Enter or Esc).

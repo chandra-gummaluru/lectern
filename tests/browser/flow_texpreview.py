@@ -55,20 +55,17 @@ def main():
         page.screenshot(path=f"{OUT}/420-tex-preview.png", full_page=False)
         # Clicking the picture opens its LaTeX, as the chip did.
         page.locator(E + ".rchip.block.pv").first.click()
-        # Its source opens right under it, on the page; the figure above is drawn again as you type. Done closes it.
-        chip = E + ".rchip.block.pv"
+        # In the selected question, a figure shows as its source, to edit where it is; drawn again when you click away.
         page.wait_for_selector(E + ".texed-in textarea")
         src = page.input_value(E + ".texed-in textarea")
         assert "circuitikz" in src and page.locator(E + ".texed-gut span").count() == len(src.split("\n"))
+        assert not page.locator(E + ".rchip.block.editing-src").first.is_visible(), "just the code"
         page.screenshot(path=f"{OUT}/421-tex-edit.png", full_page=False)
-        page.click(E + ".texed-in textarea"); page.keyboard.press("Control+End"); page.keyboard.type("\n% a comment"); page.wait_for_timeout(900)
+        page.click(E + ".texed-in textarea"); page.keyboard.press("Control+End"); page.keyboard.type("\n% a comment"); page.wait_for_timeout(600)
         assert "% a comment" in page.locator(E + ".rchip.block").first.get_attribute("data-src"), "as you type"
-        page.click(E + ".texed-done"); page.wait_for_timeout(300)
-        assert not page.locator(E + ".texed-in").count()
-        page.keyboard.press("Control+s"); page.wait_for_timeout(2000)
-        page.locator(E + ".rchip.block.pv").first.click(); page.wait_for_selector(E + ".texed-in textarea")
-        page.keyboard.press("Escape"); page.wait_for_timeout(200)
-        assert not page.locator(E + ".texed-in").count(), "Esc closes it"
+        page.keyboard.press("Escape"); page.wait_for_timeout(300)
+        assert not page.locator(E + ".texed-in").count(), "Esc: back to the picture"
+        page.wait_for_selector(E + ".rchip.block.pv img", timeout=60000)
         b.close()
     assert not errors, errors
     print("flow_texpreview: OK")

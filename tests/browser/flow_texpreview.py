@@ -55,10 +55,20 @@ def main():
         page.screenshot(path=f"{OUT}/420-tex-preview.png", full_page=False)
         # Clicking the picture opens its LaTeX, as the chip did.
         page.locator(E + ".rchip.block.pv").first.click()
-        page.wait_for_selector(".fpop textarea.src, " + E + "textarea.src")
-        src = page.locator("textarea.src").first.input_value()
-        assert "circuitikz" in src
+        # Its source opens right under it, on the page; the figure above is drawn again as you type. Done closes it.
+        chip = E + ".rchip.block.pv"
+        page.wait_for_selector(E + ".texed-in textarea")
+        src = page.input_value(E + ".texed-in textarea")
+        assert "circuitikz" in src and page.locator(E + ".texed-gut span").count() == len(src.split("\n"))
         page.screenshot(path=f"{OUT}/421-tex-edit.png", full_page=False)
+        page.click(E + ".texed-in textarea"); page.keyboard.press("Control+End"); page.keyboard.type("\n% a comment"); page.wait_for_timeout(900)
+        assert "% a comment" in page.locator(E + ".rchip.block").first.get_attribute("data-src"), "as you type"
+        page.click(E + ".texed-done"); page.wait_for_timeout(300)
+        assert not page.locator(E + ".texed-in").count()
+        page.keyboard.press("Control+s"); page.wait_for_timeout(2000)
+        page.locator(E + ".rchip.block.pv").first.click(); page.wait_for_selector(E + ".texed-in textarea")
+        page.keyboard.press("Escape"); page.wait_for_timeout(200)
+        assert not page.locator(E + ".texed-in").count(), "Esc closes it"
         b.close()
     assert not errors, errors
     print("flow_texpreview: OK")

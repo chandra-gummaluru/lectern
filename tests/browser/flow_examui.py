@@ -69,18 +69,27 @@ def main():
         page.select_option(bot + " .cx-space", "height"); page.wait_for_timeout(400)
         assert page.locator(blk + " .pq-space").count() == 1 and page.locator(bot + " .cx-step").count() == 1
         page.fill(bot + " .qm-add", "primes"); page.keyboard.press("Enter"); page.wait_for_timeout(300)
+        # Inline code: select a word, the strip's button (or Ctrl+E); it's \texttt in the LaTeX.
+        body = blk + " .ed.rich"
+        page.click(body); page.keyboard.press("End"); page.keyboard.type(" An nMOS")
+        for _ in range(4): page.keyboard.press("Shift+ArrowLeft")
+        page.click(top + " [data-act='icode']"); page.wait_for_timeout(200)
+        assert page.locator(body + " > code").first.inner_text() == "nMOS"
+        page.keyboard.press("End"); page.keyboard.press("Control+e"); page.keyboard.type("is a "); page.keyboard.press("Control+e"); page.wait_for_timeout(100); page.keyboard.type("gate"); page.wait_for_timeout(300)
+        assert page.locator(body + " > code").nth(1).inner_text() == "gate", "Ctrl+E with nothing selected: code to type over"
         page.click(top + " [data-act='down']"); page.wait_for_timeout(400)
         moved = X + f".blk.q[data-i='{q2 + 1}']"
         assert "sel" in page.get_attribute(moved, "class") and "primes" in page.inner_text(moved + " .qs-bot"), "moved down, still selected"
         page.keyboard.press("Control+s"); page.wait_for_timeout(2500)
         it = exam()["items"][q2 + 1]
         v = it["variants"][0]
+        assert "An \\texttt{nMOS} is a \\texttt{gate}" in v["body"].replace("~", " ").replace("\u00a0", " "), v["body"]
         assert v["points"] == 5 and v["space"]["mode"] == "height" and it["tags"] == ["primes"], (v["points"], v["space"], it["tags"])
 
         # The previews: read-only, as each PDF prints.
         for view, name in (("student", "Student Copy"), ("key", "Answer Key"), ("guide", "Marking Guide")):
             page.click(X + f".sd-tog [data-v='{view}']"); page.wait_for_timeout(500)
-            assert page.inner_text(X + "#pv-line").startswith(f"Preview · {name}, as its PDF prints."), page.inner_text(X + "#pv-line")
+            assert not page.locator(X + "#pv-line").count(), "no preview line"
             assert not page.locator(X + ".qstrip").count() and not page.locator(X + ".addbar").is_visible()
             assert page.evaluate("[...document.querySelectorAll(\"[data-lt-tool='exams'] #sheet [contenteditable]\")].every(e => e.getAttribute('contenteditable') === 'false')")
             sols, marks = page.locator(X + "#sheet .pq-sol").count(), page.locator(X + "#sheet .pq-mark.ro").count()
@@ -90,7 +99,7 @@ def main():
         page.locator(X + "#sheet .opt-row button.dot:not(.right)").first.click(); page.wait_for_timeout(300)
         page.keyboard.press("Control+s"); page.wait_for_timeout(1500)
         assert exam() == before, "a preview changes nothing"
-        page.click(X + ".pv-line [data-v='edit']"); page.wait_for_timeout(400)
+        page.click(X + ".sd-tog [data-v='edit']"); page.wait_for_timeout(400)
         assert views.first.get_attribute("aria-pressed") == "true"
 
         # Exam Settings: open first, above the outline.
@@ -107,14 +116,14 @@ def main():
         page.fill(X + "textarea[data-set='macros']", "\\newcommand{\\R}{\\mathbb{R}}"); page.wait_for_timeout(300)
         page.screenshot(path=f"{OUT}/225-exam-settings.png")
         assert page.inner_text(X + ".sd-dd").strip() == "Test"
-        page.click(X + ".sd-dd"); page.wait_for_selector(".sd-kinds"); page.screenshot(path=f"{OUT}/225b-exam-kind.png")
-        assert [x.strip().split("\n")[0] for x in page.locator(".sd-kinds button").all_inner_texts()] == ["Test", "Assignment", "Handout"]
-        assert page.locator(".sd-kinds button svg").count() == 3
-        page.click(".sd-kinds [data-v='handout']"); page.wait_for_timeout(400)
+        page.click(X + ".sd-dd"); page.wait_for_selector(".fpop .kind-menu"); page.screenshot(path=f"{OUT}/225b-exam-kind.png")
+        assert [x.strip() for x in page.locator(".fpop .kind-menu button").all_inner_texts()] == ["Test", "Assignment", "Handout"]
+        assert page.locator(".fpop .kind-menu .sd-kpic").count() == 3
+        page.click(".fpop .kind-menu [data-v='handout']"); page.wait_for_timeout(400)
         assert views.all_inner_texts() == ["Edit", "Student"], "a handout has no answer key or marking guide"
-        assert "+ Add a Section" in page.inner_text(X + "#sd-outline")
+        assert not page.locator(X + "#sd-outline .ol-add").count(), "adding is under the page, not in the outline"
         page.screenshot(path=f"{OUT}/226-exam-handout.png")
-        page.click(X + ".sd-dd"); page.click(".sd-kinds [data-v='exam']"); page.wait_for_timeout(400)
+        page.click(X + ".sd-dd"); page.click(".fpop .kind-menu [data-v='exam']"); page.wait_for_timeout(400)
         page.keyboard.press("Control+s"); page.wait_for_timeout(2500)
         S = exam()["settings"]
         assert S["versions"] == 2 and S["pageNumbers"] is False and S["topSpace"] == 1 and S["layout"] == "exam" and "\\R" in S["macros"], S

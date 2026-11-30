@@ -498,6 +498,7 @@ body { background: var(--bg); color: var(--ink); font-family: var(--font-ui); }
 .pq-text .ed.rich { display: block; }
 .ed.rich ul, .ed.rich ol { margin: 4px 0; padding-left: 1.6em; white-space: normal; }
 .ed.rich li { white-space: pre-wrap; }
+.ed.rich code, .ed code { padding: 0 3px; border-radius: 3px; background: rgb(0 0 0 / .055); font: .92em var(--font-mono, ui-monospace, Menlo, Consolas, monospace); }
 .ed.lines { margin: 2px 0 0; padding-left: 1.6em; }
 .cv-aids, .mrow .ed.lines { list-style: none; padding-left: 0; text-align: left; }
 .mrow.empty, .cv-ins.empty { opacity: .55; }
@@ -624,6 +625,13 @@ body { background: var(--bg); color: var(--ink); font-family: var(--font-ui); }
 .fpop .pop-prev { min-height: 24px; padding: 6px 8px; border-radius: 6px; background: #fff; color: #1f2329; text-align: center; overflow-x: auto; }
 .fpop .pop-prev:empty { display: none; }
 .fpop .tiles, .tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.fpop.kmenu { width: auto; min-width: 240px; padding: 6px; border-radius: 12px; box-shadow: 0 10px 30px rgb(0 0 0 / .18); }
+.kind-menu { display: flex; flex-direction: column; }
+.kind-menu button { display: flex; align-items: center; gap: 10px; height: 34px; padding: 0 10px; border: 0; border-radius: 6px; background: transparent; color: var(--ink); font: 14px var(--font-ui); text-align: left; cursor: pointer; }
+.kind-menu button:hover { background: var(--bg); }
+.kind-menu button span { flex: 1; }
+.kind-menu button svg { flex: none; width: 17px; height: 17px; color: var(--ink-2); }
+.kind-menu button svg.km-tick { width: 15px; height: 15px; color: var(--ink); }
 .tile { display: grid; justify-items: center; gap: 4px; padding: 10px 4px 8px; border-radius: 9px; border: 1.5px solid transparent; background: var(--bg); color: var(--ink-2); font: 500 12.5px/1.2 var(--font-ui); text-align: center; cursor: pointer; }
 .tile svg { width: 28px; height: 28px; }
 .tile:hover { color: var(--ink); border-color: var(--line); }
@@ -1224,14 +1232,6 @@ button.ic.trash:hover:not(:disabled), button.ic.x:hover:not(:disabled), button.c
 .sd-dd > span { flex: 1; }
 .sd-dd svg { flex: none; width: 18px; height: 18px; color: var(--ink-2); }
 .sd-dd svg:last-child { width: 14px; height: 14px; color: var(--ink-3); }
-.sd-kinds { display: grid; gap: 2px; min-width: 278px; padding: 4px; }
-.fpop .sd-kinds button { height: auto; min-height: 0; }
-.sd-kinds button { display: flex; align-items: flex-start; gap: 10px; padding: 8px 10px; border: 0; border-radius: 7px; background: transparent; color: var(--ink); text-align: left; cursor: pointer; font: 13.5px var(--font-ui); }
-.sd-kinds button:hover { background: var(--bg); }
-.sd-kinds button[aria-checked="true"] { background: var(--accent-bg, #fdf3d6); }
-.sd-kinds svg { flex: none; width: 20px; height: 20px; margin-top: 1px; color: var(--ink-2); }
-.sd-kinds span { display: grid; gap: 1px; }
-.sd-kinds small { font-size: 12px; color: var(--ink-3); }
 .sd-seg { display: flex; }
 .sd-seg button { flex: 1; height: 28px; padding: 0 6px; font-size: 13px; }
 .sd-body input[type=text], .sd-body input[type=number], .sd-body select { height: 34px; box-sizing: border-box; width: 100%; padding: 0 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--field); color: var(--ink); font: 13.5px var(--font-ui); }
@@ -1254,13 +1254,8 @@ button.ic.trash:hover:not(:disabled), button.ic.x:hover:not(:disabled), button.c
 .ol-other .ol-t { color: var(--ink-2); }
 .ol-p { flex: none; color: var(--ink-3); font-size: 12.5px; font-variant-numeric: tabular-nums; }
 .ol-warn svg { display: block; width: 14px; height: 14px; color: var(--warn); }
-.ol-add { width: 100%; height: 34px; margin-top: 8px; border: 1.5px dashed var(--accent); border-radius: 8px; background: transparent; color: #a67c00; font: 600 13.5px var(--font-ui); cursor: pointer; }
-.ol-add:hover { background: var(--accent-bg, #fdf8e8); }
 
 /* A preview: the PDF as it prints, read-only. */
-.pv-line { max-width: calc(21.59cm * var(--zoom)); margin: 0 auto 10px; font: 13px var(--font-ui); color: var(--ink-3); }
-.pv-line b { color: var(--ink-2); }
-.pv-line .link { padding: 0; border: 0; background: none; color: var(--ink-2); font: inherit; text-decoration: underline; cursor: pointer; }
 .ed-paper:not(.mode-edit) .blk { cursor: default; outline: 0 !important; background: transparent !important; }
 .ed-paper:not(.mode-edit) .ed:empty::before, .ed-paper:not(.mode-edit) .ed-ph, .ed-paper:not(.mode-edit) .blk-warn, .ed-paper:not(.mode-edit) .add-cover { display: none !important; }
 .ed-paper:not(.mode-edit) .pbreak.manual { display: none; }
@@ -1286,6 +1281,17 @@ button.ic.trash:hover:not(:disabled), button.ic.x:hover:not(:disabled), button.c
 .blk .qmeta { display: none; }
 .qstrip .qmeta { display: flex !important; }
 @media (max-width: 900px) { .shell { grid-template-columns: 1fr; } .eb-side { position: static; height: auto; } .ed-col { padding: 16px; } }
+.texed-in { display: block; margin: 8px 0 10px; border: 1px solid #e2cf8f; border-radius: 10px; overflow: hidden; background: #fcfcfb; white-space: normal; zoom: calc(1 / var(--zoom)); font: 13px var(--font-ui); }
+.texed-bar { display: flex; align-items: center; gap: 8px; padding: 6px 8px 6px 12px; background: #faf6ea; border-bottom: 1px solid #efe6c8; color: #6b7079; font-size: 12.5px; }
+.texed-bar b { color: var(--ink); font-weight: 600; font-size: 13px; }
+.texed-bar .spacer { flex: 1; }
+.texed-rm { padding: 0 6px; border: 0; background: none; color: var(--danger); font: 500 13px var(--font-ui); cursor: pointer; }
+.texed-done { height: 28px; padding: 0 12px; border: 0; border-radius: 7px; background: var(--ink); color: var(--bar); font: 600 13px var(--font-ui); cursor: pointer; }
+.texed-code { display: flex; }
+.texed-gut { flex: none; width: 40px; padding: 10px 10px 10px 0; box-sizing: border-box; overflow: hidden; text-align: right; color: #b3b6bb; font: 13px/1.7 var(--font-mono); user-select: none; }
+.texed-gut span { display: block; }
+.texed-code textarea { flex: 1; min-width: 0; margin: 0; padding: 10px 12px 10px 4px; border: 0; background: transparent; color: #1f2329; font: 13px/1.7 var(--font-mono); white-space: pre; overflow: auto hidden; resize: none; outline: none; tab-size: 2; }
+.rchip.editing-src { outline: 2px dashed #c99a06; outline-offset: 3px; }
 </style>
 </head>
 <body>
@@ -1964,6 +1970,7 @@ function richToTex(el) {
     if (c.nodeType !== 1) return "";
     if (c.classList.contains("chip")) return `[[${c.dataset.c}]]`;
     if (c.classList.contains("mchip")) return c.dataset.src.trim() ? (c.dataset.display === "1" ? `\\[${c.dataset.src}\\]` : `$${c.dataset.src}$`) : "";
+    if (c.classList.contains("texed-in")) return "";
     if (c.classList.contains("rchip")) return c.dataset.src;
     if (c.classList.contains("codeblk")) {
       const code = (($(".code-code", c) || {}).innerText || "").replace(/^\n+|\s+$/g, "");
@@ -1976,6 +1983,7 @@ function richToTex(el) {
       case "B": case "STRONG": return wrap("\\textbf", kids(c));
       case "I": case "EM": return wrap("\\textit", kids(c));
       case "U": return wrap("\\underline", kids(c));
+      case "CODE": return wrap("\\texttt", kids(c));
       case "UL": case "OL": { const env = c.nodeName === "UL" ? "itemize" : "enumerate"; return `\n\\begin{${env}}\n${[...c.children].map(li => `\\item ${kids(li).replace(/\n+$/, "").trim()}`).join("\n")}\n\\end{${env}}\n`; }
       case "DIV": case "P": { const x = kids(c); return `\n${x === "\n" ? "" : x}`; }
       default: return kids(c);
@@ -2020,6 +2028,7 @@ const shownVariant = q => variantFor(q, ui.version) || q.variants[0];
 const nodeAt = (q, path) => (path ? getP(shownVariant(q), path) : shownVariant(q));
 
 function render(opts = {}) {
+  if (texEd) closeTexEd();   // a figure's source being edited: what's typed goes in first
   MACROS = parseMacros(model.settings.macros);
   if (ui.version >= model.settings.versions) ui.version = 0;
   // What's shown: Edit (everything editable), or a preview of one of the PDFs, read-only, as it prints.
@@ -2030,7 +2039,7 @@ function render(opts = {}) {
   if (ui.sel && ui.sel !== "cover" && selIndex() < 0) { ui.sel = null; ui.path = ""; }
   if (ui.sel && ui.sel !== "cover" && (!isQ(itemById(ui.sel)) || !nodeAt(itemById(ui.sel), ui.path))) ui.path = "";
   if (!$("#sheet")) stage.innerHTML = `<div class="shell"><aside class="eb-side" id="side" aria-label="The exam"></aside>
-    <section class="ed-col"><p class="pv-line" id="pv-line" hidden></p><div class="ed-paper" id="sheet"></div><div class="addbar"></div></section></div>`;
+    <section class="ed-col"><div class="ed-paper" id="sheet"></div><div class="addbar"></div></section></div>`;
   closePops();
   { const ab = $(".addbar"), k = layoutOf(); if (ab.dataset.k !== k) { ab.dataset.k = k; ab.innerHTML = addbarHTML(); } }
   $(".addbar").hidden = !editing;
@@ -2040,8 +2049,6 @@ function render(opts = {}) {
   applyZoom();
   const y = window.scrollY;
   $("#sheet").className = `ed-paper mode-${ui.output}`;
-  const pv = $("#pv-line"); pv.hidden = editing;
-  if (!editing) pv.innerHTML = `<b>Preview</b> · ${esc(VIEWS.find(([v]) => v === ui.output)[2])}, as its PDF prints. Switch to <button type="button" class="link" data-act="view" data-v="edit">Edit</button> to change it.`;
   $("#sheet").innerHTML = sheetHTML();
   if (!editing) {   // a preview: nothing on it can be changed
     $$("#sheet [contenteditable]").forEach(e => e.setAttribute("contenteditable", "false"));
@@ -2081,8 +2088,7 @@ function outlineHTML() {
     const label = it.kind === "break" ? "Page break" : it.kind === "rough" ? "Rough-work page" : (plainOf(it.title) || (handout() ? "Section" : "Content page"));
     return `<button type="button" class="ol-row ol-other${sel}" data-act="goto" data-v="${esc(it.id)}"><span class="ol-n"></span><span class="ol-t">${esc(label)}</span>${w}<span class="ol-p"></span></button>`;
   }).join("");
-  return `${C ? `<button type="button" class="ol-row ol-other${ui.sel === "cover" ? " on" : ""}" data-act="goto" data-v="cover"><span class="ol-t">Cover Page</span></button>` : ""}${rows}
-    ${handout() ? `<button type="button" class="ol-add" data-act="add" data-kind="page">+ Add a Section</button>` : `<button type="button" class="ol-add" data-act="add-q">+ Add a Question</button>`}`;
+  return `${C ? `<button type="button" class="ol-row ol-other${ui.sel === "cover" ? " on" : ""}" data-act="goto" data-v="cover"><span class="ol-n"></span><span class="ol-t">Cover Page</span></button>` : ""}${rows}`;
 }
 // Each kind's picture, in the Kind dropdown: a test (a sheet with a tick), an assignment (a sheet with a pencil), a handout (a sheet of text).
 const KIND_PIC = {
@@ -2092,10 +2098,11 @@ const KIND_PIC = {
 };
 const KIND_HELP = { exam: "A cover page, answer spaces and marks", assignment: "Marks, a due date and instructions", handout: "No marks: information, in sections" };
 const kindPic = k => `<svg class="sd-kpic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${KIND_PIC[k]}</svg>`;
-function kindMenu(anchor) {
+function kindMenu(anchor) {   // like Lectern's account menu: plain rows, an icon and the name, a tick on the current one
   const lay = layoutOf();
-  popover(anchor, `<div class="sd-kinds" role="menu">${Object.entries(KINDS).map(([v, l]) => `<button type="button" role="menuitemradio" aria-checked="${lay === v}" data-v="${v}">${kindPic(v)}<span><b>${l}</b><small>${KIND_HELP[v]}</small></span></button>`).join("")}</div>`,
-    el => el.querySelectorAll("[data-v]").forEach(x => { x.onclick = () => { closePops(); if (x.dataset.v !== lay) change(() => { model.settings.layout = x.dataset.v; if (x.dataset.v !== "exam") model.cover.on = false; }); }; }), "menu");
+  popover(anchor, `<div class="kind-menu" role="menu">${Object.entries(KINDS).map(([v, l]) => `<button type="button" role="menuitemradio" aria-checked="${v === lay}" data-pa="kind" data-v="${v}" title="${esc(KIND_HELP[v])}">${kindPic(v)}<span>${l}</span>${v === lay ? `<svg class="km-tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>` : ""}</button>`).join("")}</div>`,
+    el => el.addEventListener("click", e => { const x = e.target.closest('[data-pa="kind"]'); if (!x) return; closePops();
+      if (x.dataset.v !== lay) change(() => { model.settings.layout = x.dataset.v; if (x.dataset.v !== "exam") model.cover.on = false; }); }), "kmenu");
 }
 function settingsHTML() {
   const S = model.settings, lay = layoutOf(), N = S.versions;
@@ -2406,6 +2413,7 @@ const PIC = {
   tex: '<path d="m8 8-4 4 4 4M16 8l4 4-4 4M13.5 6l-3 12"/>',
   display: '<path d="M4 6h16M8 12h8M4 18h16"/>',
   code: '<path d="M8 6 3 12l5 6M16 6l5 6-5 6"/>',
+  icode: '<rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="m10 9.5-2.5 2.5 2.5 2.5M14 9.5l2.5 2.5-2.5 2.5"/>',
   figure: '<circle cx="7.5" cy="7.5" r="3.5"/><rect x="12.5" y="12.5" width="8" height="8" rx="1"/><path d="M4 20l5-7 4 7z"/>',
   minus: '<path d="M6 12h12"/>',
   more: '<circle cx="5" cy="12" r="1.6" fill="currentColor"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><circle cx="19" cy="12" r="1.6" fill="currentColor"/>',
@@ -2431,7 +2439,7 @@ function reveal(el) { if (!el) return; const r = el.getBoundingClientRect(); if 
 // ── The floating toolbar ─────────────────────────────────────────────
 let activeRich = null;   // the text box the formatting buttons act on
 const tb = (act, icon, title, extra = "") => `<button type="button" class="tb-b" data-act="${act}" ${extra} title="${title}" aria-label="${title}">${pic(icon)}</button>`;
-const fmtButtons = (comps) => `${tb("fmt", "bold", "Bold (Ctrl+B)", 'data-v="bold"')}${tb("fmt", "italic", "Italic (Ctrl+I)", 'data-v="italic"')}${tb("fmt", "underline", "Underline (Ctrl+U)", 'data-v="underline"')}<i></i>
+const fmtButtons = (comps) => `${tb("fmt", "bold", "Bold (Ctrl+B)", 'data-v="bold"')}${tb("fmt", "italic", "Italic (Ctrl+I)", 'data-v="italic"')}${tb("fmt", "underline", "Underline (Ctrl+U)", 'data-v="underline"')}${tb("icode", "icode", "Inline code (Ctrl+E)")}<i></i>
   ${tb("fmt", "ul", "Bulleted list", 'data-v="insertUnorderedList"')}${tb("fmt", "ol", "Numbered list", 'data-v="insertOrderedList"')}<i></i>
   ${tb("math", "math", "Maths")}${tb("code", "code", "Code block")}<i></i>
   <button type="button" class="tb-w" data-act="m-insert" data-comps="${comps ? 1 : 0}" title="Insert an answer box, a figure or an image">${pic("plus")}Insert${pic("caret")}</button>`;
@@ -2576,6 +2584,30 @@ document.addEventListener("selectionchange", () => {
 });
 const fieldParent = path => (path.includes(".") ? path.slice(0, path.lastIndexOf(".")) : "");
 // Read an editable back into the model.
+// Inline code: \texttt{…}, shown as <code>. On selected text, wraps it; inside code, takes it out again; with nothing
+// selected, puts in "code", selected, to type over; at the end of code, steps out of it.
+function inlineCode() {
+  const r = targetRich(false); if (!r) return;
+  if (document.activeElement !== r) { r.focus(); if (lastRange && r.contains(lastRange.startContainer)) { const s = getSelection(); s.removeAllRanges(); s.addRange(lastRange); } }
+  const sel = getSelection(); if (!sel.rangeCount) return;
+  const rng = sel.getRangeAt(0); if (!r.contains(rng.commonAncestorContainer)) return;
+  const at = n => (n.nodeType === 1 ? n : n.parentElement);
+  const inCode = at(rng.startContainer).closest("code") || at(rng.endContainer).closest("code");
+  pushUndo(); clearTimeout(typingTimer); typingTimer = 0;
+  const pick = node => { const x = document.createRange(); x.selectNodeContents(node); sel.removeAllRanges(); sel.addRange(x); };
+  if (inCode && r.contains(inCode) && rng.collapsed) {   // typing in code: carry on after it, not in it
+    const t = document.createTextNode("\u00a0"); inCode.after(t);
+    const x = document.createRange(); x.setStart(t, 1); x.collapse(true); sel.removeAllRanges(); sel.addRange(x);
+  } else if (inCode && r.contains(inCode)) {   // code selected: back to plain text
+    const t = document.createTextNode(inCode.textContent); inCode.replaceWith(t); pick(t);
+  } else {
+    const c = document.createElement("code");
+    if (rng.collapsed) c.textContent = "code";
+    else c.textContent = rng.toString();   // just its text: no bold or maths inside code
+    rng.deleteContents(); rng.insertNode(c); pick(c);
+  }
+  syncEd(r);
+}
 function syncEd(el) {
   const owner = itemById(el.dataset.item); if (!owner) return;
   const f = el.dataset.f;
@@ -2614,6 +2646,7 @@ stage.addEventListener("keydown", e => {
   if (e.key === "Enter" && (ed.classList.contains("plain") || ed.classList.contains("opt-text"))) { e.preventDefault(); ed.blur(); }
   if (e.key === "Tab" && e.target.closest(".tikz-code, .code-code")) { e.preventDefault(); document.execCommand("insertText", false, e.target.closest(".code-code") ? "    " : "  "); return; }   // 4 spaces in code, 2 in TikZ
   if (e.key === "Tab" && ed.classList.contains("rich")) { e.preventDefault(); document.execCommand(e.shiftKey ? "outdent" : "indent"); }
+  if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === "e" && ed.classList.contains("rich")) { e.preventDefault(); inlineCode(); }
 });
 stage.addEventListener("paste", e => {
   const ed = e.target.closest && e.target.closest(".ed"); if (!ed) return;
@@ -2679,20 +2712,62 @@ function editComp(chip) {
     const rm = $('[data-pa="rm"]', pop); if (rm) rm.onclick = () => { closePops(); chip.remove(); syncEd(rich); };
   });
 }
-function editChip(chip, isNew) {   // a LaTeX chip: its source in a small box
-  const rich = chip.closest(".ed.rich");
-  popover(chip, `<div class="fp-h">${pic("tex")}LaTeX</div>
-      <textarea class="src" spellcheck="false" rows="5" placeholder="Any LaTeX">${esc(chip.dataset.src)}</textarea>
-      <div class="fp-f"><button type="button" class="link danger" data-pa="rm">Remove</button><span class="spacer"></span><button type="button" class="btn" data-pa="done">Done</button></div>`, pop => {
-    const ta = $("textarea", pop);
-    ta.addEventListener("input", () => { const fresh = nodeFrom(rawChip(ta.value)); chip.replaceWith(fresh); chip = fresh; syncEd(rich); });
-    ta.addEventListener("keydown", e => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); closePops(); } });
-    $('[data-pa="done"]', pop).onclick = closePops;
-    $('[data-pa="rm"]', pop).onclick = () => { chip.remove(); syncEd(rich); closePops(); };
-    pop._onClose = () => { if (!chip.dataset.src.trim() && chip.isConnected) { chip.remove(); syncEd(rich); } };
-    if (isNew) { pushUndo(); clearTimeout(typingTimer); typingTimer = 0; }
+// A LaTeX chip (a circuit, a figure, a table…) is edited where it is: its source opens right under it, on the page,
+// and the figure above is drawn again as you type (Lectern's server typesets it). Done, Esc or clicking elsewhere
+// closes it; what's typed is already in.
+let texEd = null;   // the open one: { box, chip }
+function editChip(chip, isNew) {
+  if (texEd && texEd.chip === chip) return texEd.box.querySelector("textarea").focus();
+  closeTexEd(); closePops();
+  const rich = chip.closest(".ed.rich"); if (!rich) return;
+  pushUndo(); clearTimeout(typingTimer); typingTimer = 0;
+  const box = document.createElement("div");
+  box.className = "texed-in"; box.setAttribute("contenteditable", "false");
+  const draws = !!(window.Lectern && window.Lectern.hosting && window.Lectern.texPreview);
+  box.innerHTML = `<div class="texed-bar"><b>LaTeX</b><span>${draws ? "· the figure above is drawn from this as you type" : "· typeset when the PDF is made"}</span><span class="spacer"></span>
+      <button type="button" class="texed-rm">Remove</button><button type="button" class="texed-done">Done</button></div>
+    <div class="texed-code"><div class="texed-gut" aria-hidden="true"></div><textarea spellcheck="false" wrap="off" aria-label="LaTeX source" placeholder="\\begin{circuitikz} … \\end{circuitikz}"></textarea></div>`;
+  chip.after(box); chip.classList.add("editing-src");
+  texEd = { box, chip, rich };
+  const ta = $("textarea", box), gut = $(".texed-gut", box);
+  const size = () => {
+    const n = Math.max(1, ta.value.split("\n").length);
+    gut.innerHTML = Array.from({ length: n }, (_, i) => `<span>${i + 1}</span>`).join("");
+    ta.rows = Math.min(24, Math.max(4, n));
+  };
+  ta.value = chip.dataset.src || ""; size();
+  let timer = 0;
+  const apply = () => {   // the chip above follows the source (and is drawn again)
+    const src = ta.value, fresh = nodeFrom(rawChip(src));
+    fresh.classList.add("editing-src"); texEd.chip.replaceWith(fresh); texEd.chip = fresh;
+    syncEd(rich);
+  };
+  ta.addEventListener("input", e => { e.stopPropagation(); size(); clearTimeout(timer); timer = setTimeout(apply, 400); });
+  ta.addEventListener("scroll", () => { gut.scrollTop = ta.scrollTop; });
+  ta.addEventListener("keydown", e => {
+    e.stopPropagation();   // not the page's keys (Tab indents a list there)
+    if (e.key === "Tab") { e.preventDefault(); document.execCommand("insertText", false, "  "); }
+    if (e.key === "Escape" || (e.key === "Enter" && (e.ctrlKey || e.metaKey))) { e.preventDefault(); closeTexEd(); }
   });
+  ta.addEventListener("paste", e => e.stopPropagation());
+  box.addEventListener("mousedown", e => e.stopPropagation());
+  $(".texed-done", box).onclick = () => closeTexEd();
+  $(".texed-rm", box).onclick = () => { clearTimeout(timer); const c = texEd.chip; box.remove(); texEd = null; c.remove(); syncEd(rich); };
+  box._flush = () => { if (timer) { clearTimeout(timer); timer = 0; apply(); } };
+  ta.focus(); ta.setSelectionRange(0, 0);
+  if (isNew) ta.placeholder = "Type or paste LaTeX: a circuitikz circuit, a tikzpicture, a tabular…";
 }
+function closeTexEd() {
+  if (!texEd) return;
+  const { box, rich } = texEd;
+  if (box.isConnected) box._flush();
+  const chip = texEd.chip; texEd = null;
+  box.remove(); chip.classList.remove("editing-src");
+  if (!(chip.dataset.src || "").trim()) chip.remove();
+  if (rich.isConnected) syncEd(rich);
+}
+// Clicking anywhere else on the page closes it.
+document.addEventListener("mousedown", e => { if (texEd && !texEd.box.contains(e.target) && !texEd.chip.contains(e.target)) closeTexEd(); }, true);
 
 // Maths is edited where it sits: the chip turns into its $…$ source, and
 // renders again when you click away (or press Enter or Esc).
@@ -2834,7 +2909,7 @@ stage.addEventListener("click", e => {
     if (s.closest("#dock")) reveal(selEl());
     return;
   }
-  if (e.target.closest(".pre-blk, .eb-side, .qstrip, .pv-line")) return;
+  if (e.target.closest(".pre-blk, .eb-side, .qstrip")) return;
   if (e.target.closest("#sheet") || e.target.closest(".shell")) select(null);
 });
 stage.addEventListener("change", e => {
@@ -2928,6 +3003,7 @@ function act(b, e) {
       if (document.activeElement !== r) { r.focus(); if (lastRange && r.contains(lastRange.startContainer)) { const s = getSelection(); s.removeAllRanges(); s.addRange(lastRange); } }
       document.execCommand(b.dataset.v); return;
     }
+    case "icode": return inlineCode();
     case "math": { const r = targetRich(false); if (!r) return; const chip = nodeFrom(mathChip("", false)); pushUndo(); clearTimeout(typingTimer); typingTimer = 0; placeInRich(r, chip); return startMath(chip); }
     case "mathedit": return startMath(b);
     case "tex": { const r = targetRich(false); if (!r) return; const chip = nodeFrom(rawChip("")); placeInRich(r, chip); return editChip(chip, true); }

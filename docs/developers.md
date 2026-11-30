@@ -207,7 +207,7 @@ static/js/              one file per page or part, each starting with what it is
   scope.js              runs each builder in its own scope (see below)
   hub.js, hub-view.js   the course page (hub-view.js is its look, shared with the Course Page Builder)
   scans.js              an exam's Print and Scan page: its PDFs, scans, the grader's results, reviewing a booklet
-  studentteams.js       Student Teams: the offering's card, and a team set's page (its settings and teams)
+  studentteams.js       student teams: the Teams section of an evaluation's (or group's) page, and its teams' page
   sw.js                 the service worker that makes Lectern installable as an app (Install Lectern, in the
                         account menu); it caches nothing, and only shows "You're offline" when the server can't be reached
 static/vendor/          Tesseract (reading ID cards in the browser), with its licences

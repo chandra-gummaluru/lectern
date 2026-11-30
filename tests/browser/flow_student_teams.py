@@ -48,21 +48,23 @@ def main():
         shot = lambda pg, n: pg.screenshot(path=f"{OUT}/{n}.png", full_page=True)
         srv.sign_in(page, hash="#/csc258/f26")
 
-        # 1. The offering's page: the Student Teams card; a new team set for the Labs group, students make the teams.
-        page.wait_for_selector("#lt-steams #lt-steam-new")
-        page.click("#lt-steam-new"); page.wait_for_selector("#stm-name")
-        page.fill("#stm-name", "Lab Partners")
-        page.select_option("#stm-for", "g:glab")
-        page.select_option("#stm-mode", "students")
-        shot(page, "400-new-team-set")
-        page.click(".lt-modal [data-ok]")
-        page.wait_for_selector("#stm-h"); page.wait_for_timeout(500)
+        # 1. Evaluations → the Labs group: Teams, done in teams (students make them), teams of 2; then its teams' page.
+        G = "[data-lt-tool='grades'] "
+        page.goto(srv.base + "#/csc258/f26/evaluations"); page.wait_for_selector(G + ".erow[data-act='ed-group'][data-id='glab']")
+        page.click(G + ".erow[data-act='ed-group'][data-id='glab']"); page.wait_for_selector(G + "[data-tm-slot] [data-tm='on']")
+        shot(page, "400-group-teams-off")
+        page.check(G + "[data-tm-slot] [data-tm='on']"); page.wait_for_selector(G + "[data-tm-slot] [data-tm='max']")
+        page.fill(G + "[data-tm-slot] [data-tm='max']", "2"); page.wait_for_timeout(1200)
+        expect(page.locator(G + "[data-tm-slot] .stm-st")).to_have_text("Saved", timeout=5000)
+        shot(page, "401-group-teams-on")
+        # An evaluation in the group says its teams are the group's.
+        page.click(G + ".erow[data-id='l3']"); page.wait_for_selector(G + "[data-tm-slot] .btn")
+        print("Lab 3:", page.inner_text(G + "[data-tm-slot]"))
+        assert "teams of Labs" in page.inner_text(G + "[data-tm-slot]")
+        page.click(G + "[data-tm-slot] .btn.main"); page.wait_for_selector(".lt-req-meta")
         assert re.search(r"#/csc258/f26/student-teams/\d+$", page.url), page.url
-        page.fill("#stm-max", "2"); page.wait_for_timeout(1200)
-        expect(page.locator("#stm-status")).to_have_text("Saved", timeout=5000)
-        meta = page.inner_text(".lt-req-meta"); print("set:", meta)
-        assert "Labs (8 evaluations)" in meta and "Students make them" in meta and "Teams of 2 to 2" not in meta and "Teams of 2" in meta
-        shot(page, "401-team-set-page")
+        meta = page.inner_text(".lt-req-meta"); print("teams page:", meta)
+        assert "Every evaluation in it (8)" in meta and "Students make them" in meta and "Teams of 2" in meta
 
         # 2. Two students sign in to the course page; the first makes a team on Lab 1's page, the second joins with its code.
         H = {"X-Lectern": "1", "Origin": srv.base.rstrip("/")}
@@ -101,6 +103,7 @@ def main():
 
         # 3. Lectern: the team is there; place everyone else (teams of 2).
         page.reload(); page.wait_for_selector(".stm-team")
+        shot(page, "404b-teams-page")
         assert page.inner_text(".stm-team .stm-tname") == "" or page.input_value(".stm-team input.stm-tname") == "Night Owls"
         page.click("#stm-fill"); page.wait_for_timeout(1200)
         nteams = page.locator(".stm-team").count(); print("teams after placing:", nteams)
@@ -113,7 +116,7 @@ def main():
         assert page.locator(".stm-team").count() == nteams + 1
 
         # 4. The Gradebook: Lab 1, By Team; a team's mark goes to each of its students, tagged with the team.
-        page.goto(srv.base + "#/csc258/f26/gradebook"); G = "[data-lt-tool='grades'] "
+        page.goto(srv.base + "#/csc258/f26/gradebook")
         page.wait_for_selector(G + "[data-act='fx-menu']")
         page.click(G + "[data-act='fx-menu']"); page.click(".dd-pop [data-pick='l1']"); page.wait_for_selector(G + ".fx-byteam")
         page.wait_for_selector(G + ".mk-team")
@@ -139,17 +142,28 @@ def main():
         assert marks[who]["l1"]["pts"] == 9 and marks[who]["l1"]["own"] is True and "team" not in marks[who]["l1"], marks[who]   # their own, kept
         assert all(marks[n]["l1"]["pts"] == 7 for n in tagged if n != who)
 
-        # 5. A set the teaching team makes: students see their team but can't change it.
-        page.goto(srv.base + "#/csc258/f26"); page.wait_for_selector("#lt-steam-new")
-        page.click("#lt-steam-new"); page.fill("#stm-name", "A1 Pairs"); page.select_option("#stm-for", "e:a1"); page.select_option("#stm-mode", "staff")
-        page.click(".lt-modal [data-ok]"); page.wait_for_selector("#stm-fill"); page.click("#stm-fill"); page.wait_for_timeout(1000)
-        a.goto(srv.base + "c/chandra/csc258/f26/#evaluation/a1"); a.wait_for_selector(".tm-row .tm-mine b")
+        # 5. Assignment 1, done in teams the teaching team makes: students see theirs but can't change it.
+        page.goto(srv.base + "#/csc258/f26/evaluations"); page.wait_for_selector(G + ".erow[data-id='a1']")
+        page.click(G + ".erow[data-id='a1']"); page.wait_for_selector(G + "[data-tm-slot] [data-tm='on']")
+        page.check(G + "[data-tm-slot] [data-tm='on']"); page.wait_for_selector(G + "[data-tm-slot] [data-mode='staff']")
+        page.click(G + "[data-tm-slot] [data-mode='staff']"); page.wait_for_timeout(1200)
+        expect(page.locator(G + "[data-tm-slot] [data-mode='staff']")).to_have_attribute("aria-pressed", "true")
+        assert page.locator(G + "[data-tm-slot] [data-tm='lock']").count() == 0
+        shot(page, "409-a1-teams")
+        page.click(G + "[data-tm-slot] .btn.main"); page.wait_for_selector("#stm-fill"); page.click("#stm-fill"); page.wait_for_timeout(1000)
+        a.goto(srv.base + "c/chandra/csc258/f26/#evaluation/a1"); a.reload(); a.wait_for_selector(".tm-row .tm-mine b")
         print("A1:", a.inner_text(".tm-row .tm-box"))
         assert a.locator(".tm-row [data-tm-act]").count() == 0 and a.locator(".tm-row code").count() == 0
-        shot(a, "409-student-staff-made")
-        page.goto(srv.base + "#/csc258/f26"); page.wait_for_selector("#lt-steams .lt-sec-row")
-        shot(page, "410-card")
-        print("card:", page.inner_text("#lt-steams .lt-olist"))
+        shot(a, "410-student-staff-made")
+        # Not done in teams any more: its teams go.
+        page.goto(srv.base + "#/csc258/f26/evaluations"); page.wait_for_selector(G + ".erow[data-id='a1']")
+        page.click(G + ".erow[data-id='a1']"); page.wait_for_selector(G + "[data-tm-slot] [data-tm='on']:checked")
+        page.uncheck(G + "[data-tm-slot] [data-tm='on']"); page.click(".lt-modal [data-yes]"); page.wait_for_timeout(1000)
+        assert page.locator(G + "[data-tm-slot] [data-tm='on']:checked").count() == 0
+        assert len(page.request.get(srv.base + "api/student-teams/chandra/csc258/f26", headers={"X-Lectern": "1"}).json()["sets"]) == 1
+        # The offering's page has no card of its own for them.
+        page.goto(srv.base + "#/csc258/f26"); page.wait_for_selector("#lt-students")
+        assert page.locator("#lt-steams").count() == 0
         b.close()
     errors = [e for e in errors if "Failed to load resource" not in e]
     assert not errors, errors

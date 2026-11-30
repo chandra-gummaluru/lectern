@@ -1860,3 +1860,15 @@ input.stm-tname:focus { outline: none; border-color: var(--accent); box-shadow: 
 .stm-pick b { font: 600 14px var(--font-ui); color: var(--home-ink); }
 .stm-pick small { font-size: 12.5px; color: var(--home-ink-3); }
 @media (max-width: 760px) { .lx-grid.stm-grid, .lx-grid.stm-grid4 { grid-template-columns: 1fr 1fr; } }
+
+/* ── Student teams: the Teams section of an evaluation's (or group's) page in Evaluations ── */
+.stm-sec .stm-set { display: grid; gap: 8px; margin-top: 10px; padding: 14px; border: 1px solid var(--home-line-2); border-radius: 10px; }
+.stm-sec .stm-seg { justify-self: start; }
+.stm-sec .ed-grid.stm-grid4 { grid-template-columns: 110px 110px 1fr 1.5fr; align-items: end; }
+.stm-sec .pf select { height: 36px; }
+.stm-sec .stm-lock .lx-f, .stm-sec .stm-lock > * { min-width: 0; }
+.stm-sec .stm-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 4px; }
+.stm-sec .stm-sum { flex: 1; font-size: 13px; color: var(--home-ink-2); }
+.stm-sec .stm-st { font-size: 12.5px; color: var(--home-ink-3); }
+.stm-sec .stm-st.bad, .stm-sec .stm-err { color: var(--danger); }
+@media (max-width: 760px) { .stm-sec .ed-grid.stm-grid4 { grid-template-columns: 1fr 1fr; } }

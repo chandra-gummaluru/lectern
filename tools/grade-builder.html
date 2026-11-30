@@ -2808,7 +2808,7 @@ function lockDown() {
   const mode = ACCESS(); if (mode === "all") return;
   document.body.classList.add("gb-limited");
   document.querySelectorAll("#view, .modal, #tb-right").forEach(root => {
-    root.querySelectorAll("input, select, textarea").forEach(x => { if (x.matches("[type=search], .gfind, [data-att-slot] *, [data-dc-slot] *, [data-scan-slot] *, [data-scan-list] *") || (mode === "marks" && x.matches(".mk, .mk-team"))) return; x.disabled = true; });
+    root.querySelectorAll("input, select, textarea").forEach(x => { if (x.matches("[type=search], .gfind, [data-att-slot] *, [data-tm-slot] *, [data-dc-slot] *, [data-scan-slot] *, [data-scan-list] *") || (mode === "marks" && x.matches(".mk, .mk-team"))) return; x.disabled = true; });
     root.querySelectorAll("[contenteditable=true]").forEach(x => { if (!x.closest("[data-dc-slot]")) x.setAttribute("contenteditable", "false"); });
     root.querySelectorAll("[data-ed]").forEach(b => { if (!ED_OK.has(b.dataset.ed)) b.disabled = true; });
     root.querySelectorAll("[data-act]").forEach(b => { if (!ACT_OK[mode].has(b.dataset.act)) b.disabled = true; });
@@ -3130,7 +3130,7 @@ function parseCell(v) {   // a number, or a status in words: missing / unsubmitt
 const STATUS_ICON = { missed: "ban", aiv: "shield", excused: "dashcircle", deferred: "clock" };
 const statusIco = st => `<span class="ns-ico st-${st}" title="${STATUSES[st]}">${svg(STATUS_ICON[st])}</span>`;
 stage.addEventListener("input", e => {
-  if (e.target.closest && e.target.closest("[data-scan-slot], [data-scan-list], [data-dc-slot]")) return;   // Lectern's own parts (Scans, a discussion): not the gradebook
+  if (e.target.closest && e.target.closest("[data-scan-slot], [data-scan-list], [data-dc-slot], [data-tm-slot]")) return;   // Lectern's own parts (Scans, a discussion): not the gradebook
   const t = e.target;
   if (t.matches(".mk-team")) {
     const p = parseCell(t.value); t.classList.toggle("bad-input", !p); if (!p) return;
@@ -3155,7 +3155,7 @@ stage.addEventListener("input", e => {
 
 });
 stage.addEventListener("change", e => {
-  if (e.target.closest && e.target.closest("[data-scan-slot], [data-scan-list], [data-dc-slot]")) return;   // Lectern's own parts (Scans, a discussion): not the gradebook
+  if (e.target.closest && e.target.closest("[data-scan-slot], [data-scan-list], [data-dc-slot], [data-tm-slot]")) return;   // Lectern's own parts (Scans, a discussion): not the gradebook
   if (e.target.dataset && e.target.dataset.fl === "emailDomain") { e.target.value = emailDomain(); return; }   // shown tidied: mail.utoronto.ca
   const t = e.target;
   if (t.dataset.pol && t.tagName === "SELECT") { const row = t.closest("[data-fail]"), x = model.policies.autofail.find(y => y.id === row.dataset.fail); if (x) change(() => { x[t.dataset.pol] = t.value; }); return; }
@@ -3328,6 +3328,7 @@ function drawEvalEditor() {
     ${accomHTML(e)}
     ${remarkHTML(e)}
     ${filesHTML(e)}
+    ${HOSTED && window.Lectern.teamsEl && !e.makeupFor ? `<h3 class="ed-sec">Teams</h3><div data-tm-slot="e:${esc(e.id)}"></div>` : ""}
     <h3 class="ed-sec">Discussion</h3>
     <label class="acm-tick"><input type="checkbox" data-disc="1"${e.discussion === false ? "" : " checked"}><b>Allow discussion</b><span>Students can post about it on the course page, and comment on each other's posts.</span></label>
     ${HOSTED && window.Lectern.discussionEl && e.discussion !== false ? `<div data-dc-slot="eval:${esc(e.id)}"></div>` : ""}
@@ -3335,6 +3336,7 @@ function drawEvalEditor() {
   if (HOSTED && window.Lectern.fillDiscussions) window.Lectern.fillDiscussions(m);
   if (HOSTED && window.Lectern.fillScans) window.Lectern.fillScans(m);
   const att = $("[data-att-slot]", m); if (att) att.appendChild(window.Lectern.attendanceEl(e.id));
+  const tms = $("[data-tm-slot]", m); if (tms) tms.appendChild(window.Lectern.teamsEl(tms.dataset.tmSlot, e.name));   // Lectern's: done in teams?
   mountSecDates(m, e);
   drawNotices(e);
 }
@@ -3601,12 +3603,15 @@ function drawGroupEditor() {
     <h3 class="ed-sec">In the Group</h3>
     <p class="ed-help">Tick the evaluations that make up the group: they show inside it, like a week's activities.</p>
     <div class="mem-cards">${cands.map(e => `<label class="mem-card${g.members.includes(e.id) ? " on" : ""}"><input type="checkbox" data-ed="member" data-v="${esc(e.id)}"${g.members.includes(e.id) ? " checked" : ""}>${evIcon(e, true)}<span class="mem-t"><small>${esc(e.name)}</small><b>${esc(titleOf(e) || e.name)}</b><span>${esc(whenSentence(e))}</span></span></label>`).join("") || `<p class="ed-help">Add evaluations first.</p>`}</div>`;
+  // Lectern's: whether the group's evaluations are done in teams (the same teams for each).
+  if (HOSTED && window.Lectern.teamsEl) { $("#ed-in", m).insertAdjacentHTML("beforeend", `<h3 class="ed-sec">Teams</h3><div data-tm-slot="g:${esc(g.id)}"></div>`);
+    $("[data-tm-slot]", m).appendChild(window.Lectern.teamsEl(`g:${g.id}`, g.name)); }
 }
 
 // Editing in the windows: typing updates as you go; choices redraw the window.
 const redrawEditor = () => { drawEvalEditor(); drawGroupEditor(); drawStudentEditor(); };
 document.addEventListener("input", ev => {
-  if (ev.target.closest && ev.target.closest("[data-scan-slot], [data-scan-list], [data-dc-slot]")) return;   // Lectern's own parts (Scans, a discussion): not the gradebook
+  if (ev.target.closest && ev.target.closest("[data-scan-slot], [data-scan-list], [data-dc-slot], [data-tm-slot]")) return;   // Lectern's own parts (Scans, a discussion): not the gradebook
   const t = ev.target, m = t.closest && t.closest(".editor"); if (!m) return;
   if (t.type === "checkbox") return;   // ticks are handled on "change"
   if (t.dataset.ed === "nt-text") return;   // a note being written: added with Add note
@@ -3775,7 +3780,7 @@ document.addEventListener("click", ev => {
   redrawEditor();
 });
 document.addEventListener("change", ev => {
-  if (ev.target.closest && ev.target.closest("[data-scan-slot], [data-scan-list], [data-dc-slot]")) return;   // Lectern's own parts (Scans, a discussion): not the gradebook
+  if (ev.target.closest && ev.target.closest("[data-scan-slot], [data-scan-list], [data-dc-slot], [data-tm-slot]")) return;   // Lectern's own parts (Scans, a discussion): not the gradebook
   const t = ev.target, m = t.closest && t.closest(".editor"); if (!m) return;
   if (t.dataset.ed === "fg-grade") return m.classList.contains("on-page") ? render() : drawStudentEditor();   // done typing: tidy the box
   if (t.dataset.ed === "acc-mark") return m.classList.contains("on-page") ? render() : drawStudentEditor();   // done typing: tidy the box (a status shows by its name)

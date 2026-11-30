@@ -497,7 +497,7 @@ function teamRow(u, group) {
   const size = T.min === T.max ? `teams of ${T.max}` : `teams of ${T.min} to ${T.max}`;
   const whole = T.group ? ` The same team for every evaluation in ${group ? group.name : u.name}.` : "";
   setTimeout(() => teamFill(u.id), 0);
-  return `<div class="ec-accrow tm-row" data-tm="${esc(u.id)}"><span class="hs-ic sm">${TEAM_IC}</span><div class="ec-acct"><b>${esc(T.name)}</b><span>Done in ${esc(size)}.${esc(whole)}</span><div class="tm-box"><small>${D.viewer.signedIn ? "Loading your team…" : ""}</small></div></div>
+  return `<div class="ec-accrow tm-row" data-tm="${esc(u.id)}"><span class="hs-ic sm">${TEAM_IC}</span><div class="ec-acct"><b>Teams</b><span>Done in ${esc(size)}.${esc(whole)}</span><div class="tm-box"><small>${D.viewer.signedIn ? "Loading your team…" : ""}</small></div></div>
     ${D.viewer.signedIn ? "" : `<span class="ec-accbtn"><a class="hb-btn" href="${esc(D.signIn || D.lectern)}">Sign in to See Your Team</a></span>`}</div>`;
 }
 function teamFill(id, got) {

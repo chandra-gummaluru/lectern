@@ -58,13 +58,14 @@ def main():
         expect(page.locator(G + "[data-tm-slot] .stm-st")).to_have_text("Saved", timeout=5000)
         shot(page, "401-group-teams-on")
         # An evaluation in the group says its teams are the group's.
+        page.click(".lt-step:has-text('Evaluations')"); page.wait_for_selector(G + ".erow[data-id='l3']")
         page.click(G + ".erow[data-id='l3']"); page.wait_for_selector(G + "[data-tm-slot] .btn")
         print("Lab 3:", page.inner_text(G + "[data-tm-slot]"))
         assert "teams of Labs" in page.inner_text(G + "[data-tm-slot]")
-        page.click(G + "[data-tm-slot] .btn.main"); page.wait_for_selector(".lt-req-meta")
+        page.click(G + "[data-tm-slot] .btn.main"); page.wait_for_selector(".stm-lede")
         assert re.search(r"#/csc258/f26/student-teams/\d+$", page.url), page.url
-        meta = page.inner_text(".lt-req-meta"); print("teams page:", meta)
-        assert "Every evaluation in it (8)" in meta and "Students make them" in meta and "Teams of 2" in meta
+        meta = page.inner_text(".stm-lede"); print("teams page:", meta)
+        assert "every evaluation in Labs (8)" in meta and "Students make them" in meta and "teams of 2" in meta
 
         # 2. Two students sign in to the course page; the first makes a team on Lab 1's page, the second joins with its code.
         H = {"X-Lectern": "1", "Origin": srv.base.rstrip("/")}
@@ -102,18 +103,25 @@ def main():
         assert z.inner_text(".tm-row .tm-mine b") == "Night Owls"
 
         # 3. Lectern: the team is there; place everyone else (teams of 2).
-        page.reload(); page.wait_for_selector(".stm-team")
+        page.reload(); page.wait_for_selector(".stm-g")
         shot(page, "404b-teams-page")
-        assert page.inner_text(".stm-team .stm-tname") == "" or page.input_value(".stm-team input.stm-tname") == "Night Owls"
+        assert page.input_value(".stm-g input.stm-tname") == "Night Owls"
+        assert page.locator(".stm-loosebox .stm-card").count() == len(enrolled) - 2 and page.locator(".stm-note").count() == 1   # the warning, with its icon
         page.click("#stm-fill"); page.wait_for_timeout(1200)
-        nteams = page.locator(".stm-team").count(); print("teams after placing:", nteams)
-        assert nteams == (len(enrolled) + 1) // 2 and "Every enrolled student is in a team" in page.inner_text(".lx-editor")
+        nteams = page.locator(".stm-g").count(); print("teams after placing:", nteams)
+        assert nteams == (len(enrolled) + 1) // 2 and page.locator(".stm-loosebox").count() == 0
         shot(page, "405-everyone-placed")
         # Move someone: their team's page lets you pick where.
-        page.locator(".stm-team").nth(1).locator("[data-move]").first.click(); page.wait_for_selector(".stm-picks")
+        # Drag a student from the second team onto the first; then Move one into a new team.
+        who = page.locator(".stm-g").nth(1).locator(".stm-card").first.get_attribute("data-num")
+        page.locator(".stm-g").nth(1).locator(".stm-card").first.drag_to(page.locator(".stm-g").nth(0).locator(".stm-subs"))
+        page.wait_for_timeout(1200)
+        assert page.locator(f".stm-g >> nth=0 >> .stm-card[data-num='{who}']").count() == 1, "dragged into the first team"
+        shot(page, "405b-dragged")
+        page.locator(".stm-g").nth(1).locator("[data-move]").first.click(); page.wait_for_selector(".stm-picks")
         shot(page, "406-move")
         page.click(".stm-picks [data-to='new']"); page.wait_for_timeout(1000)
-        assert page.locator(".stm-team").count() == nteams + 1
+        assert page.locator(".stm-g").count() == nteams + 1
 
         # 4. The Gradebook: Lab 1, By Team; a team's mark goes to each of its students, tagged with the team.
         page.goto(srv.base + "#/csc258/f26/gradebook")
@@ -156,8 +164,7 @@ def main():
         assert a.locator(".tm-row [data-tm-act]").count() == 0 and a.locator(".tm-row code").count() == 0
         shot(a, "410-student-staff-made")
         # Not done in teams any more: its teams go.
-        page.goto(srv.base + "#/csc258/f26/evaluations"); page.wait_for_selector(G + ".erow[data-id='a1']")
-        page.click(G + ".erow[data-id='a1']"); page.wait_for_selector(G + "[data-tm-slot] [data-tm='on']:checked")
+        page.click(".lt-step:has-text('Assignment 1')"); page.wait_for_selector(G + "[data-tm-slot] [data-tm='on']:checked")
         page.uncheck(G + "[data-tm-slot] [data-tm='on']"); page.click(".lt-modal [data-yes]"); page.wait_for_timeout(1000)
         assert page.locator(G + "[data-tm-slot] [data-tm='on']:checked").count() == 0
         assert len(page.request.get(srv.base + "api/student-teams/chandra/csc258/f26", headers={"X-Lectern": "1"}).json()["sets"]) == 1

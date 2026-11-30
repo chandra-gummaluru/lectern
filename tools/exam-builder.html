@@ -522,6 +522,16 @@ body { background: var(--bg); color: var(--ink); font-family: var(--font-ui); }
 .rchip b { font: 700 10.5px var(--font-ui); letter-spacing: .04em; color: #7a7f87; }
 .rchip code { font: 12.5px var(--font-mono); color: #3d4148; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rchip:hover { border-color: var(--accent); }
+/* In Lectern, a block chip shows what it draws (the server typesets it); hover says it's LaTeX to click and edit */
+.rchip.block.pv { height: auto; padding: 0; background: transparent; border-color: transparent; position: relative; }
+.rchip.block.pv:hover { border-color: var(--accent); background: transparent; }
+.rchip.block.pv > b, .rchip.block.pv > code { display: none; }
+.rchip.block.pv > img { display: block; max-width: 100%; height: auto; }
+.rchip.block.pv::after { content: "TeX"; position: absolute; top: 4px; right: 4px; padding: 1px 5px; border-radius: 4px; background: #f1f1ef; border: 1px solid #dcdcd8; font: 700 9.5px var(--font-ui); letter-spacing: .04em; color: #7a7f87; opacity: 0; transition: opacity .15s; }
+.rchip.block.pv:hover::after { opacity: 1; }
+.rchip.block.pv-wait > b::after { content: " …"; }
+.rchip.block.pv-bad { border-color: #e8b4ad; }
+.rchip.block.pv-bad > b { color: #b42318; }
 /* options: click the bubble or box to mark the right answer */
 .opt-row { display: flex; align-items: center; gap: 6px; position: relative; }
 .opt-row .ed.rich { flex: 1; min-width: 40px; }
@@ -1175,6 +1185,96 @@ button.ic.trash:hover:not(:disabled), button.ic.x:hover:not(:disabled), button.c
 .top-space > span:first-child { line-height: 26px; }
 .top-space { min-height: 26px; }
 .tex-body { background: var(--bar); }
+
+/* ══ The side panel, the four views, and the selected block's own strips ══════════════ */
+/* Nothing of the old bars: the edit bar, the floating Fit, the checks dock, the hover controls. */
+#ctx, .float, .dock, .blk-ctl, #pv-crumb { display: none !important; }
+.shell { display: grid; grid-template-columns: 310px minmax(0, 1fr); max-width: none !important; margin: 0; padding: 0 !important; }
+.ed-col { padding: 24px 40px 120px; min-width: 0; }
+.ed-paper { max-width: 21.59cm; }
+.addbar { margin-left: auto; margin-right: auto; }
+.eb-side { display: block; position: sticky; top: var(--tbh, 57px); align-self: start; height: calc(100vh - var(--tbh, 57px)); overflow-y: auto; box-sizing: border-box;
+  background: var(--bar); border-right: 1px solid var(--line); font: 14px var(--font-ui); color: var(--ink); }
+.sd-head { padding: 18px 16px 14px; border-bottom: 1px solid var(--line); }
+.sd-kick { margin: 0; font: 700 11px var(--font-ui); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); }
+.sd-name { margin: 2px 0 0; font: 500 26px/1.1 "EB Garamond", Georgia, serif; overflow-wrap: anywhere; }
+.sd-stats { margin: 4px 0 0; font-size: 12.5px; color: var(--ink-3); }
+.sd-off { color: var(--warn); font-weight: 600; }
+.sd-views { padding: 12px 16px; border-bottom: 1px solid var(--line); }
+.sd-tog { display: flex; gap: 2px; padding: 2px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+.sd-tog button { flex: 1; height: 30px; padding: 0 4px; border: 0; border-radius: 6px; background: transparent; color: var(--ink-2); font: 600 13px var(--font-ui); cursor: pointer; white-space: nowrap; }
+.sd-tog button:hover { color: var(--ink); }
+.sd-tog button[aria-pressed="true"] { background: var(--field); color: var(--ink); box-shadow: 0 1px 2px rgb(0 0 0 / .12); }
+.sd-sec { display: flex; align-items: center; gap: 8px; width: 100%; padding: 12px 16px; border: 0; border-bottom: 1px solid var(--line); background: transparent; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.sd-sec:hover { background: var(--bg); }
+.sd-sec svg { width: 14px; height: 14px; color: var(--ink-2); flex: none; }
+.sd-sec b { flex: 1; font-size: 14px; }
+.sd-meta { font-size: 12.5px; color: var(--ink-3); }
+.sd-bad { display: inline-flex; align-items: center; gap: 4px; color: var(--warn); font-weight: 600; }
+.sd-bad svg { width: 13px; height: 13px; color: var(--warn); }
+.sd-body { padding: 12px 16px 16px; border-bottom: 1px solid var(--line); }
+.sd-outline { padding: 8px 8px 12px; }
+.sd-f { display: grid; gap: 4px; margin: 0 0 12px; }
+.sd-l { font: 600 12.5px var(--font-ui); color: var(--ink-2); }
+.sd-l small { font-weight: 400; color: var(--ink-3); }
+.sd-two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.sd-two .sd-f { margin-bottom: 12px; }
+.sd-seg { display: flex; }
+.sd-seg button { flex: 1; height: 28px; padding: 0 6px; font-size: 13px; }
+.sd-body input[type=text], .sd-body input[type=number], .sd-body select { height: 34px; box-sizing: border-box; width: 100%; padding: 0 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--field); color: var(--ink); font: 13.5px var(--font-ui); }
+.sd-body input:focus, .sd-body select:focus, .sd-body textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgb(201 154 6 / .14); }
+.sd-body .sp-code { padding: 7px 9px; font-size: 12.5px; }
+.sd-h { margin: 6px 0 8px; padding-top: 12px; border-top: 1px solid var(--line); font: 700 11px var(--font-ui); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); }
+.sd-tick { display: flex; align-items: center; gap: 9px; margin: 0 0 9px; font-size: 13.5px; cursor: pointer; }
+.sd-tick input { width: 15px; height: 15px; margin: 0; accent-color: var(--ink); }
+.sd-row { display: flex; align-items: center; gap: 10px; margin: 0 0 9px; font-size: 13.5px; }
+.sd-row > span:first-child { flex: 1; }
+.sd-cm { display: inline-flex; align-items: center; gap: 5px; color: var(--ink-3); }
+.sd-body .sd-cm input { width: 64px; }
+.sd-two select { width: 100% !important; }
+.sd-help { margin: 2px 0 6px; font-size: 12.5px; line-height: 1.45; color: var(--ink-3); }
+.ol-row { display: flex; align-items: center; gap: 8px; width: 100%; padding: 7px 8px; border: 0; border-radius: 7px; background: transparent; color: var(--ink); font: 13px var(--font-ui); text-align: left; cursor: pointer; }
+.ol-row:hover { background: var(--bg); }
+.ol-row.on { background: var(--accent-bg, #fdf3d6); }
+.ol-n { flex: none; width: 20px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.ol-t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ol-other .ol-t { color: var(--ink-2); }
+.ol-p { flex: none; color: var(--ink-3); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.ol-warn svg { display: block; width: 14px; height: 14px; color: var(--warn); }
+.ol-add { width: 100%; height: 34px; margin-top: 8px; border: 1.5px dashed var(--accent); border-radius: 8px; background: transparent; color: #a67c00; font: 600 13.5px var(--font-ui); cursor: pointer; }
+.ol-add:hover { background: var(--accent-bg, #fdf8e8); }
+
+/* A preview: the PDF as it prints, read-only. */
+.pv-line { max-width: calc(21.59cm * var(--zoom)); margin: 0 auto 10px; font: 13px var(--font-ui); color: var(--ink-3); }
+.pv-line b { color: var(--ink-2); }
+.pv-line .link { padding: 0; border: 0; background: none; color: var(--ink-2); font: inherit; text-decoration: underline; cursor: pointer; }
+.ed-paper:not(.mode-edit) .blk { cursor: default; outline: 0 !important; background: transparent !important; }
+.ed-paper:not(.mode-edit) .ed:empty::before, .ed-paper:not(.mode-edit) .ed-ph, .ed-paper:not(.mode-edit) .blk-warn, .ed-paper:not(.mode-edit) .add-cover { display: none !important; }
+.ed-paper:not(.mode-edit) .pbreak.manual { display: none; }
+.pq-mark.ro .rb-line { display: flex; gap: 12px; }
+.pq-mark.ro .rb-d { min-width: 2.4em; text-align: right; font-variant-numeric: tabular-nums; }
+
+/* Editing: every question shows its answer; only the selected one its explanation and marking (and its add buttons). */
+.mode-edit .blk.q:not(.sel):not(:has(.sel)) :is(.pq-sol, .pq-mark, .add-opt, .add-sub, .add-space, .opt-x) { display: none; }
+.in-doc { margin-left: 6px; font: 12.5px var(--font-ui); color: var(--ink-3); white-space: nowrap; }
+.pq-sol .in-doc { display: inline-block; }
+
+/* The selected block's strips: across its top and its bottom, inside its outline. */
+.qstrip { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 4px; zoom: calc(1 / var(--zoom)); font: 500 13.5px var(--font-ui); color: var(--ink); cursor: default; }
+.qstrip.qs-top { margin: -6px -10px 10px; padding: 4px 6px; border-bottom: 1px solid #efe6c8; background: #fffdf6; border-radius: 6px 6px 0 0; }
+.qstrip.qs-bot { margin: 12px -10px -6px; padding: 6px 8px; border-top: 1px solid #efe6c8; background: #fffdf6; border-radius: 0 0 6px 6px; }
+.qstrip i { width: 1px; height: 20px; margin: 0 4px; background: var(--line); }
+.qstrip .spacer { flex: 1; }
+.qstrip .tb-b:disabled { opacity: .3; cursor: default; background: transparent; }
+.qstrip .tb-b.danger { color: var(--danger); }
+.qstrip .tb-b.danger:hover { background: var(--danger-bg, #fdeceb); }
+.qstrip .cx-sel span { color: var(--ink-2); }
+.qstrip .cx-sel select { height: 28px; }
+.qstrip .qmeta { display: flex !important; margin: 0; padding: 0; border: 0; background: none; zoom: 1; opacity: 1 !important; flex: 0 1 auto; }
+.qstrip .qm-note { min-width: 120px; flex: 0 1 auto; }
+.blk .qmeta { display: none; }
+.qstrip .qmeta { display: flex !important; }
+@media (max-width: 900px) { .shell { grid-template-columns: 1fr; } .eb-side { position: static; height: auto; } .ed-col { padding: 16px; } }
 </style>
 </head>
 <body>
@@ -1557,7 +1657,12 @@ const scanning = () => !!model.settings.scan && !handout();
 // Answer spaces and a cover page (for the student number): a test's; an assignment's only when it's marked from
 // scans; never a handout's.
 const spaced = () => layoutOf() === "exam" || (assignment() && scanning());
-const scanId = id => (scanning() ? `\\ScanID{${id}}` : "");
+// A test's .tex is always ready to be marked from scans (its pieces' tags, and its \\ScanCode line, commented out
+// when it's off): marking from scans is ticked on the evaluation's page, and the server turns the line on as it
+// compiles (scanning.py, scan_switch). An assignment's layout changes with it (answer spaces, a cover), so it only has
+// them when it's on; ticked on the evaluation's page, it's saved here once more.
+const scanReady = () => !handout() && (layoutOf() === "exam" || scanning());
+const scanId = id => (scanReady() ? `\\ScanID{${id}}` : "");
 const scanCode = vi => [model.settings.courseCode, model.settings.term, examSlug(), model.settings.versions > 1 ? LET(vi) : ""]
   .map(x => String(x || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")).filter(Boolean).join("-") || "exam";
 function spaceTex(sp, id) {
@@ -1664,7 +1769,7 @@ function genTex(vi) {
     if (C.goodLuck) L.push("\\showgoodlucktrue");
   }
   if (num(S.topSpace) > 0) L.push(`\\SetScanMargin{${fmtNum(S.topSpace)}cm}`);
-  if (scanning()) L.push(`\\ScanCode{${scanCode(vi)}}`);
+  if (scanReady()) L.push(`${scanning() ? "" : "% "}\\ScanCode{${scanCode(vi)}}`);
   if (!S.pageNumbers) L.push("\\showpagenumbersfalse");
   if (S.macros.trim()) L.push("", "% Macros (also used by the Exam Builder's preview)", S.macros.trim());
   if (S.preamble.trim()) L.push("", "% Extra preamble", S.preamble.trim());
@@ -1720,6 +1825,37 @@ function parseListingOpts(o) {   // "[style=python, numbers=none]" -> style and 
   return { style: st ? st.split("=")[1].trim() : "struct", extra: parts.filter(x => x !== st).join(", ") };
 }
 const TIKZ_NEW = "\\begin{tikzpicture}\n  \\draw (0,0) rectangle (2,1);\n\\end{tikzpicture}";
+// In Lectern, a block chip (\begin{…}…) shows its picture: the server typesets it with the exam's preamble and
+// macros (Lectern.texPreview). Kept by what it's made from, so a chip drawn again shows its picture straight away.
+const PV = new Map();   // key → { png, w } | { err } | "wait"
+const pvKey = src => JSON.stringify([src, model.settings.preamble || "", model.settings.macros || ""]);
+function fillPreviews(root = stage) {
+  if (!(window.Lectern && window.Lectern.hosting && window.Lectern.texPreview)) return;
+  root.querySelectorAll(".rchip.block").forEach(chip => {
+    const src = chip.dataset.src || "", key = pvKey(src);
+    if (chip.dataset.pv === key) return;
+    const got = PV.get(key);
+    if (got && got !== "wait") return showPreview(chip, key, got);
+    chip.classList.add("pv-wait");
+    if (got === "wait") return;
+    PV.set(key, "wait");
+    window.Lectern.texPreview(src, model.settings.preamble || "", model.settings.macros || "")
+      .then(x => PV.set(key, x), e => PV.set(key, { err: e.message || "It couldn't be drawn." }))
+      .then(() => fillPreviews());
+  });
+}
+function showPreview(chip, key, x) {
+  chip.dataset.pv = key; chip.classList.remove("pv-wait", "pv", "pv-bad");
+  chip.querySelectorAll("img").forEach(i => i.remove());
+  if (x.err) { chip.classList.add("pv-bad"); chip.title = `LaTeX: click to edit. It couldn't be drawn: ${x.err}`; return; }
+  // As big as on paper: the exam is 11pt, and the page's text is set at the size the chip's paragraph has.
+  const pt = (parseFloat(getComputedStyle(chip.parentElement || chip).fontSize) || 16) / 11;
+  chip.classList.add("pv"); chip.title = "LaTeX: click to edit";
+  chip.insertAdjacentHTML("beforeend", `<img alt="" src="data:image/png;base64,${x.png}" style="width:${Math.round(x.w * pt)}px">`);
+}
+let pvQueued = false;
+new MutationObserver(() => { if (pvQueued) return; pvQueued = true; requestAnimationFrame(() => { pvQueued = false; fillPreviews(); }); })
+  .observe(document.getElementById("stage"), { childList: true, subtree: true });
 const rawChip = src => { const one = src.replace(/\s+/g, " ").trim(); return `<span class="rchip${/^\\begin/.test(src) ? " block" : ""}" contenteditable="false" data-src="${esc(src)}" data-act="chipedit" title="LaTeX: click to edit"><b>TeX</b><code>${esc(one.length > 42 ? one.slice(0, 40) + "…" : one || "empty")}</code></span>`; };
 
 function findEnv(s, env) {   // index of the \end{env} matching the \begin{env} at 0
@@ -1840,7 +1976,7 @@ function richToTex(el) {
 // ── App state ────────────────────────────────────────────────────────
 // sel: the selected block: an item's id, "cover", or null. path: the
 // sub-question within a question ("parts.0"), "" for the question itself.
-const ui = { version: 0, output: "student", sel: null, path: "" };
+const ui = { version: 0, output: "edit", sel: null, path: "" };
 let GH_W = "GitHub", GH_ON = "on GitHub", GH_TO = "to GitHub";   // hosted by Lectern: "Lectern" (its server), or your folder
 const gh = { repo: "", branch: "main", token: "", path: "", sha: null, last: "", copyFrom: "" };
 let model = BLANK_EXAM();
@@ -1872,62 +2008,114 @@ const selIndex = () => model.items.findIndex(it => it.id === ui.sel);
 const shownVariant = q => variantFor(q, ui.version) || q.variants[0];
 const nodeAt = (q, path) => (path ? getP(shownVariant(q), path) : shownVariant(q));
 
-function render() {
+function render(opts = {}) {
   MACROS = parseMacros(model.settings.macros);
   if (ui.version >= model.settings.versions) ui.version = 0;
-  if (!["edit", "preview"].includes(ui.output)) ui.output = "edit";   // (the settings now live in the edit bar and at the top of the page)   // editing (with the solutions and rubric), the student preview, and settings
+  // What's shown: Edit (everything editable), or a preview of one of the PDFs, read-only, as it prints.
+  ui.output = ({ preview: "student", settings: "edit" })[ui.output] || ui.output;
+  if (!VIEWS.some(([v]) => v === ui.output) || (handout() && (ui.output === "key" || ui.output === "guide"))) ui.output = "edit";
+  const editing = ui.output === "edit";
+  if (!editing) { ui.sel = null; ui.path = ""; }
   if (ui.sel && ui.sel !== "cover" && selIndex() < 0) { ui.sel = null; ui.path = ""; }
   if (ui.sel && ui.sel !== "cover" && (!isQ(itemById(ui.sel)) || !nodeAt(itemById(ui.sel), ui.path))) ui.path = "";
-  if (!$("#sheet")) stage.innerHTML = `<div class="shell"><section class="ed-col"><nav class="crumbs sp-crumbs" id="pv-crumb" hidden><span class="cur">Student Preview</span></nav><div class="ed-paper" id="sheet"></div><div class="setpage" id="setpage" hidden></div>
-      <div class="addbar"></div></section>
-</div>
-      <section class="dock" id="dock" aria-label="Checks and points"></section>`;
+  if (!$("#sheet")) stage.innerHTML = `<div class="shell"><aside class="eb-side" id="side" aria-label="The exam"></aside>
+    <section class="ed-col"><p class="pv-line" id="pv-line" hidden></p><div class="ed-paper" id="sheet"></div><div class="addbar"></div></section></div>`;
   closePops();
-  const S = model.settings, N = S.versions;
   { const ab = $(".addbar"), k = layoutOf(); if (ab.dataset.k !== k) { ab.dataset.k = k; ab.innerHTML = addbarHTML(); } }
-  const seg = (act, opts, cur) => `<div class="seg" role="group">${opts.map(([v, l]) => `<button type="button" data-act="${act}" data-v="${v}" aria-pressed="${String(v) === String(cur)}">${l}</button>`).join("")}</div>`;
-  // The top bar has no view switch or zoom: the gear and Fit float over the page, the marking guide is a tick in the edit bar.
+  $(".addbar").hidden = !editing;
+  // The top bar has no tools of its own: the views and settings are in the side panel, the PDFs on the evaluation's page.
   $("#tb-view").innerHTML = ""; $("#tb-right").innerHTML = "";
-  // In Lectern, a saved script's PDFs (made on the server, from what's saved): Student Copy, Answer Key, Marking
-  // Scheme, each in a new tab (with versions, it asks which); and Print and Scan (its scans, with its evaluation).
-  if (window.Lectern && window.Lectern.openDoc && gh.path) {
-    const folder = gh.path.split("/").slice(-2, -1)[0];
-    const docs = handout() ? [["student", "Student Copy"]] : [["student", "Student Copy"], ["key", "Answer Key"], ["guide", "Marking Scheme"]];
-    $("#tb-right").innerHTML = docs.map(([k, l]) => `<button type="button" class="tb-doc" data-doc="${k}" title="${l}, as a PDF${N > 1 ? ": which version?" : ""}">${l}</button>`).join("")
-      + (window.Lectern.openScans && !handout() ? `<button type="button" id="tb-scans" title="Its scans: uploading, marking and grading them, with its evaluation">Print and Scan</button>` : "");
-    const open = (doc, v, more) => { if (unsaved) return toast("Save first: the PDF is made from the saved exam."); window.Lectern.openDoc(folder, doc, v, true, more); };
-    $$("#tb-right .tb-doc").forEach(b => b.onclick = () => {
-      if (b.dataset.doc === "student" && scanning() && window.Lectern.scanInfo) return numberedPop(b, folder, N, open);
-      if (N <= 1) return open(b.dataset.doc, "");
-      popover(b, `<div class="menu-list">${"ABCDEF".slice(0, N).split("").map(v => `<button type="button" data-v="${v}">Version ${v}</button>`).join("")}</div>`,
-        el => el.querySelectorAll("[data-v]").forEach(x => x.onclick = () => { closePops(); open(b.dataset.doc, x.dataset.v); }), "menu");
-    });
-    const sc = $("#tb-scans"); if (sc) sc.onclick = () => window.Lectern.openScans();
-  }
-  drawFloat();
-  const tbh = $(".tb").offsetHeight; if (tbh) document.documentElement.style.setProperty("--tbh", `${tbh}px`);   // the question toolbar sticks just below it
+  const tbh = $(".tb").offsetHeight; if (tbh) document.documentElement.style.setProperty("--tbh", `${tbh}px`);   // what sticks starts just below it
   applyZoom();
-  // The settings page replaces the exam while it's open.
-  const onSettings = ui.output === "settings";
-  $("#sheet").hidden = onSettings; $(".addbar").hidden = onSettings; $("#setpage").hidden = !onSettings;
-  document.body.classList.toggle("on-settings", onSettings);   // the warm page background, as the other tools' pages
-  if (onSettings) { ui.sel = null; ui.path = ""; $("#setpage").innerHTML = settingsPageHTML(); placeToolbar(); refreshDerived(); updateStatus(); return; }
   const y = window.scrollY;
   $("#sheet").className = `ed-paper mode-${ui.output}`;
-  { const pc = $("#pv-crumb"); if (pc) pc.hidden = ui.output !== "preview"; }
+  const pv = $("#pv-line"); pv.hidden = editing;
+  if (!editing) pv.innerHTML = `<b>Preview</b> · ${esc(VIEWS.find(([v]) => v === ui.output)[2])}, as its PDF prints. Switch to <button type="button" class="link" data-act="view" data-v="edit">Edit</button> to change it.`;
   $("#sheet").innerHTML = sheetHTML();
-  $$("#sheet .ed.ro [contenteditable]").forEach(e => e.setAttribute("contenteditable", "false"));   // figures and code inside read-only text
+  if (!editing) {   // a preview: nothing on it can be changed
+    $$("#sheet [contenteditable]").forEach(e => e.setAttribute("contenteditable", "false"));
+    $$("#sheet input, #sheet textarea, #sheet select").forEach(e => { e.readOnly = true; e.tabIndex = -1; });
+    $$("#sheet button").forEach(e => { e.tabIndex = -1; });
+  } else $$("#sheet .ed.ro [contenteditable]").forEach(e => e.setAttribute("contenteditable", "false"));   // figures and code inside read-only text
+  if (!opts.keepSide) drawSide();   // (not while you're leaving one of its fields: the click that did it would be lost)
   window.scrollTo(0, y);
   placeToolbar();
   refreshDerived();
   updateStatus();
 }
 
+// The four views, in the side panel's toggle: [view, its button, the PDF's name (its tooltip and the preview line)].
+const VIEWS = [["edit", "Edit", "Edit the exam"], ["student", "Student", "Student Copy"], ["key", "Answers", "Answer Key"], ["guide", "Marking", "Marking Guide"]];
+// ── The side panel: the exam's name and marks, the view, Exam Settings, then the Outline ──
+ui.open = (() => { try { return JSON.parse(localStorage.getItem("exam-builder.side")) || { settings: false, outline: true }; } catch (_) { return { settings: false, outline: true }; } })();
+const plainOf = t => String(t || "").replace(/\[\[\w+\]\]/g, "___").replace(/\\(?:textbf|textit|emph|underline|texttt)\{([^}]*)\}/g, "$1").replace(/\$[^$]*\$/g, "…").replace(/\{\{\w+\}\}/g, "___")
+  .replace(/\\begin\{(\w+)\}[\s\S]*?\\end\{\1\}/g, " ").replace(/\\[a-zA-Z]+\*?(\[[^\]]*\])?/g, " ").replace(/[{}]/g, "").replace(/\s+/g, " ").trim();
+function sideHeadHTML() {
+  const S = model.settings, N = S.versions, qs = model.items.filter(isQ).length, T = num(S.target);
+  const tot = Array.from({ length: N }, (_, k) => total(k)), off = T && tot.some(t => Math.abs(t - T) > 1e-9);
+  const marks = handout() ? "" : `<span${off ? ` class="sd-off" title="The target total is ${fmtNum(T)}"` : ""}>${N > 1 ? tot.map((t, k) => `${LET(k)} ${fmtNum(t)}`).join(" · ") : fmtNum(tot[0])} mark${N === 1 && tot[0] === 1 ? "" : "s"}</span>`;
+  const count = handout() ? (k => `${k} section${k === 1 ? "" : "s"}`)(model.items.filter(it => it.kind === "page").length) : `${qs} question${qs === 1 ? "" : "s"}`;
+  return `<p class="sd-kick">${esc(KINDS[layoutOf()])}</p><h1 class="sd-name">${esc(S.title || "Untitled")}</h1>
+    <p class="sd-stats">${[marks, count, N > 1 ? `${N} versions` : ""].filter(Boolean).join(" · ")}</p>`;
+}
+function outlineHTML() {
+  const nums = numbering(), probs = checks(), at = new Map(), vi = ui.version;
+  probs.forEach(p => { if (p.i != null) at.set(p.i, [...(at.get(p.i) || []), p.text]); });
+  const C = model.cover.on && !handout();
+  const rows = model.items.map((it, i) => {
+    const sel = ui.sel === it.id ? " on" : "", warn = at.get(i);
+    const w = warn ? `<span class="ol-warn" title="${esc(warn.join(" "))}">${svg("warn")}</span>` : "";
+    if (isQ(it)) { const v = variantFor(it, vi);
+      return `<button type="button" class="ol-row${sel}" data-act="goto" data-v="${esc(it.id)}"><span class="ol-n">${nums[i]}</span><span class="ol-t">${esc(plainOf(v ? v.body : "") || (v && v.parts.length ? "Parts " + v.parts.map((_, j) => partLabel(1, j)).join(" ") : "Untitled question"))}</span>${w}<span class="ol-p">${v ? fmtNum(nodePoints(v)) : "–"}</span></button>`; }
+    const label = it.kind === "break" ? "Page break" : it.kind === "rough" ? "Rough-work page" : (plainOf(it.title) || (handout() ? "Section" : "Content page"));
+    return `<button type="button" class="ol-row ol-other${sel}" data-act="goto" data-v="${esc(it.id)}"><span class="ol-n"></span><span class="ol-t">${esc(label)}</span>${w}<span class="ol-p"></span></button>`;
+  }).join("");
+  return `${C ? `<button type="button" class="ol-row ol-other${ui.sel === "cover" ? " on" : ""}" data-act="goto" data-v="cover"><span class="ol-t">Cover Page</span></button>` : ""}${rows}
+    ${handout() ? `<button type="button" class="ol-add" data-act="add" data-kind="page">+ Add a Section</button>` : `<button type="button" class="ol-add" data-act="add-q">+ Add a Question</button>`}`;
+}
+function settingsHTML() {
+  const S = model.settings, lay = layoutOf(), N = S.versions, rough = model.items.length && model.items[model.items.length - 1].kind === "rough";
+  const tick = (attrs, on, label, title = "") => `<label class="sd-tick"${title ? ` title="${esc(title)}"` : ""}><input type="checkbox" ${attrs}${on ? " checked" : ""}> ${label}</label>`;
+  return `<div class="sd-f"><span class="sd-l">Kind</span><div class="seg sd-seg" role="group" aria-label="Test, assignment or handout">${Object.entries(KINDS).map(([v, l]) => `<button type="button" data-act="set-layout" data-v="${v}" aria-pressed="${lay === v}">${l}</button>`).join("")}</div></div>
+    ${lay === "handout" ? "" : `<div class="sd-two"><label class="sd-f"><span class="sd-l">Versions</span><select id="set-ver-n">${[1, 2, 3, 4, 5, 6].map(k => `<option value="${k}"${N === k ? " selected" : ""}>${k}</option>`).join("")}</select></label>
+      <label class="sd-f"><span class="sd-l">${lay === "exam" ? "Duration" : "Due"}</span><input type="text" data-set="${lay === "exam" ? "duration" : "date"}" value="${esc(lay === "exam" ? S.duration : S.date)}" placeholder="${lay === "exam" ? "e.g. 110 minutes" : "e.g. Friday, March 6, 23:59"}"></label></div>
+      ${N > 1 ? `<label class="sd-f"><span class="sd-l">Showing</span><select id="ver-sel">${Array.from({ length: N }, (_, k) => `<option value="${k}"${k === ui.version ? " selected" : ""}>Version ${LET(k)}</option>`).join("")}</select></label>` : ""}
+      <label class="sd-f"><span class="sd-l">Target total <small>(the outline warns when it doesn't add up)</small></span><input type="number" min="0" step="1" data-set="target" value="${esc(num(S.target) || "")}" placeholder="none"></label>`}
+    <h3 class="sd-h">The Pages</h3>
+    ${lay === "handout" ? "" : tick(`data-act="cover-toggle"`, model.cover.on, "Cover page")}
+    ${tick(`id="set-pnum"`, S.pageNumbers, "Page numbers")}
+    ${lay === "handout" ? "" : tick(`data-act="rough-end"`, rough, "A rough-work page at the end")}
+    <label class="sd-row"><span>Blank space at the top of each page</span><span class="sd-cm"><input type="number" min="0" max="5" step="0.5" data-set="topSpace" value="${esc(num(S.topSpace))}"> cm</span></label>
+    ${lay === "handout" ? "" : window.Lectern && window.Lectern.hosting ? `<p class="sd-help">Marking from scans: on the evaluation's page, in Scripts and Scans.</p>`
+      : tick(`id="set-scan"`, S.scan, "Marking from scans", "A black square in each corner and a QR code at the top left of every page of the student copy, so scanned copies can be marked automatically")}
+    <h3 class="sd-h">LaTeX</h3>
+    <label class="sd-f"><span class="sd-l">Extra preamble</span><textarea class="sp-code" rows="2" spellcheck="false" data-set="preamble" placeholder="e.g. \\usepackage{circuitikz}">${esc(S.preamble)}</textarea></label>
+    <label class="sd-f"><span class="sd-l">Macros</span><textarea class="sp-code" rows="3" spellcheck="false" data-set="macros" placeholder="\\newcommand lines, also used on the page">${esc(S.macros)}</textarea></label>`;
+}
+function drawSide() {
+  const el = $("#side"); if (!el) return;
+  const views = handout() ? VIEWS.slice(0, 2) : VIEWS, O = ui.open, lay = layoutOf(), N = model.settings.versions;
+  const sec = (k, title, meta, body, id) => `<button type="button" class="sd-sec" data-act="side-tog" data-v="${k}" aria-expanded="${!!O[k]}">${svg(O[k] ? "down" : "right")}<b>${title}</b><span class="sd-meta" ${id ? `id="${id}"` : ""}>${meta}</span></button>
+      ${O[k] ? `<div class="sd-body sd-${k}">${body}</div>` : ""}`;
+  el.innerHTML = `<div class="sd-head" id="sd-head">${sideHeadHTML()}</div>
+    <div class="sd-views"><div class="sd-tog" role="group" aria-label="Edit, or preview a PDF">${views.map(([v, l, t]) => `<button type="button" data-act="view" data-v="${v}" aria-pressed="${ui.output === v}" title="${esc(t)}">${l}</button>`).join("")}</div></div>
+    ${sec("settings", "Exam Settings", `${esc(KINDS[lay])}${lay === "handout" ? "" : ` · ${N} version${N === 1 ? "" : "s"}`}`, settingsHTML())}
+    ${sec("outline", "Outline", "", `<div id="sd-outline">${outlineHTML()}</div>`, "sd-ometa")}`;
+  sideDerived();
+}
+// What changes as you type (the marks, the outline's text and warnings), without redrawing the settings being typed in.
+function sideDerived() {
+  const h = $("#sd-head"); if (h) h.innerHTML = sideHeadHTML();
+  const o = $("#sd-outline"); if (o) o.innerHTML = outlineHTML();
+  const m = $("#sd-ometa"); if (m) { const n = checks().length, q = model.items.filter(isQ).length;
+    m.innerHTML = n ? `<span class="sd-bad">${svg("warn")}${n} to fix</span>` : handout() ? "" : `${q} question${q === 1 ? "" : "s"}`; }
+}
+
 // Things computed from the whole exam (totals, checks) update while typing
 // without redrawing the block being typed in.
 function refreshDerived() {
   const probs = checks();
-  drawDock(probs);
+  sideDerived();
   const probAt = new Map(); probs.forEach(p => { if (p.i != null) probAt.set(p.i, (probAt.get(p.i) || 0) + 1); });
   $$("#sheet .blk-warn").forEach(el => { const n = probAt.get(+el.dataset.i) || 0; el.hidden = !n; el.innerHTML = `${svg("warn")}${n}`; });
   $$("#sheet [data-ptsof]").forEach(el => { const [id, path] = el.dataset.ptsof.split("|"), q = itemById(id), n = q && nodeAt(q, path); if (n) el.textContent = fmtNum(Math.round(nodePoints(n))); });
@@ -1958,20 +2146,21 @@ const addbarHTML = () => (handout()
         <button type="button" class="btn" data-act="add" data-kind="break">Page break</button>
         <button type="button" class="btn" data-act="add" data-kind="rough">Rough-work page</button>
         <button type="button" class="btn" data-act="add" data-kind="page">Content page</button>`);
+// The answer key's and marking guide's titles, as course.cls prints them.
+const DOC_SUFFIX = { edit: "", student: "", key: " — Solutions", guide: " — Marking Guide" };
 function sheetHTML() {
-  const S = model.settings, nums = numbering(), vi = ui.version, mode = ui.output === "preview" ? "student" : "edit";
+  const S = model.settings, nums = numbering(), vi = ui.version, mode = ui.output;
   const C = { ...model.cover, on: model.cover.on && !handout() }, parts = [], kind = layoutOf();
-  if (mode === "edit") parts.push(preHTML(S));
-  else if (num(S.topSpace) > 0) parts.push(`<div class="top-space-pv" style="height:${esc(cm(num(S.topSpace)))}"></div>`);
+  if (num(S.topSpace) > 0) parts.push(`<div class="top-space-pv" style="height:${esc(cm(num(S.topSpace)))}"></div>`);
   if (C.on) parts.push(`<div class="blk cover-blk${ui.sel === "cover" ? " sel" : ""}" data-sel="cover" data-path="">${coverHTML(vi, mode)}</div>`, pageLine("New page"));
-  else if (!guide() && spaced()) parts.push(`<button type="button" class="add-cover" data-act="cover-on">Add a cover page</button>`);
-  const title = (S.title || "") + (mode === "guide" ? " — Marking Guide" : "");
-  parts.push(`<div class="sheet-head ed-head">${plainEd("settings", "courseCode", S.courseCode, "Course code")}<span>${mode !== "guide" ? plainEd("settings", "title", S.title, `${KINDS[kind]} title`) : esc(title)}</span>${plainEd("settings", "term", S.term, "Term")}</div>`);
+  else if (mode === "edit" && spaced()) parts.push(`<button type="button" class="add-cover" data-act="cover-on">Add a cover page</button>`);
+  const title = (S.title || "") + DOC_SUFFIX[mode];
+  parts.push(`<div class="sheet-head ed-head">${plainEd("settings", "courseCode", S.courseCode, "Course code")}<span>${mode === "edit" ? plainEd("settings", "title", S.title, `${KINDS[kind]} title`) : esc(title)}</span>${plainEd("settings", "term", S.term, "Term")}</div>`);
   if (kind !== "exam" && !C.on) parts.push(`<div class="ho-head">${S.date ? `<p class="ho-due">${handout() ? "" : "Due "}${esc(S.date)}</p>` : ""}${mode === "edit" || String(S.instructions || "").trim() ? `<div class="ho-ins"><b>Instructions</b>${linesEd("settings", "instructions", S.instructions, "One instruction per line, or none")}</div>` : ""}</div>`);
   // In a handout only a page break ends a page: its sections follow on.
   const endsPage = it => (handout() ? it.kind === "break" : !isQ(it) || (() => { const v = variantFor(it, vi); return !!v && endsWithFill(v); })());
   model.items.forEach((it, i) => parts.push(blockHTML(it, i, nums[i], vi, i > 0 && endsPage(model.items[i - 1]), mode)));
-  if (!model.items.length) parts.push(handout() ? `<div class="ed-empty"><b>Nothing here yet</b>Use Add section below.</div>` : `<div class="ed-empty"><b>No questions yet</b>Use Add question below.</div>`);
+  if (!model.items.length && mode === "edit") parts.push(handout() ? `<div class="ed-empty"><b>Nothing here yet</b>Use Add section below.</div>` : `<div class="ed-empty"><b>No questions yet</b>Use Add question below.</div>`);
   if (!handout()) parts.push(assignment() ? `<div class="eoe"><i></i>This assignment is out of a total of <b class="eoe-tot">${fmtPts(total(vi))}</b>.</div>`
     : `<div class="eoe"><i></i><b>End of Examination.</b> This examination is out of a total of <b class="eoe-tot">${fmtPts(total(vi))}</b>.</div>`);
   return parts.join("");
@@ -1979,15 +2168,16 @@ function sheetHTML() {
 
 function blockHTML(it, i, n, vi, fresh, mode) {
   const last = model.items.length - 1, lead = fresh ? "" : pageLine("New page"), sel = ui.sel === it.id && !ui.path ? " sel" : "";
-  const ctl = guide() ? "" : `<div class="blk-ctl">
+  const ctl = true ? "" : `<div class="blk-ctl">
       <button type="button" class="ic" data-act="up" data-i="${i}" title="Move up" aria-label="Move up"${i === 0 ? " disabled" : ""}>${svg("up")}</button>
       <button type="button" class="ic" data-act="down" data-i="${i}" title="Move down" aria-label="Move down"${i === last ? " disabled" : ""}>${svg("down")}</button>
       ${isQ(it) ? `<button type="button" class="ic" data-act="dup" data-i="${i}" title="Duplicate" aria-label="Duplicate">${svg("copy")}</button>` : ""}
       <button type="button" class="ic trash" data-act="del" data-i="${i}" title="Delete" aria-label="Delete">${svg("trash")}</button></div>`;
   const attrs = cls => `class="it ${cls}${sel}" data-i="${i}" data-sel="${esc(it.id)}" data-path=""`;
-  const grip = guide() ? "" : `<span class="grip" draggable="true" title="Drag to move" aria-hidden="true">${svg("grip")}</span>`;
+  const grip = mode !== "edit" ? "" : `<span class="grip" draggable="true" title="Drag to move" aria-hidden="true">${svg("grip")}</span>`;
   if (it.kind === "break") return `<div ${attrs("pbreak manual")}>${grip}<span>${fresh ? "Page break (the page already ended)" : "Page break"}</span>${ctl}</div>`;
-  if (it.kind === "rough") return `<div ${attrs("blk rough")}>${grip}${mode !== "student" ? `<p class="ed-ph" style="text-align:center;margin:4px 0">Rough-work page (left out of the answer key)</p>` : `${lead}
+  if (it.kind === "rough" && (mode === "key" || mode === "guide")) return "";   // left out of the answer key and marking guide
+  if (it.kind === "rough") return `<div ${attrs("blk rough")}>${grip}${mode === "edit" ? `<p class="ed-ph" style="text-align:center;margin:4px 0">Rough-work page (left out of the answer key)</p>` : `${lead}
       <div class="pg-center"><b>This page is for rough work.</b><br><i>Nothing on this page will be marked unless you clearly indicate,<br>in the space provided for that question, that your answer continues here.</i></div>
       <div class="rough-rest">Rest of the page left blank</div>${pageLine("New page")}`}${ctl}</div>`;
   if (it.kind === "page" && handout()) return `<div ${attrs("blk")}>${grip}
@@ -2000,7 +2190,6 @@ function blockHTML(it, i, n, vi, fresh, mode) {
       <span class="blk-warn" data-i="${i}" hidden title="See Checks"></span>
       ${it.newPage ? lead : ""}${v ? nodeHTML(v, { mode, depth: 0, label: `Question ${n}`, path: "", item: it, base: `variants.${it.variants.indexOf(v)}` })
         : `<b>Question ${n}</b> <span class="tx-box">No variant ${LET(vi)} for this question</span> <button type="button" class="link" data-act="addvar-here" data-i="${i}">Add one</button>`}
-      ${guide() ? "" : metaHTML(it)}
       ${ctl}</div>`;
 }
 
@@ -2031,7 +2220,7 @@ const chipHTML = (id, c) => `<span class="chip" contenteditable="false" data-c="
 
 // A question or sub-question, editable in place.
 function nodeHTML(n, ctx) {
-  const { mode, depth, label, path, item, base } = ctx, showSol = mode !== "student", showMark = mode !== "student", has = n.parts.length > 0;
+  const { mode, depth, label, path, item, base } = ctx, showSol = mode !== "student", showMark = mode === "edit" || mode === "guide", has = n.parts.length > 0, E = mode === "edit";
   const id = item.id, f = p => `${base}${path ? "." + path : ""}.${p}`;
   const pts = has ? `<span class="ptbox">/ <span data-ptsof="${esc(id)}|${path}">${fmtNum(Math.round(nodePoints(n)))}</span></span>`
     : guide() ? `<span class="ptbox">/ ${esc(fmtNum(Math.round(num(n.points))))}</span>`
@@ -2042,30 +2231,30 @@ function nodeHTML(n, ctx) {
       const pp = `${path ? path + "." : ""}parts.${j}`, sel = ui.sel === id && ui.path === pp ? " sel" : "";
       h.push(`<div class="pq-part sub${sel}" data-sel="${esc(id)}" data-path="${pp}">${nodeHTML(p, { ...ctx, depth: depth + 1, label: partLabel(depth + 1, j), path: pp })}</div>`);
     });
-    if (!guide()) h.push(`<button type="button" class="add-sub" data-act="subadd" data-item="${esc(id)}" data-p="${path}">+ Add ${partLabel(depth + 1, n.parts.length)}</button>`);
+    if (E) h.push(`<button type="button" class="add-sub" data-act="subadd" data-item="${esc(id)}" data-p="${path}">+ Add ${partLabel(depth + 1, n.parts.length)}</button>`);
     return h.join("");
   }
   if (n.type === "tf") h.push(`<div class="pq-tf">${["true", "false"].map(x => `<span><button type="button" class="dot${n.answer === x ? " right" : ""}${n.answer === x && showSol ? " on" : ""}" data-act="tf" data-v="${x}" data-item="${esc(id)}" data-p="${path}" title="Mark ${x === "true" ? "True" : "False"} as the answer"></button>${x === "true" ? "True" : "False"}</span>`).join("")}</div>`);
   if (n.type === "mc" || n.type === "ms") {
     h.push(`<div class="pq-opts lay-${n.layout}">${n.options.map((o, j) => `<div class="opt-row"><button type="button" class="${n.type === "ms" ? "sq" : "dot"}${o.correct ? " right" : ""}${o.correct && showSol ? " on" : ""}" data-act="optok" data-j="${j}" data-item="${esc(id)}" data-p="${path}" title="${o.correct ? "Correct answer" : "Mark as correct"}"></button>
         ${richIn(id, f(`options.${j}.text`), o.text, null, `Option ${j + 1}`, "opt-text")}
-        ${guide() ? "" : `<button type="button" class="ic sm trash opt-x" data-act="optdel" data-j="${j}" data-item="${esc(id)}" data-p="${path}" title="Delete this option" aria-label="Delete this option">${svg("trash")}</button>`}</div>`).join("")}
-      ${guide() ? "" : `<button type="button" class="add-opt" data-act="optadd" data-item="${esc(id)}" data-p="${path}">+ Option</button>`}</div>`);
+        ${!E ? "" : `<button type="button" class="ic sm trash opt-x" data-act="optdel" data-j="${j}" data-item="${esc(id)}" data-p="${path}" title="Delete this option" aria-label="Delete this option">${svg("trash")}</button>`}</div>`).join("")}
+      ${!E ? "" : `<button type="button" class="add-opt" data-act="optadd" data-item="${esc(id)}" data-p="${path}">+ Option</button>`}</div>`);
   }
-  if (showSol) h.push(`<div class="pq-sol"><b>${n.type === "written" ? "Solution." : "Explanation."}</b>${richIn(id, f("solution"), n.solution, null, n.type === "written" ? "Type the solution…" : "Optional explanation…", "sol-body")}</div>`);
-  if (showMark) h.push(rubricHTML(n, id, f, path, item));
+  if (showSol && (E || String(n.solution || "").trim())) h.push(`<div class="pq-sol"><b>${n.type === "written" ? "Solution." : "Explanation."}</b>${E ? `<span class="in-doc">· in the answer key</span>` : ""}${richIn(id, f("solution"), n.solution, null, n.type === "written" ? "Type the solution…" : "Optional explanation…", "sol-body")}</div>`);
+  if (showMark) h.push(E ? rubricHTML(n, id, f, path, item) : rubricView(n, item));
   // The answer space on the page: drag its bottom edge to resize it; its
   // other settings are on the edit bar. With none, a link adds one.
   const sp = n.space;
-  if (sp.mode === "fill") h.push(`<div class="pq-fill-ed"><span>Rest of the page</span></div>${pageLine("New page")}`);
+  if (sp.mode === "fill" && (E || mode === "student")) h.push(`<div class="pq-fill-ed"><span>Rest of the page</span></div>${pageLine("New page")}`);
   else if (!spaced()) {}
-  else if (sp.mode === "height" && mode !== "guide") h.push(`<div class="pq-space ed" style="height:${esc(cm(sp.h))}" data-item="${esc(id)}" data-f="${f("space.h")}"><i class="sp-h" title="Drag to resize"></i></div>`);
-  else if (sp.mode === "none" && mode !== "guide") h.push(`<button type="button" class="add-space" data-act="sp" data-v="height" data-item="${esc(id)}" data-p="${path}">+ Answer space</button>`);
+  else if (sp.mode === "height" && (E || mode === "student")) h.push(`<div class="pq-space ed" style="height:${esc(cm(sp.h))}" data-item="${esc(id)}" data-f="${f("space.h")}"><i class="sp-h" title="Drag to resize"></i></div>`);
+  // (no space: the selected question's strip has Answer space)
   return h.join("");
 }
 function rubricHTML(n, id, f, path, item) {
   const P = num(n.points);
-  return `<div class="pq-mark" data-rbof="${esc(id)}|${path}"><b>Marking.</b> <button type="button" class="mode-btn" data-act="marking" data-item="${esc(id)}" title="Switch between start at full and start at zero">${item.marking === "zero" ? "Start at zero" : "Start at full"}</button>
+  return `<div class="pq-mark" data-rbof="${esc(id)}|${path}"><b>Marking.</b> <button type="button" class="mode-btn" data-act="marking" data-item="${esc(id)}" title="Switch between start at full and start at zero">${item.marking === "zero" ? "Start at zero" : "Start at full"}</button><span class="in-doc">· in the marking guide</span>
     <div class="rb-rows">${n.rubric.map((c, j) => `<div class="rb-line">
       <input class="rb-d ${num(c.delta) < 0 ? "neg" : num(c.delta) > 0 ? "pos" : ""}" inputmode="decimal" data-item="${esc(id)}" data-f="${f(`rubric.${j}.delta`)}" data-t="num" value="${num(c.delta) > 0 ? "+" : ""}${fmtNum(c.delta)}" aria-label="Points">
       <input class="rb-t" data-item="${esc(id)}" data-f="${f(`rubric.${j}.text`)}" value="${esc(c.text)}" placeholder="Comment" aria-label="Comment">
@@ -2073,6 +2262,9 @@ function rubricHTML(n, id, f, path, item) {
     <div class="rb-adds"><button type="button" class="link" data-act="rbadd" data-item="${esc(id)}" data-p="${path}">+ Comment</button><button type="button" class="link" data-act="rbfull" data-item="${esc(id)}" data-p="${path}">+ “${item.marking === "zero" ? "Fully correct" : "Correct"}”</button>
       <span class="rb-warn">${rbWarn(n, item)}</span></div></div>`;
 }
+// The marking, as the marking guide prints it (a preview).
+const rubricView = (n, item) => n.rubric.length ? `<div class="pq-mark ro"><b>Marking.</b> ${item.marking === "zero" ? "Start at zero" : "Start at full"}
+    <div class="rb-rows">${n.rubric.map(c => `<div class="rb-line ro"><span class="rb-d">${num(c.delta) > 0 ? "+" : num(c.delta) < 0 ? "−" : ""}${fmtNum(Math.abs(num(c.delta)))}</span><span class="rb-t">${esc(c.text)}</span></div>`).join("")}</div></div>` : "";
 const rbWarn = (n, q) => rubricIssues(n.rubric, num(n.points), q.marking).map(t => `<span class="warnt">${esc(t[0].toUpperCase() + t.slice(1))}.</span>`).join(" ");
 // The last thing a question prints ends the page when its space is "rest of the page".
 function endsWithFill(n) { return n.parts.length ? endsWithFill(n.parts[n.parts.length - 1]) : n.space.mode === "fill"; }
@@ -2091,11 +2283,11 @@ function coverHTML(vi, mode) {
   const h = [`<div class="cv">
     <div class="cv-uni">${plainEd("settings", "university", S.university, "University")}</div><div class="cv-dept">${plainEd("settings", "department", S.department, "Department")}</div>
     <div class="cv-code">${plainEd("settings", "courseCode", S.courseCode, "Course code")}</div><div class="cv-name">${plainEd("settings", "courseName", S.courseName, "Course name")}</div>
-    <div class="cv-title">${plainEd("settings", "title", S.title, "Exam title")}${mode === "guide" ? " — Marking Guide" : ""}</div><div class="cv-term">${plainEd("settings", "term", S.term, "Term")}</div>
+    <div class="cv-title">${plainEd("settings", "title", S.title, "Exam title")}${DOC_SUFFIX[mode] || ""}</div><div class="cv-term">${plainEd("settings", "term", S.term, "Term")}</div>
     <div class="cv-meta">${row("Instructor(s)", "instructors", "names")}${row("Date", "date", "date")}${row("Duration", "duration", "length")}
       ${N > 1 ? `<div class="mrow"><span>Version</span><i></i><span>${LET(vi)}</span></div>` : ""}
       <div class="mrow aids${C.aids.trim() ? "" : " empty"}"><span>Aids Allowed</span><i></i>${linesEd("cover", "aids", C.aids, "none: row hidden")}</div></div></div>`];
-  if (C.fields.length && mode !== "guide") h.push(`<div class="cv-info" style="--bx:${(16.51 / widestRow(C.fields)).toFixed(4)}cm">${fieldsHTML(C.fields)}</div>`);
+  if (C.fields.length && (mode === "edit" || mode === "student")) h.push(`<div class="cv-info" style="--bx:${(16.51 / widestRow(C.fields)).toFixed(4)}cm">${fieldsHTML(C.fields)}</div>`);
   if (C.pointsTable) h.push(pointsTableHTML(vi));
   if (C.instructionsOn !== false) h.push(`<div class="cv-ins${C.instructions.trim() ? "" : " empty"}"><b>Instructions</b>${linesEd("cover", "instructions", C.instructions, "One instruction per line")}</div>`);
   if (C.goodLuck) h.push(`<div class="cv-luck">Good luck!</div>`);
@@ -2117,57 +2309,12 @@ function fieldsHTML(fields) {
   return out.join("");
 }
 
-// ── The settings page ─────────────────────────────────────────────────
-// Settings that aren't printed on the exam. (Title, course, term,
-// instructors, date and duration are edited on the cover itself.)
-// Above the first page, while editing: the LaTeX macros and preamble (folded away), and the blank space
-// at the top of every page, set right there.
-function preHTML(S) {
-  const sp = num(S.topSpace), open = !!ui.texOpen, has = String(S.macros || "").trim() || String(S.preamble || "").trim();
-  return `<div class="pre-blk">
-    <button type="button" class="tex-tog" data-act="tex-toggle" aria-expanded="${open}">${svg(open ? "down" : "right")}<span class="tt">LaTeX Macros and Preamble</span>${has ? "" : "<span>(none yet)</span>"}</button>
-    ${open ? `<div class="tex-body"><label><span>Macros</span><small>\\newcommand lines, added to every .tex file. The page understands them in maths too.</small><textarea class="sp-code" rows="4" spellcheck="false" data-set="macros">${esc(S.macros)}</textarea></label>
-      <label><span>Extra Preamble</span><small>Packages and settings for the .tex files only, e.g. \\usepackage{circuitikz}.</small><textarea class="sp-code" rows="3" spellcheck="false" data-set="preamble">${esc(S.preamble)}</textarea></label></div>` : ""}
-    <div class="top-space${sp ? "" : " none"}" style="${sp ? `height:${esc(cm(sp))}` : ""}"><span>Blank space at the top of every page</span>
-      <span class="ts-step"><button type="button" class="tb-b" data-act="topsp" data-v="-0.5" aria-label="Less"${sp <= 0 ? " disabled" : ""}>−</button><b>${fmtNum(sp)} cm</b><button type="button" class="tb-b" data-act="topsp" data-v="0.5" aria-label="More"${sp >= 5 ? " disabled" : ""}>+</button></span></div>
-  </div>`;
-}
-function settingsPageHTML() {
-  const S = model.settings, N = S.versions, T = num(S.target);
-  const row = (title, help, control) => `<div class="sp-row"><div class="sp-lab"><b>${title}</b>${help ? `<span>${help}</span>` : ""}</div><div class="sp-ctl2">${control}</div></div>`;
-  return `<div class="sp-in">
-    <nav class="crumbs sp-crumbs"><span class="cur">Settings</span></nav>
-    <h1>Settings</h1>
-    <p class="sp-lede">The title, course, term, instructors, date and duration are printed on the cover, so you edit them there.</p>
-    <section><h2>Layout</h2>
-      ${row("Test, assignment or handout", "A test has a cover page, answer spaces and marks. An assignment (worked on in students' own time) has marks, and its due date and instructions at the top; it has answer spaces only when it's marked from scans. A handout has no marks: its date and instructions (if it has any) at the top, then information, in sections (what to submit, say, is a section of its own).",
-        `<div class="seg2 sp-seg">${Object.entries(KINDS).map(([v, l]) => `<button type="button" data-act="set-layout" data-v="${v}" aria-pressed="${layoutOf() === v}">${l}</button>`).join("")}</div>`)}
-    </section>${handout() ? "" : `
-    <section><h2>Versions</h2>
-      ${row("Number of versions", "Each question can have its own variant for each version; a question with one variant is the same in every version.",
-        `<div class="seg2 sp-seg">${[1, 2, 3, 4, 5, 6].map(k => `<button type="button" data-act="set-versions" data-v="${k}" aria-pressed="${N === k}">${k}</button>`).join("")}</div>`)}
-    </section>
-    <section><h2>Marks</h2>
-      ${row("Target total", `The checks warn when ${N > 1 ? "a version doesn't" : "the exam doesn't"} add up to it.`,
-        `<input class="sp-num" type="number" min="0" step="1" data-set="target" value="${esc(T || "")}" placeholder="none">`)}
-    </section>`}
-    <section><h2>Pages</h2>
-      ${row("Blank space at the top", "Room on every page for a scanner's codes. 0 for none.", `<input class="sp-num" type="number" min="0" max="5" step="0.5" data-set="topSpace" value="${esc(num(S.topSpace))}"><span class="sp-unit">cm</span>`)}
-      ${row("Page numbers", "“Page 2 of 9” at the bottom of each page.", `<label class="sp-switch"><input type="checkbox" data-set="pageNumbers"${S.pageNumbers ? " checked" : ""}><span></span></label>`)}
-      ${handout() ? "" : row("Marking from scans", `Prints a black square in each corner and a QR code at the top left of every page of the student copy, so scanned ${assignment() ? "assignments" : "tests"} can be marked automatically. Keep the corners and the top 2.5 cm clear.${assignment() ? " An assignment marked from scans has answer spaces, and can have a cover page for the student number." : ""}`, `<label class="sp-switch"><input type="checkbox" data-set="scan"${S.scan ? " checked" : ""}><span></span></label>`)}
-    </section>
-    <section><h2>LaTeX</h2>
-      ${row("Macros", "\\newcommand lines, added to every .tex file. The page understands them in maths too.", `<textarea class="sp-code" rows="4" spellcheck="false" data-set="macros">${esc(S.macros)}</textarea>`)}
-      ${row("Extra preamble", "Packages and settings for the .tex files only, e.g. \\usepackage{circuitikz}.", `<textarea class="sp-code" rows="3" spellcheck="false" data-set="preamble">${esc(S.preamble)}</textarea>`)}
-    </section>
-  </div>`;
-}
-
 // ── Zoom: make the page bigger or smaller (CSS zoom on the sheet) ───
 const ZOOMS = [0.5, 0.67, 0.75, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2, 2.5];
 // Fit (fill the window's width) is the default and follows the window as it
 // resizes; picking a size with − or + keeps that size instead.
-const fitZoom = () => Math.min(2.5, Math.max(0.5, (document.documentElement.clientWidth - 140) / 816));
+const fitZoom = () => Math.min(1.6, Math.max(0.5, (document.documentElement.clientWidth - SIDE_W - 96) / 816));
+const SIDE_W = 310;   // the side panel's width (the CSS's .shell)
 ui.zoomFit = (() => { try { const v = localStorage.getItem("exam-builder.zoom"); return v === null || v === "fit"; } catch (_) { return true; } })();
 ui.zoom = ui.zoomFit ? Math.round(fitZoom() * 100) / 100 : (() => { try { return Math.min(2.5, Math.max(0.5, num(localStorage.getItem("exam-builder.zoom")) || 1)); } catch (_) { return 1; } })();
 const zoomHTML = () => `<div class="zoom" role="group" aria-label="Zoom">
@@ -2183,7 +2330,7 @@ function setZoom(z, fit = false) {
   ui.zoom = Math.round(Math.min(2.5, Math.max(0.5, z)) * 100) / 100;
   try { localStorage.setItem("exam-builder.zoom", fit ? "fit" : ui.zoom); } catch (_) {}
   const fb = $(".zfit"); if (fb) fb.setAttribute("aria-pressed", fit);
-  applyZoom(); closePops(); drawFloat();
+  applyZoom(); closePops();
   const p = $(".zpct"); if (p) p.textContent = `${Math.round(ui.zoom * 100)}%`;
   if (before) { const after = sheet.getBoundingClientRect(); window.scrollBy(0, after.top + frac * after.height - mid); }
 }
@@ -2194,13 +2341,6 @@ function zoomStep(v) {
   setZoom(+v > 0 ? ZOOMS[Math.min(ZOOMS.length - 1, ZOOMS[cur] > ui.zoom + 1e-6 ? cur : cur + 1)] : ZOOMS[Math.max(0, cur - 1)]);
 }
 addEventListener("resize", () => { if (ui.zoomFit && $("#sheet") && !stage.hidden) setZoom(fitZoom(), true); });
-// Over the page, top right: Fit (only once you've zoomed away from it) and the gear for the settings.
-const GEAR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>';
-function drawFloat() {
-  const f = $("#float-in"); if (!f) return;
-  const set = ui.output === "settings";
-  f.innerHTML = `${!set && !ui.zoomFit ? `<button type="button" class="fl-btn fl-fit" data-act="zoom" data-v="fit" title="Back to fitting the window (${Math.round(ui.zoom * 100)}% now)">Fit to Window</button>` : ""}`;
-}
 // Zoom with the mouse (Ctrl or ⌘ and the wheel, or pinching on a trackpad) and the keyboard (Ctrl or ⌘ with + − 0).
 addEventListener("wheel", e => {
   if (!(e.ctrlKey || e.metaKey) || !$("#sheet") || stage.hidden || $("#sheet").hidden || !stage.contains(e.target)) return;
@@ -2212,33 +2352,6 @@ addEventListener("keydown", e => {
   if (e.key === "=" || e.key === "+") { e.preventDefault(); zoomStep(1); }
   else if (e.key === "-" || e.key === "_") { e.preventDefault(); zoomStep(-1); }
   else if (e.key === "0") { e.preventDefault(); zoomStep("fit"); }
-});
-
-// ── The dock at the bottom: checks and points, like a console ────────
-// A thin bar (problem count, points) that opens into a list of problems.
-let dockOpen = (() => { try { return localStorage.getItem("exam-builder.dock") === "open"; } catch (_) { return false; } })();
-function drawDock(probs) {
-  const S = model.settings, N = S.versions, T = num(S.target), el = $("#dock");
-  const tot = Array.from({ length: N }, (_, k) => total(k));
-  const off = T && tot.some(t => Math.abs(t - T) > 1e-9);
-  const pts = handout() ? "No marks (a handout)" : `${N > 1 ? tot.map((t, k) => `${LET(k)} ${fmtNum(t)}`).join(" · ") : fmtNum(tot[0])}${T ? ` of ${fmtNum(T)}` : ""} marks`;
-  el.className = `dock${dockOpen ? " open" : ""}`;
-  el.innerHTML = `<button type="button" class="dock-bar" data-dock aria-expanded="${dockOpen}">
-      <span class="dock-tab ${probs.length ? "bad" : "good"}">${probs.length ? `${svg("warn")}${probs.length} problem${probs.length === 1 ? "" : "s"}` : `<i></i>No problems`}</span>
-      <span class="dock-pts${off ? " off" : ""}">${esc(pts)}</span>
-      <span class="dock-q">${handout() ? (k => `${k} section${k === 1 ? "" : "s"}`)(model.items.filter(it => it.kind === "page").length) : `${model.items.filter(isQ).length} question${model.items.filter(isQ).length === 1 ? "" : "s"}`}</span>
-      <span class="spacer"></span><span class="dock-chev">${svg(dockOpen ? "down" : "up")}</span></button>
-    <div class="dock-body">${probs.length
-      ? `<ul class="dock-list">${probs.map(p => `<li>${p.i == null ? `<span class="dock-row static">${svg("warn")}<span>${esc(p.text)}</span></span>`
-          : `<button type="button" class="dock-row" data-sel="${esc(model.items[p.i].id)}" data-path="${p.path || ""}">${svg("warn")}<span>${esc(p.text)}</span><small>Go to it</small></button>`}</li>`).join("")}</ul>`
-      : `<p class="dock-empty">${model.items.some(isQ) ? "Every question has its text, solution and marks." : "Nothing to check yet."}</p>`}</div>`;
-  document.body.classList.toggle("dock-open", dockOpen);
-}
-document.addEventListener("click", e => {
-  if (!e.target.closest("[data-dock]")) return;
-  dockOpen = !dockOpen;
-  try { localStorage.setItem("exam-builder.dock", dockOpen ? "open" : "closed"); } catch (_) {}
-  drawDock(checks());
 });
 
 // ══ Editing on the page ═══════════════════════════════════════════════
@@ -2307,105 +2420,91 @@ const TYPE_SHORT = { written: "Written", mc: "Multiple choice", tf: "True/false"
 ui.field = null;   // the student field being edited on the cover
 const ctx = $("#ctx");
 const sel2 = (cls, opts, cur, label) => `<label class="cx-sel"><span>${label}</span><select class="${cls}">${opts.map(([v, l]) => `<option value="${v}"${String(v) === String(cur) ? " selected" : ""}>${l}</option>`).join("")}</select></label>`;
+// The selected block's own controls: a strip across its top (type, layout, formatting, Insert; moving, copying and
+// deleting it on the right) and, for a question, one across its bottom (answer space, a new page, tags, a private
+// note). Nothing floats over the page, and there's no bar of its own.
+let strips = [];
 function placeToolbar() {
   $$("#sheet .fsel").forEach(e => e.classList.remove("fsel"));
   if (ui.sel === "cover" && ui.field != null) $$(`#sheet [data-fj="${ui.field}"]`).forEach(e => e.classList.add("fsel"));
-  if (ctx.contains(document.activeElement) && document.activeElement.matches("input[type=number], input[type=text]")) return;   // don't redraw the bar under your typing
-  const groups = [];
-  if (ui.output === "preview") groups.push(`<span class="cx-name">Student Preview</span><span class="cx-hint">The exam as students see it. Click the eye again to go back to editing.</span>`);
-  else if (ui.output === "settings") groups.push(`<span class="cx-name">Settings</span><span class="cx-hint">Changes apply straight away. Click the gear again to go back to the exam.</span>`);
-  else if (ui.sel === "cover" && guide()) groups.push(`<span class="cx-name">Cover page</span><span class="cx-hint">Untick Show Marking Guide to edit the cover.</span>`);
-  else if (ui.sel === "cover") {
+  const keep = strips.find(x => x.isConnected && x.contains(document.activeElement) && document.activeElement.matches("input[type=number], input[type=text], input.qm-add, .qm-note"));
+  if (keep) return;   // don't redraw the strip under your typing
+  strips.forEach(x => x.remove()); strips = [];
+  markOutline();
+  if (ui.output !== "edit" || !ui.sel) return;
+  const host = ui.sel === "cover" ? $("#sheet .cover-blk") : $(`#sheet .it[data-sel="${CSS.escape(ui.sel)}"][data-path=""]`);
+  if (!host) return;
+  const top = [], right = [], bot = [];
+  if (ui.sel === "cover") {
     const F = model.cover.fields, j = ui.field, f = j != null ? F[j] : null;
-    if (f) {
-      $$(`#sheet [data-fj="${j}"]`).forEach(e => e.classList.add("fsel"));
-      groups.push(`<span class="cx-name">Student field</span>`,
+    if (f) top.push(`<span class="cx-name">Student field</span>`,
         `<label class="cx-num"><input type="number" class="cx-fcount" min="1" max="40" value="${esc(f.count)}"> boxes</label>`,
         j > 0 ? `<label class="tb-check"><input type="checkbox" class="cx-fbeside"${f.beside ? " checked" : ""}> Beside the one above</label>` : "",
         `<i></i>${tb("fmove", "up", "Move up", `data-v="-1"${j === 0 ? " disabled" : ""}`)}${tb("fmove", "down", "Move down", `data-v="1"${j === F.length - 1 ? " disabled" : ""}`)}`,
         `<button type="button" class="tb-w danger" data-act="frm">Remove field</button>`,
         `<span class="spacer"></span><button type="button" class="tb-w" data-act="field-done">Done</button>`);
-    } else groups.push(`<span class="cx-name">Cover page</span>`,
+    else top.push(`<span class="cx-name">Cover page</span>`,
       `<button type="button" class="tb-w" data-act="m-field-add">${pic("plus")}Student field</button><i></i>`,
       `<label class="tb-check"><input type="checkbox" data-cover="pointsTable"${model.cover.pointsTable ? " checked" : ""}> Points table</label>`,
       model.cover.pointsTable ? `<label class="tb-check cx-sub"><input type="checkbox" data-cover="scoreRow"${model.cover.scoreRow !== false ? " checked" : ""}> Score row</label>` : "",
       `<label class="tb-check"><input type="checkbox" data-cover="instructionsOn"${model.cover.instructionsOn !== false ? " checked" : ""}> Instructions</label>`,
-      `<label class="tb-check"><input type="checkbox" data-cover="goodLuck"${model.cover.goodLuck ? " checked" : ""}> “Good luck!”</label>`,
-      `<span class="cx-hint">Click a row of boxes to change it.</span><span class="spacer"></span><button type="button" class="tb-w danger" data-act="cover-off">Remove cover</button>`);
-  } else if (ui.sel && guide()) {
-    const it = itemById(ui.sel);
-    if (it && isQ(it)) groups.push(`<span class="cx-name">Question ${numbering()[selIndex()]}${partPath(ui.path)}</span><span class="cx-hint">Solution:</span>${fmtButtons(false)}<span class="spacer"></span><span class="cx-hint">Only solutions and marking are edited here.</span>`);
-    else groups.push(`<span class="cx-hint">In the marking guide only the solutions and marking can be edited. Untick Show Marking Guide to change the rest.</span>`);
-  } else if (ui.sel) {
-    const it = itemById(ui.sel); if (!it) return clearBar();
+      `<label class="tb-check"><input type="checkbox" data-cover="goodLuck"${model.cover.goodLuck ? " checked" : ""}> “Good luck!”</label>`);
+    if (!f) right.push(tb("cover-off", "x", "Remove the cover page"));
+  } else {
+    const it = itemById(ui.sel); if (!it) return;
+    const i = selIndex(), last = model.items.length - 1;
+    const blockCtl = `${tb("up", "up", "Move up", `data-i="${i}"${i === 0 ? " disabled" : ""}`)}${tb("down", "down", "Move down", `data-i="${i}"${i === last ? " disabled" : ""}`)}${isQ(it) ? tb("dup", "copy", "Duplicate", `data-i="${i}"`) : ""}<button type="button" class="tb-b danger" data-act="del" data-i="${i}" title="Delete" aria-label="Delete">${pic("x")}</button>`;
     if (isQ(it)) {
       const n = nodeAt(it, ui.path), has = n.parts.length > 0, depth = ui.path ? ui.path.split(".").length / 2 : 0;
       const choice = !has && (n.type === "mc" || n.type === "ms"), N = model.settings.versions, nv = it.variants.length, vi = ui.version;
-      groups.push(`<span class="cx-name">Question ${numbering()[selIndex()]}${partPath(ui.path)}</span>`,
-        has ? "" : `<button type="button" class="tb-w" data-act="m-type" title="Change the answer type">${pic(typeKey(n.type))}${TYPE_SHORT[typeKey(n.type)]}${pic("caret")}</button>`,
-        choice ? `<button type="button" class="tb-w" data-act="m-layout" title="Layout of the options, and multiple answers">${pic(n.layout)}${pic("caret")}</button>` : "",
+      top.push(depth ? `<span class="cx-name">${esc(partPath(ui.path).trim())}</span>` : "",
+        has ? "" : `<button type="button" class="tb-w" data-act="m-type" title="Change the answer type">${TYPE_SHORT[typeKey(n.type)]}${pic("caret")}</button>`,
+        choice ? `<button type="button" class="tb-w" data-act="m-layout" title="Layout of the options, and multiple answers">${LAYOUT_NAME[n.layout] || "Layout"}${pic("caret")}</button>` : "",
         `<i></i>${fmtButtons(true)}<i></i>`,
-        `<button type="button" class="tb-w" data-act="subadd-sel" title="Add a sub-question: (a), (b)… or (i), (ii)…">${pic("sub")}Sub-question</button><i></i>`,
-        !has && n.space.mode !== "none" && spaced() ? spaceBar(it, n) : "",
-        depth === 0 ? `<label class="tb-check"><input type="checkbox" class="cx-newpage"${it.newPage ? " checked" : ""}> New page</label>` : "",
-        depth === 0 && N > 1 ? (nv === 1 ? `<button type="button" class="tb-w" data-act="ownvar">Own variant for version ${LET(vi === 0 ? 1 : vi)}</button>` : `<button type="button" class="tb-w danger" data-act="delvar">Remove variant ${LET(Math.min(vi, nv - 1))}</button>`) : "",
-        depth > 0 ? `<i></i>${tb("pmove", "up", "Move up", 'data-v="-1"')}${tb("pmove", "down", "Move down", 'data-v="1"')}<button type="button" class="tb-w danger" data-act="pdel">Delete part</button>` : "");
-    } else if (it.kind === "page") groups.push(`<span class="cx-name">${handout() ? "Section" : "Content page"}</span><i></i>${fmtButtons(false)}`);
-    else groups.push(`<span class="cx-name">${it.kind === "rough" ? "Rough-work page" : "Page break"}</span><span class="cx-hint">Move it with the arrows beside it, or delete it with the bin.</span>`);
+        `<button type="button" class="tb-w" data-act="subadd-sel" title="Add a sub-question: (a), (b)… or (i), (ii)…">${pic("sub")}Part</button>`,
+        depth === 0 && N > 1 ? (nv === 1 ? `<button type="button" class="tb-w" data-act="ownvar">Own variant for ${LET(vi === 0 ? 1 : vi)}</button>` : `<button type="button" class="tb-w danger" data-act="delvar">Remove variant ${LET(Math.min(vi, nv - 1))}</button>`) : "");
+      right.push(depth > 0 ? `${tb("pmove", "up", "Move this part up", 'data-v="-1"')}${tb("pmove", "down", "Move this part down", 'data-v="1"')}<button type="button" class="tb-b danger" data-act="pdel" title="Delete this part" aria-label="Delete this part">${pic("x")}</button>` : blockCtl);
+      if (!has && spaced()) bot.push(`<label class="cx-sel"><span>Answer space</span><select class="cx-space">${[["none", "None"], ["height", "A height"], ["fill", "Rest of the page"]].map(([v, l]) => `<option value="${v}"${n.space.mode === v ? " selected" : ""}>${l}</option>`).join("")}</select></label>`,
+        n.space.mode === "height" ? spaceBar(it, n) : "");
+      if (depth === 0) bot.push(`<label class="tb-check"><input type="checkbox" class="cx-newpage"${it.newPage ? " checked" : ""}> Starts a new page</label>`);
+      bot.push(`<span class="spacer"></span>${metaHTML(it)}`);
+    } else if (it.kind === "page") { top.push(`<span class="cx-name">${handout() ? "Section" : "Content page"}</span><i></i>${fmtButtons(false)}`); right.push(blockCtl); }
+    else { top.push(`<span class="cx-name">${it.kind === "rough" ? "Rough-work page" : "Page break"}</span>`); right.push(blockCtl); }
   }
-  if (!groups.length) return clearBar();
-  ctx.classList.remove("empty");
-  ctx.innerHTML = `<div class="cx-in">${groups.filter(Boolean).join("")}${viewCtl()}</div>`;
+  const mk = (cls, html) => { const d = document.createElement("div"); d.className = `qstrip ${cls}`; d.setAttribute("contenteditable", "false"); d.innerHTML = html; return d; };
+  const t = mk("qs-top", `${top.filter(Boolean).join("")}<span class="spacer"></span>${right.join("")}`);
+  host.prepend(t); strips.push(t);
+  if (bot.length) { const b2 = mk("qs-bot", bot.filter(Boolean).join("")); host.append(b2); strips.push(b2); }
 }
-// The right end of the edit bar: which version is shown, and the marking guide on or off.
-function viewCtl() {
-  if (ui.output === "settings") return "";
-  const N = model.settings.versions;
-  return `<span class="cx-view">${N > 1 ? `<label class="cx-sel"><span>Showing</span><select class="ver-sel" id="ver-sel" aria-label="Version shown">${Array.from({ length: N }, (_, k) => `<option value="${k}"${k === ui.version ? " selected" : ""}>Version ${LET(k)}</option>`).join("")}</select></label>` : ""}
-</span>`;
-}
-// Answer space on the edit bar: a height in half-centimetre steps, or the rest of the page, or none.
+const LAYOUT_NAME = { stack: "One under another", row: "In a row", cols2: "Two columns", cols3: "Three columns" };
+// The outline's row for what's selected, tinted.
+function markOutline() { $$("#sd-outline .ol-row").forEach(r => r.classList.toggle("on", r.dataset.v === ui.sel)); }
+// Answer space with a height: half-centimetre steps.
 function spaceBar(it, n) {
-  const on = `data-item="${esc(it.id)}" data-p="${ui.path}"`, fill = n.space.mode === "fill";
-  return `${fill ? `<button type="button" class="tb-w" data-act="sp" data-v="height" ${on}>Set a height</button>`
-      : `<span class="cx-step">${tb("sp", "minus", "Half a centimetre less", `data-v="-0.5" ${on}`)}<b>${fmtNum(parseFloat(n.space.h) || 4)}<small>cm</small></b>${tb("sp", "plus", "Half a centimetre more", `data-v="0.5" ${on}`)}</span>
-         <button type="button" class="tb-w" data-act="sp" data-v="fill" ${on}>Rest of page</button>`}
-    ${tb("sp", "x", "No answer space", `data-v="none" ${on}`)}<i></i>`;
+  const on = `data-item="${esc(it.id)}" data-p="${ui.path}"`;
+  return `<span class="cx-step">${tb("sp", "minus", "Half a centimetre less", `data-v="-0.5" ${on}`)}<b>${fmtNum(parseFloat(n.space.h) || 4)}<small>cm</small></b>${tb("sp", "plus", "Half a centimetre more", `data-v="0.5" ${on}`)}</span>`;
 }
-function clearBar() {
-  const S = model.settings, lay = layoutOf();
-  ctx.classList.add("empty");
-  ctx.innerHTML = ui.output === "preview" ? `<div class="cx-in"><span class="cx-name">Student Preview</span><span class="cx-hint">The ${KINDS[lay].toLowerCase()} as students see it. Click the eye again to go back to editing.</span>${viewCtl()}</div>`
-    : `<div class="cx-in"><div class="seg cx-seg" role="group" aria-label="Test, assignment or handout">${Object.entries(KINDS).map(([v, l]) => `<button type="button" data-act="set-layout" data-v="${v}" aria-pressed="${lay === v}">${l}</button>`).join("")}</div><i></i>
-      ${lay === "handout" ? "" : `<label class="cx-sel"><span>Versions</span><select id="set-ver-n">${[1, 2, 3, 4, 5, 6].map(k => `<option value="${k}"${S.versions === k ? " selected" : ""}>${k}</option>`).join("")}</select></label><i></i>`}
-      <label class="tb-check"><input type="checkbox" id="set-pnum"${S.pageNumbers ? " checked" : ""}> Page Numbers</label>${lay === "handout" ? "" : `<i></i>
-      <label class="tb-check" title="A black square in each corner and a QR code at the top left of every page of the student copy, so scanned copies can be marked automatically (keep the corners and the top 2.5 cm clear)${lay === "assignment" ? ". An assignment marked from scans has answer spaces, and can have a cover page for the student number" : ""}."><input type="checkbox" id="set-scan"${S.scan ? " checked" : ""}> Marking from Scans</label>`}
-${viewCtl()}</div>`;
-}
+function clearBar() { strips.forEach(x => x.remove()); strips = []; }
 const partPath = path => { let s = ""; (path ? path.split(".") : []).forEach((x, k) => { if (k % 2) s += partLabel((k + 1) / 2, +x); }); return s ? ` ${s}` : ""; };
-// The edit bar keeps the cursor where it is, and its buttons use the same actions as the page.
-ctx.addEventListener("mousedown", e => { if (e.target.closest(".tb-b, .tb-w")) e.preventDefault(); });
-ctx.addEventListener("click", e => { const b = e.target.closest("[data-act]"); if (b && !b.disabled) act(b, e); });
-$("#float").addEventListener("click", e => { const b = e.target.closest("[data-act]"); if (b && !b.disabled) act(b, e); });
-ctx.addEventListener("change", e => {
+// The strips' and the side panel's controls (they're in the stage, so its click handler runs their actions).
+stage.addEventListener("change", e => {
   const t = e.target, F = model.cover.fields, f = ui.field != null ? F[ui.field] : null;
-  if (t.id === "show-guide") { ui.output = t.checked ? "guide" : "student"; return render(); }
   if (t.id === "ver-sel") { ui.version = +t.value; return render(); }
   if (t.id === "set-ver-n") return change(() => { model.settings.versions = +t.value; });
   if (t.id === "set-pnum") return change(() => { model.settings.pageNumbers = t.checked; });
   if (t.id === "set-scan") return change(() => { model.settings.scan = t.checked; });
-  if (t.dataset.cover) return change(() => { model.cover[t.dataset.cover] = t.checked; });
   if (t.matches(".cx-fcount") && f) return change(() => { f.count = Math.min(40, Math.max(1, Math.round(num(t.value)) || 1)); });
   if (t.matches(".cx-fbeside") && f) return change(() => { f.beside = t.checked; });
   const it = ui.sel && ui.sel !== "cover" ? itemById(ui.sel) : null; if (!it || !isQ(it)) return;
   if (t.matches(".cx-newpage")) return change(() => { it.newPage = t.checked; });
+  if (t.matches(".cx-space")) { const n = nodeAt(it, ui.path); return change(() => { n.space.mode = t.value; if (t.value === "height" && !(parseFloat(n.space.h) > 0)) n.space.h = "4cm"; }); }
 });
 // Typing a number of boxes updates the page as you go.
-ctx.addEventListener("input", e => {
+stage.addEventListener("input", e => {
   const t = e.target; if (!t.matches(".cx-fcount") || ui.field == null || !(num(t.value) > 0)) return;
   const f = model.cover.fields[ui.field]; noteTyping();
   f.count = Math.min(40, Math.round(num(t.value)));
-  render();   // the bar isn't redrawn while you type in it (see placeToolbar)
+  render();   // the strip isn't redrawn while you type in it (see placeToolbar)
 });
 stage.addEventListener("mousedown", e => { if (e.target.closest(".tb-b, .tb-w")) e.preventDefault(); });
 
@@ -2415,30 +2514,6 @@ stage.addEventListener("mousedown", e => { if (e.target.closest(".tb-b, .tb-w"))
 // edge. One opened from a bar that stays put (top, edit or bottom bar) stays put too
 // and closes if the page scrolls; one opened from something on the page moves with
 // it. Its own button again, Esc, or a click elsewhere closes it.
-// Marked from scans, the student copy is printed as numbered booklets: each its own number in its QR codes, so a
-// booklet's pages can be scanned in any order and its missing pages uploaded later. How many (the class, or the
-// test's attendance, at first), from the next number not printed yet; or one copy, not numbered, to photocopy.
-function numberedPop(anchor, folder, N, open) {
-  if (unsaved) return toast("Save first: the PDF is made from the saved exam.");
-  const pop = popover(anchor, `<div class="fp-h">Student Copy</div>
-      <p class="fp-help" style="margin:-2px 0 0">Every booklet gets its own number, in the QR code on each page: its pages can be scanned in any order, and any missing ones uploaded later.</p>
-      <div class="fp-row">${N > 1 ? `<label class="pf"><span>Version</span><select id="nb-v">${"ABCDEF".slice(0, N).split("").map(v => `<option>${v}</option>`).join("")}</select></label>` : ""}
-        <label class="pf"><span>Booklets</span><input type="number" id="nb-n" min="1" max="1000" step="1" value=""></label></div>
-      <p class="fp-help" id="nb-range" style="margin:0">…</p>
-      <div class="fp-f"><button type="button" class="link" id="nb-one" title="The same copy for everyone, to photocopy: its pages must then be scanned a booklet at a time, in order">One copy, not numbered</button><span class="spacer"></span><button type="button" class="btn primary" id="nb-go" disabled>Make the PDF</button></div>`, null, "wide");
-  if (!pop) return;
-  const n = $("#nb-n", pop), range = $("#nb-range", pop), go = $("#nb-go", pop);
-  let first = 1;
-  const say = () => { const k = Math.floor(num(n.value)); go.disabled = !(k >= 1 && k <= 1000);
-    range.textContent = k >= 1 ? `Booklets ${first} to ${first + k - 1}.` : "How many booklets?"; };
-  n.oninput = say;
-  window.Lectern.scanInfo(folder).then(x => { if (!pop.isConnected) return;
-    first = (x && x.nextBooklet) || 1; if (!n.value) n.value = (x && x.wrote && x.wrote.n) || 30; say(); n.select(); });
-  const v = () => (N > 1 ? $("#nb-v", pop).value : "");
-  go.onclick = () => { const k = Math.floor(num(n.value)); closePops(); open("student", v(), { booklets: k }); };
-  $("#nb-one", pop).onclick = () => { closePops(); open("student", v()); };
-  n.onkeydown = e => { if (e.key === "Enter" && !go.disabled) go.click(); };
-}
 function popover(anchor, html, bind, cls = "") {
   const open = $(".fpop");
   if (open && open._anchor === anchor) { closePops(); return null; }
@@ -2698,8 +2773,10 @@ stage.addEventListener("input", e => {
   noteTyping();
   model.settings[k] = t.type === "checkbox" ? t.checked : t.type === "number" ? num(t.value) : t.value;
   if (k === "macros") MACROS = parseMacros(model.settings.macros);
+  if (t.type === "text") $$(`#sheet .ed.plain[data-item="settings"][data-f="${k}"]`).forEach(o => { o.textContent = t.value; });
   refreshDerived();
 });
+stage.addEventListener("change", e => { const t = e.target; if (t.dataset && (t.dataset.set === "topSpace" || t.dataset.set === "macros")) render({ keepSide: true }); });
 stage.addEventListener("change", e => { const t = e.target, k = t.dataset && t.dataset.set; if (k === "pageNumbers" || k === "scan") { pushUndo(); model.settings[k] = t.checked; unsaved = true; refreshDerived(); } });
 
 // ── Adding, moving, deleting ─────────────────────────────────────────
@@ -2735,7 +2812,7 @@ stage.addEventListener("click", e => {
     if (s.closest("#dock")) reveal(selEl());
     return;
   }
-  if (e.target.closest(".pre-blk")) return;
+  if (e.target.closest(".pre-blk, .eb-side, .qstrip, .pv-line")) return;
   if (e.target.closest("#sheet") || e.target.closest(".shell")) select(null);
 });
 stage.addEventListener("change", e => {
@@ -2751,7 +2828,7 @@ $(".tb").addEventListener("change", e => { if (e.target.id === "ver-sel") { ui.v
 const GUIDE_ACTS = new Set(["ed-output", "ed-version", "zoom", "gear", "optok", "tf", "comp", "marking", "rbadd", "rbfull", "rbdel",
   "fmt", "math", "mathedit", "tex", "chipedit", "code", "codestyle", "codedel", "tikz", "tikzcenter", "tikzdel", "img", "m-insert", "field-done"]);
 function act(b, e) {
-  if (ui.output === "preview" && !["zoom", "gear"].includes(b.dataset.act)) return;   // the student preview can't be edited
+  if (ui.output !== "edit" && b.closest("#sheet")) return;   // a preview can't be edited
   if (guide() && (!GUIDE_ACTS.has(b.dataset.act) || (b.closest && b.closest(".ed.ro") && b.dataset.act !== "comp"))) return;
   const a = b.dataset.act, i = b.dataset.i != null ? +b.dataset.i : -1, j = +b.dataset.j;
   const q = b.dataset.item ? itemById(b.dataset.item) : ui.sel && ui.sel !== "cover" ? itemById(ui.sel) : null;
@@ -2764,7 +2841,15 @@ function act(b, e) {
     case "dup": { const c = clone(model.items[i]); c.id = uid(); ui.sel = c.id; ui.path = ""; return change(() => model.items.splice(i + 1, 0, c)); }
     case "del": return deleteItem(i);
     case "ed-version": ui.version = +b.dataset.v; return render();
-    case "ed-output": ui.output = b.dataset.v; return render();
+    case "ed-output": case "view": ui.output = b.dataset.v; return render();
+    case "side-tog": { ui.open[b.dataset.v] = !ui.open[b.dataset.v]; try { localStorage.setItem("exam-builder.side", JSON.stringify(ui.open)); } catch (_) {} return drawSide(); }
+    case "goto": {   // a row of the outline: select it and bring it into view (in a preview, back to Edit first)
+      if (ui.output !== "edit") { ui.output = "edit"; render(); }
+      select(b.dataset.v, ""); const el = selEl(); if (el) el.scrollIntoView({ block: "center", behavior: "smooth" }); return;
+    }
+    case "cover-toggle": if (model.cover.on) { ui.sel = ui.sel === "cover" ? null : ui.sel; return change(() => { model.cover.on = false; }); } ui.sel = "cover"; return change(() => { model.cover.on = true; });
+    case "rough-end": { const L = model.items, at = L.length - 1;
+      return change(() => { if (at >= 0 && L[at].kind === "rough") L.pop(); else L.push({ id: uid(), kind: "rough", title: "", body: "" }); }); }
     case "gear": if (ui.output === "settings") ui.output = ui.lastOut || "edit"; else { ui.lastOut = ui.output; ui.output = "settings"; } window.scrollTo(0, 0); return render();
     case "zoom": return zoomStep(b.dataset.v);
     case "set-versions": return change(() => { model.settings.versions = +b.dataset.v; });
@@ -3554,8 +3639,15 @@ if (lectern) {
         if (extra.link) exam.settings.link = extra.link;
       }
       if (unsaved) undoStack.push(JSON.stringify(model));
-      model = exam; ui.sel = null; ui.path = ""; ui.version = 0;
+      model = exam; ui.sel = null; ui.path = ""; ui.version = 0; ui.output = "edit";
       gh.path = path; gh.last = path; gh.sha = sha; gh.copyFrom = has ? "" : copyFrom || ""; fileName = ""; unsaved = !has; pending.clear();
+      // Saved before it could be marked from scans (its .tex has no \ScanCode line, on or off), or an assignment
+      // ticked on its evaluation's page since (it gets answer spaces): it needs saving once more.
+      if (has && scanReady()) try {
+        const f = await ghApi(`/repos/${gh.repo}/contents/${encPath(`${folder}/${texFiles()[0].name}`)}?ref=${encodeURIComponent(gh.branch)}`);
+        const tex = b64decode(f.content);
+        if (!tex.includes("\\ScanCode{")) unsaved = true;   // (an assignment's has it only when it's marked from scans)
+      } catch (_) { unsaved = true; }
       leaveHome(); render();
     },
     // Lectern's one Save: save to where it is, without the dialog. → { ok } or { conflict } or { error }

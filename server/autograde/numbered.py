@@ -64,6 +64,13 @@ def _stamp(doc, page, font, height, text, label):
     _text(doc, page, font, 9, TEXT_LEFT, top - 14 * MM / 2 - 4, label)
 
 
+def label(b):
+    """A booklet's number as people see it: a sitting's booklets are sitting × 1000 + n in the QR codes, shown "2-15"
+    (sitting 2, its 15th); an older plain number is itself."""
+    b = int(b)
+    return f"{b // 1000}-{b % 1000}" if b >= 1000 else str(b)
+
+
 def numbered(src, code, first, count):
     """count copies of the student copy src (a path or bytes), numbered first, first + 1, …: the PDF's bytes."""
     base = pdfium.PdfDocument(src)
@@ -76,7 +83,7 @@ def numbered(src, code, first, count):
         for p in range(pages):
             page = out[at + p]
             h = page.get_height()
-            _stamp(out.raw, page.raw, font, h, f"LECTERN|{code}|{p + 1}|{b}", f"Booklet {b}")
+            _stamp(out.raw, page.raw, font, h, f"LECTERN|{code}|{p + 1}|{b}", f"Booklet {label(b)}")
             c.FPDFPage_GenerateContent(page.raw)
     import io
     buf = io.BytesIO()

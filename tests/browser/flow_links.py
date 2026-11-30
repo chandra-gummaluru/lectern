@@ -67,36 +67,33 @@ def main():
         tf = page.locator(G + ".editor[data-eval='a1'] [data-scan-slot] #sc-edit")             # Scripts and Scans: Edit Assignment Script, Upload Scans
         expect(tf).to_have_text("Edit Assignment Script")
         expect(page.locator(G + ".editor[data-eval='a1'] h3.ed-sec", has_text="Scripts")).to_have_text("Scripts and Scans")   # a handout is scanned too
-        page.wait_for_selector(G + ".editor[data-eval='a1'] [data-scan-slot] .lt-note", timeout=15000)
-        expect(page.locator(G + ".editor[data-eval='a1'] [data-scan-slot]")).to_contain_text("Marking from scans is off for this assignment")
-        assert not page.query_selector(G + ".editor[data-eval='a1'] [data-doc]"), "its PDFs are in the Exam Builder"
+        page.wait_for_selector(G + ".editor[data-eval='a1'] [data-scan-slot] #sc-scan", timeout=15000)   # Mark it from scans: off
+        assert not page.is_checked(G + ".editor[data-eval='a1'] #sc-scan") and not page.query_selector(G + ".editor[data-eval='a1'] .sc-sit")
+        expect(page.locator(G + ".editor[data-eval='a1'] .sc-top .lt-btn")).to_have_text(["Edit Assignment Script", "Student Copy", "Answer Key", "Marking Guide"])
         assert not page.query_selector(G + ".editor[data-eval='a1'] .ed-acts [data-act='ev-build']"), "no Open button in the head any more"
         shot("83-grades-build")
 
-        # 1b. The handout, marked from scans: turned on in its settings (answer spaces and all), saved, its student copy
-        # printed, and Print and Scan comes back to A1's Scans.
+        # 1b. The assignment, marked from scans: ticked on A1's page. An assignment gets answer spaces when it is, so the
+        # page asks for it to be saved once in the Exam Builder; then its student copy has the codes the grader needs.
         X = "[data-lt-tool='exams'] "
-        tf.click(); page.wait_for_selector("#tb-scans", timeout=20000)
-        tbb = [x.strip() for x in page.locator(X + "#tb-right button").all_inner_texts()]
-        assert tbb == ["Student Copy", "Answer Key", "Marking Scheme", "Print and Scan"], tbb
-        page.mouse.click(5, 880); page.wait_for_timeout(200)                     # nothing selected: the document's bar
-        page.check(X + "#set-scan"); page.wait_for_timeout(400)
-        assert page.is_checked(X + "#set-scan")
+        page.check(G + ".editor[data-eval='a1'] #sc-scan")
+        page.wait_for_selector(G + ".editor[data-eval='a1'] [data-scan-slot] .lt-note [data-open]", timeout=15000)
+        assert json.loads(srv.text("priv", "csc258/f26/a1/exam.json"))["settings"]["scan"] is True
+        assert page.is_checked(G + ".editor[data-eval='a1'] #sc-scan") and page.locator(G + ".editor[data-eval='a1'] .sc-sit").count() == 0, "an assignment has no sittings"
+        page.click(G + ".editor[data-eval='a1'] [data-scan-slot] .lt-note [data-open]")
+        page.wait_for_selector(X + ".eb-side .sd-tog", timeout=20000); page.wait_for_timeout(800)
         page.keyboard.press("Control+s"); page.wait_for_timeout(2500)
         tex = srv.text("priv", "csc258/f26/a1/a1.tex")
-        assert "\\ScanCode{" in tex, "the handout's student copy has the codes the grader needs"
-        page.evaluate("window.__opened = []; window.open = u => { window.__opened.push(u); return null; }; 0")
-        page.click("#tb-right [data-doc='student']")                               # marked from scans: numbered booklets
-        page.wait_for_selector("#nb-go:not([disabled])", timeout=10000); page.fill("#nb-n", "2"); page.click("#nb-go")
-        page.wait_for_function("window.__opened.length > 0", timeout=5000)
-        got = ctx.request.get(srv.base.rstrip("/") + page.evaluate("window.__opened[0]"))
-        assert got.ok and got.body()[:4] == b"%PDF", ("the handout's student copy, with the scan codes, compiles", got.status, got.text()[:300])
-        page.click("#tb-scans"); page.wait_for_selector(G + ".editor[data-eval='a1'] [data-scan-list] [data-scans]", timeout=15000)
-        assert json.loads(srv.text("priv", "csc258/f26/a1/exam.json"))["settings"]["scan"] is True
-        expect(page.locator(G + ".editor[data-eval='a1'] [data-scan-list] .sc-qlist")).to_be_visible(timeout=10000)   # scanning on, saved
+        assert "\n\\ScanCode{" in tex, "saved again: its student copy has the codes the grader needs"
+        open_eval(page, "a1")
+        page.wait_for_selector(G + ".editor[data-eval='a1'] [data-scan-list] .sc-qlist", timeout=15000)
+        assert not page.query_selector(G + ".editor[data-eval='a1'] [data-scan-slot] .lt-note [data-open]"), "saved: no note"
+        href = page.get_attribute(G + ".editor[data-eval='a1'] .sc-top a[title*='Student Copy']", "href")
+        got = ctx.request.get(srv.base.rstrip("/") + href)
+        assert got.ok and got.body()[:4] == b"%PDF", ("the assignment's student copy, with the scan codes, compiles", got.status, got.text()[:300])
         sc = page.inner_text(G + ".editor[data-eval='a1'] [data-scan-list]")
-        assert "Booklets Scanned" in sc and "Marking from scans is off" not in sc, sc
-        print("1b handout scans:", sc.replace("\n", " ")[:160])
+        assert "Booklets Scanned" in sc, sc
+        print("1b assignment scans:", sc.replace("\n", " ")[:160])
 
         # 2. Saving the gradebook puts its marking scheme on the course page.
         page.keyboard.press("Control+s"); page.wait_for_timeout(2500)

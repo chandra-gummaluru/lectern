@@ -1731,6 +1731,9 @@ Lectern.openScansFor = folder => { const r = S.route; if (r.c && r.t && folder) 
 Lectern.scanInfo = async folder => { const r = S.route, o = curOwner(); if (!r.c || !r.t || !folder) return null;
   try { const x = await Auth.api(`/api/scans?${new URLSearchParams({ ...(o ? { owner: o } : {}), offering: `${r.c}/${r.t}`, exam: folder })}`);
     return { scan: !!(x.exam && x.exam.scan), wrote: x.wrote, nextBooklet: x.nextBooklet || 1, canPrint: !!(x.can && x.can.print) }; } catch (_) { return null; } };
+// The Exam Builder's LaTeX chips (a circuit, a figure, a table), drawn by the server as the exam would be: { png, w, h }.
+Lectern.texPreview = (src, preamble, macros) => { const r = S.route, o = curOwner(); if (!r.c || !r.t) return Promise.reject(new Error("No course offering."));
+  return Auth.api("/api/scans/tex-preview", { ...(o ? { owner: o } : {}), offering: `${r.c}/${r.t}`, ...(r.e ? { exam: r.e } : {}), src, preamble, macros }); };
 Lectern.openScans = () => { const r = S.route; if (!(r.page === "tool" && r.tool === "exams" && r.e)) return;
   const t = Lectern.tools.exams, st = t && t.api ? t.api.state() : {};
   if (st.link) return go({ page: "tool", tool: "grades", part: "evals", c: r.c, t: r.t }, { where: { view: "evals", evalEd: st.link, groupEd: "", student: "", stAcc: "", stFrom: "" } });

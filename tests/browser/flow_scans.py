@@ -77,11 +77,12 @@ def main():
         me.wait_for_selector(G + ".erow[data-id='mt']", timeout=20000); me.click(G + ".erow[data-id='mt']")
         me.wait_for_selector(G + ".editor[data-eval='mt'] [data-scan-slot] #sc-edit", timeout=15000)
         me.locator(G + ".editor[data-eval='mt'] [data-scan-slot]").scroll_into_view_if_needed(); me.screenshot(path=f"{OUT}/scan-00-scripts.png")
-        top = [" ".join(x.split()) for x in me.locator(G + ".editor[data-eval='mt'] .sc-top > *").all_inner_texts()]
-        assert top == ["Edit Test Script"], top                                        # the script; Upload Scans is in Booklets Scanned
+        top = [" ".join(x.split()) for x in me.locator(G + ".editor[data-eval='mt'] .sc-top > .lt-btn").all_inner_texts()]
+        assert top == ["Edit Test Script", "Student Copy", "Answer Key", "Marking Guide"], top    # the script, then its PDFs
         sc = me.inner_text(G + ".editor[data-eval='mt'] [data-scan-slot]")
-        assert "Upload whole booklets" not in sc and "printed" not in sc, sc              # no text above the card
-        assert not me.query_selector(G + ".editor[data-eval='mt'] [data-doc]"), "its PDFs are in the Exam Builder"
+        assert "Upload whole booklets" not in sc and "printed" not in sc, sc
+        assert me.is_checked("#sc-scan"), "the demo's midterm is marked from scans"
+        assert me.locator(G + "label.lt-btn.add:has(#sc-file)").inner_text().strip() == "Upload Scans"
         assert "Scans" not in [x.strip().title() for x in me.locator(G + ".editor[data-eval='mt'] h3.ed-sec").all_inner_texts()], "no Scans section of its own"
         assert me.locator(G + ".editor[data-eval='mt'] h3.ed-sec", has_text="Scripts and Scans").count() == 1
         assert "Booklets Scanned" in me.inner_text(G + ".editor[data-eval='mt'] [data-scan-list]")   # the Grading list, in Marks
@@ -91,37 +92,27 @@ def main():
         assert "Students can get their marked booklet" in me.inner_text(G + ".editor[data-eval='mt'] label:has([data-relb])")
         assert not me.query_selector(G + "[data-act='ev-scans']"), "no Print and Scan button: the Scans are right there"
 
-        # The Exam Builder's Print and Scan: the test is linked to Test 1, so it opens Test 1's page, at its Scans.
-        me.evaluate(f"location.hash = '#/{off}/exams/midterm'"); me.evaluate("location.reload()")
-        me.wait_for_selector("#tb-scans", timeout=20000)
-        me.wait_for_timeout(800)
-        assert "Which of these numbers is prime" in me.inner_text("[data-lt-tool='exams']"), "the demo's midterm is open"
-        me.screenshot(path=f"{OUT}/scan-0-builder.png")
-        tb = [x.strip() for x in me.locator("[data-lt-tool='exams'] #tb-right button").all_inner_texts()]
-        assert tb == ["Student Copy", "Answer Key", "Marking Scheme", "Print and Scan"], tb
+        # The sittings: Test 1's own date (no alternate sittings in the demo), a row with Download… for its booklets.
+        n = len([s_ for s_ in json.loads(srv.text("priv", f"{off}/grades.json"))["students"] if not s_.get("dropped")])
+        sits = me.locator(G + ".sc-sit")
+        assert sits.count() == 1 and sits.first.locator(".sc-sitn").inner_text().strip() == "1", sits.count()
+        assert f"{n} students" in sits.first.inner_text(), sits.first.inner_text()
+        sits.first.locator("[data-sit]").click()
+        me.wait_for_selector(".sc-bk #sc-bk-n")
+        assert "SITTING 1" in me.inner_text(".sc-bk-kick").upper() and int(me.input_value("#sc-bk-n")) > n and me.input_value("#sc-bk-f") == "1"
+        me.fill("#sc-bk-n", "2"); assert "1-1 to 1-2" in me.inner_text("#sc-bk-get"), me.inner_text("#sc-bk-get")
+        me.screenshot(path=f"{OUT}/scan-0b-booklets.png")
+        url = me.get_attribute("#sc-bk-go", "data-href"); assert "booklets=2" in url and "sitting=1" in url and "print=1" in url, url
+        nb = ctx.request.get(srv.base.rstrip("/") + url); assert nb.ok and nb.body()[:4] == b"%PDF"
+        me.keyboard.press("Escape")
+        me.evaluate("location.reload()"); me.wait_for_selector(G + ".erow[data-id='mt']", timeout=20000); me.click(G + ".erow[data-id='mt']")
+        me.wait_for_selector(G + ".sc-sit [data-sit]", timeout=15000); me.click(G + ".sc-sit [data-sit]")
+        me.wait_for_selector(".sc-bk #sc-bk-f"); assert me.input_value("#sc-bk-f") == "3", "carries on from the last batch"
+        me.keyboard.press("Escape")
 
-        # 2. The student copy, from the Exam Builder (kept as printed), written on by two students, scanned and uploaded.
-        opened = []
-        for doc in ("student", "key", "guide"):
-            me.evaluate("window.__opened = []; window.open = u => { window.__opened.push(u); return null; }; 0")
-            me.click(f"#tb-right [data-doc='{doc}']")
-            if doc == "student":          # marked from scans: numbered booklets, or one copy to photocopy
-                me.wait_for_selector("#nb-go:not([disabled])", timeout=10000)
-                n = len([s_ for s_ in json.loads(srv.text("priv", f"{off}/grades.json"))["students"] if not s_.get("dropped")])
-                assert me.input_value("#nb-n") == str(n) and me.inner_text("#nb-range") == f"Booklets 1 to {n}.", me.inner_text("#nb-range")
-                me.screenshot(path=f"{OUT}/scan-0b-numbered.png")
-                me.fill("#nb-n", "2"); assert me.inner_text("#nb-range") == "Booklets 1 to 2."
-                me.click("#nb-go"); me.wait_for_function("window.__opened.length > 0", timeout=5000)
-                url = me.evaluate("window.__opened[0]"); assert "booklets=2" in url and "print=1" in url, url
-                nb = ctx.request.get(srv.base.rstrip("/") + url); assert nb.ok and nb.body()[:4] == b"%PDF"
-                me.evaluate("window.__opened = []; 0")
-                me.click(f"#tb-right [data-doc='{doc}']"); me.wait_for_selector("#nb-go:not([disabled])", timeout=10000)
-                assert me.inner_text("#nb-range") == f"Booklets 3 to {n + 2}.", "carries on from the last printed"
-                me.click("#nb-one")                                    # the rest of this walkthrough: one copy
-            me.wait_for_function("window.__opened.length > 0", timeout=5000); opened.append(me.evaluate("window.__opened[0]"))
+        # 2. The student copy (kept as printed), written on by two students, scanned and uploaded.
+        opened = [me.get_attribute(G + f".sc-top a[title*='{w}']", "href") for w in ("Student Copy", "Answer Key", "Marking Guide")]
         assert all("/api/scans/pdf" in u and "exam=midterm" in u for u in opened), opened
-        me.click("#tb-scans")
-        me.wait_for_selector(G + ".editor[data-eval='mt'] [data-scan-slot] #sc-edit", timeout=15000)
         me.screenshot(path=f"{OUT}/scan-1-page.png", full_page=True)
         assert "print=1" in opened[0] and "print=1" not in opened[1], opened
         for href in opened[1:]:
@@ -159,11 +150,11 @@ def main():
         assert f"of the {n} students in the class" in me.get_attribute(G + "[data-scan-list] .sc-scan-row .dc-t-meta", "title")
         print("  meter:", card.replace("\n", " | "))
         assert me.is_disabled(G + "[data-scan-slot] #sc-email"), "emailed once every booklet is graded"
-        top = [" ".join(x.split()) for x in me.locator(G + "[data-scan-slot] .sc-top > *").all_inner_texts()]
-        assert top == ["Edit Test Script", "Email Booklets"], top
+        top = [" ".join(x.split()) for x in me.locator(G + "[data-scan-slot] .sc-top .lt-btn").all_inner_texts()]
+        assert top == ["Edit Test Script", "Student Copy", "Answer Key", "Marking Guide", "Email Booklets"], top
         assert not me.query_selector(G + "[data-scan-list] .sc-qlist .dc-title"), "no GRADING label: it's part of Marks"
         mrow = " ".join(me.inner_text(G + "[data-scan-list] .sc-qlist [data-match]").split())
-        assert mrow == "Booklet Matching 0 / 2 matched", mrow                         # first in the list, like a question
+        assert mrow == "Booklet Matching 0 / 2 matched · 2 to check", mrow                         # first in the list, like a question
         me.click(G + "[data-scan-list] [data-match]"); me.wait_for_selector(".sc-book .sc-mcard")   # one booklet at a time
         assert not me.query_selector(".sc-book .gr-kind") and me.locator(".sc-mcard").count() == 1
         assert me.inner_text(".sc-book h2").startswith("Booklet 1") and "To Match" not in me.inner_text(".sc-book")
@@ -178,7 +169,7 @@ def main():
         me.locator(G + ".editor[data-eval='mt'] h3.ed-sec:has-text('Marks')").scroll_into_view_if_needed(); me.screenshot(path=f"{OUT}/scan-2b-marked.png")
         rows = {r_.get_attribute("data-gq"): r_.inner_text().replace("\n", " ") for r_ in me.locator(G + "[data-scan-list] .sc-qlist [data-gq]").all()}
         print("  questions:", list(rows.values())[:4])
-        assert rows["4"].endswith("1 / 2 read") and rows["8"].endswith("0 / 2 marked") and rows["1"].endswith("2 / 2 read"), rows
+        assert rows["4"].endswith("1 / 2 read · 1 to check") and rows["8"].endswith("0 / 2 marked") and rows["1"].endswith("2 / 2 read"), rows
         assert not me.query_selector(G + "[data-scan-list] [data-assign]"), "no Assign Graders button: each question has its dropdown"
         me.wait_for_selector(G + "[data-scan-list] [data-gpk='8'] .pk-btn")
         me.click(G + "[data-scan-list] [data-gpk='8'] .pk-btn"); me.wait_for_selector(G + "[data-scan-list] [data-gpk='8'] .pk-pop")

@@ -455,3 +455,52 @@ def test_the_demo_loaded_again_starts_fresh(client, user, monkeypatch):
     team = {m["user_id"] for m in db.all_("SELECT user_id FROM members WHERE owner_id = ? AND offering = ?", (user["id"], off))}
     ta = db.one("SELECT id FROM users WHERE email = ?", (transfer.DEMO_TA["email"],))["id"]
     assert team == {ta}, team                                         # only the demo's TA
+
+
+def test_sittings_and_their_booklets(client, user, demo):
+    """Marking from scans, ticked on the evaluation's page; its sittings, each with booklets of its own (2-1, 2-2…)."""
+    import pypdfium2
+    repo = store.Repo(user["id"], "priv")
+    o = demo["offering"]
+    text, sha = repo.read_text(f"{o}/grades.json")
+    b = json.loads(text)
+    ev = next(e for e in b["evals"] if e["id"] == "mt")
+    ev.update(time="18:00", where="BA 1170", sittings=[{"id": "alt", "date": "2026-10-30", "time": "10:00", "where": "SS 2108"}])
+    stu = [s["num"] for s in b["students"] if not s.get("dropped")]
+    repo.write_text(f"{o}/grades.json", json.dumps(b), sha, "test")
+    reqs = [{"id": f"r{i}", "kind": "sitting", "eval": "mt", "sitting": "alt", "student": n, "status": "approved"} for i, n in enumerate(stu[:2])]
+    repo.write_text(f"{o}/accommodations.json", json.dumps({"format": 1, "requests": reqs}), None, "test")
+
+    j = client.get(f"/api/scans?{q(demo)}").get_json()
+    assert j["scanReady"] is True
+    s1, s2 = j["sittings"]
+    assert (s1["n"], s1["alternate"], s1["students"], s1["next"]) == (1, False, len(stu) - 2, 1)
+    assert "BA 1170" in s1["text"] and (s2["n"], s2["alternate"], s2["students"]) == (2, True, 2) and "SS 2108" in s2["text"]
+
+    r = client.get(f"/api/scans/pdf?{q(demo, doc='student', print=1, booklets=2, sitting=2)}")
+    assert r.status_code == 200, r.get_json()
+    assert "booklets-2-1-to-2-2" in r.headers.get("Content-Disposition", "")
+    pdf = pypdfium2.PdfDocument(r.data)
+    assert "Booklet 2-1" in pdf[0].get_textpage().get_text_range()
+    j = client.get(f"/api/scans?{q(demo)}").get_json()
+    assert [x["next"] for x in j["sittings"]] == [1, 3] and j["nextBooklet"] == 1
+    assert j["copies"][0]["printed"]["booklets"] == [[2001, 2002]]
+    assert client.get(f"/api/scans/pdf?{q(demo, doc='student', print=1, booklets=5, sitting=2, **{'from': 998})}").status_code == 400
+
+    # Off: no QR codes in the student copy (the .tex is the same; the server comments its \ScanCode line out).
+    assert client.post("/api/scans/scan", json={"offering": o, "exam": "midterm", "on": False}, headers=H).get_json()["scan"] is False
+    j = client.get(f"/api/scans?{q(demo)}").get_json()
+    assert j["exam"]["scan"] is False
+    off = pypdfium2.PdfDocument(client.get(f"/api/scans/pdf?{q(demo, doc='student')}").data)
+    assert "midterm p.1" not in off[0].get_textpage().get_text_range()
+    assert client.get(f"/api/scans/pdf?{q(demo, doc='student', print=1, booklets=2, sitting=1)}").status_code == 400
+    client.post("/api/scans/scan", json={"offering": o, "exam": "midterm", "on": True}, headers=H)
+    on = pypdfium2.PdfDocument(client.get(f"/api/scans/pdf?{q(demo, doc='student')}").data)
+    assert "midterm p.1" in on[0].get_textpage().get_text_range()
+
+
+def test_scan_switch():
+    tex = b"\\documentclass{course}\n% \\ScanCode{x-y}\n\\begin{document}\n"
+    assert scanning.scan_switch(tex, True) == tex.replace(b"% \\ScanCode", b"\\ScanCode")
+    assert scanning.scan_switch(scanning.scan_switch(tex, True), False) == tex
+    assert scanning.scan_ready(tex) and not scanning.scan_ready(b"\\documentclass{course}\n")

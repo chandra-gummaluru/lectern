@@ -1,59 +1,126 @@
-"""The exam builder in Lectern: no top-bar row; zoom with Ctrl/⌘ and the wheel or keys, Fit to Window appears once
-zoomed; the exam's settings sit in the edit bar and above the first page; solutions and rubric always shown; the eye shows the student preview.
-Run: python tests/browser/flow_examui.py"""
+"""The Exam Builder in Lectern, on the demo course's midterm: the side panel (the exam's name and marks; Edit, or a
+preview of the Student Copy, Answer Key or Marking Guide; Exam Settings; the Outline), and the selected question's
+own strips (its type and formatting across the top; moving, copying and deleting it on the right; its answer space,
+a new page, tags and a private note across the bottom). No bar of its own, no dock, nothing floating.
+
+    python tests/browser/flow_examui.py
+Asserts as it goes; screenshots in shots/.
+"""
 import json, os, sys
-sys.path.insert(0, os.path.dirname(__file__))
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(os.path.dirname(HERE))
+sys.path.insert(0, HERE); sys.path.insert(0, ROOT); sys.path.insert(0, os.path.join(ROOT, "tests"))
 from playwright.sync_api import sync_playwright
-from walkthrough import Walkthrough, Repo
-from walkthrough import OUT, BASE
-from flow_links import BOOK, open_eval
+from harness import Server, OUT, block_cdns
+
+X = "[data-lt-tool='exams'] "
+
 
 def main():
-    gh = Walkthrough()
-    gh.add(Repo("chandra-gummaluru/courses-private", True, {"csc258/f26/grades.json": json.dumps(BOOK)}))
-    gh.add(Repo("chandra-gummaluru/courses", False, {"README.md": "x"}))
     errors = []
-    with sync_playwright() as p:
-        b = p.chromium.launch(); ctx = b.new_context(viewport={"width": 1360, "height": 900}); gh.attach(ctx)
-        ctx.route("https://cdnjs.cloudflare.com/**", lambda r: r.abort()); ctx.route("https://fonts.googleapis.com/**", lambda r: r.abort())
-        page = ctx.new_page(); page.on("pageerror", lambda e: errors.append(str(e))); page.goto(BASE)
-        page.evaluate("""() => { sessionStorage.setItem('lectern.github', JSON.stringify({access_token:'tok', refresh_token:'r', expires_at: Date.now()+8*3600e3})); localStorage.setItem('lectern.repos', JSON.stringify({priv:'chandra-gummaluru/courses-private', pub:'chandra-gummaluru/courses'})); }""")
-        G, X = "[data-lt-tool='grades'] ", "[data-lt-tool='exams'] "
-        path = lambda: page.inner_text("#lt-path").replace("\n", " ")
-        page.goto(BASE + "#/csc258/f26/evaluations"); page.reload(); page.wait_for_timeout(2500)
-        open_eval(page, "mt"); page.click(G + ".editor [data-act='ev-build']"); page.wait_for_timeout(3000)
-        page.mouse.click(5, 880); page.wait_for_timeout(200)
-        print("path:", path(), "| top row shown:", page.is_visible(X + ".tb"), "| float:", page.eval_on_selector_all(X + ".float-in button", "e => e.map(x => x.textContent.trim() || x.getAttribute('aria-label'))"))
-        print("edit bar:", page.inner_text(X + "#ctx").replace("\n", " "))
+    with Server() as srv, sync_playwright() as p:
+        from server import transfer
+        transfer.DEMO_SCANS = False
+        srv.account()
+        b = p.chromium.launch(); ctx = b.new_context(viewport={"width": 1440, "height": 900}); block_cdns(ctx)
+        page = ctx.new_page(); page.on("pageerror", lambda e: errors.append(str(e)))
+        srv.sign_in(page)
+        d = page.evaluate("""() => fetch('/api/offerings/demo', {method: 'POST', headers: {'X-Lectern': '1'}}).then(r => r.json())""")
+        off = f"demo101/{d['term']}"
+        exam = lambda: json.loads(srv.text("priv", f"{off}/midterm/exam.json"))
+        page.evaluate(f"location.hash = '#/{off}/exams/midterm'"); page.evaluate("location.reload()")
+        page.wait_for_selector(X + ".eb-side .sd-tog", timeout=20000); page.wait_for_timeout(600)
+        shown = lambda sel: page.locator(X + sel).count() and page.locator(X + sel).first.is_visible()
+
+        # The side panel; no bar of the builder's own, no dock, nothing floating.
+        assert page.inner_text(X + ".sd-kick").strip().upper() == "TEST" and page.inner_text(X + ".sd-name").strip() == "Midterm"
+        assert page.inner_text(X + ".sd-stats").startswith("22 marks · 10 questions"), page.inner_text(X + ".sd-stats")
+        views = page.locator(X + ".sd-tog button")
+        assert views.all_inner_texts() == ["Edit", "Student", "Answers", "Marking"], views.all_inner_texts()
+        assert [views.nth(k).get_attribute("title") for k in range(4)] == ["Edit the exam", "Student Copy", "Answer Key", "Marking Guide"]
+        assert views.first.get_attribute("aria-pressed") == "true"
+        for sel in (".tb", "#ctx", ".dock", ".float-in button", ".blk-ctl"):
+            assert not shown(sel), f"{sel} isn't shown"
+        assert page.evaluate("[...document.querySelectorAll(\"[data-lt-tool='exams'] .eb-side > .sd-sec b\")].map(b => b.textContent)") == ["Exam Settings", "Outline"]
+        rows = page.locator(X + "#sd-outline .ol-row")
+        items = exam()["items"]
+        assert rows.count() == len(items) + 1 and rows.first.inner_text().strip() == "Cover Page", rows.count()
         page.screenshot(path=f"{OUT}/220-exam-ui.png")
-        z = lambda: page.evaluate("getComputedStyle(document.querySelector(\"[data-lt-tool='exams'] .shell\")).getPropertyValue('--zoom')")
-        page.mouse.move(600, 500); page.keyboard.down("Control"); page.mouse.wheel(0, -300); page.keyboard.up("Control"); page.wait_for_timeout(300)
-        print("after ctrl+wheel: zoom", z(), "| float:", page.eval_on_selector_all(X + ".float-in button", "e => e.map(x => x.textContent.trim() || x.getAttribute('aria-label'))"))
-        page.screenshot(path=f"{OUT}/221-exam-zoomed.png")
-        page.click(X + ".fl-fit"); page.wait_for_timeout(300)
-        print("after Fit: zoom", z(), "| fit shown:", bool(page.query_selector(X + ".fl-fit")))
-        page.keyboard.press("Control+Equal"); page.wait_for_timeout(300); print("ctrl+=: zoom", z(), "| fit shown:", bool(page.query_selector(X + ".fl-fit")))
-        page.keyboard.press("Control+0"); page.wait_for_timeout(300); print("ctrl+0: zoom", z(), "| fit shown:", bool(page.query_selector(X + ".fl-fit")))
-        page.click(X + ".addbar [data-act='add-q']"); page.wait_for_timeout(500)
-        print("editing: solution shown", bool(page.query_selector(X + ".pq-sol")), "| rubric shown", bool(page.query_selector(X + ".pq-mark")), "| sheet:", page.evaluate("document.querySelector(\"[data-lt-tool='exams'] #sheet\").className"))
-        page.screenshot(path=f"{OUT}/222-exam-edit.png")
-        assert not page.query_selector(X + ".fl-eye"), "no preview button: the page is edited as it prints"
-        page.mouse.click(5, 880); page.wait_for_timeout(200)
+
+        # Editing: every question's answer shows; only the selected one's explanation and marking.
+        assert not page.locator(X + ".pq-sol").first.is_visible(), "nothing selected: no explanations"
+        q2 = next(k for k, it in enumerate(items) if it.get("kind") == "question" and k > 0)
+        page.locator(X + "#sd-outline .ol-row[data-v]").nth(q2 + 1).click(); page.wait_for_timeout(600)
+        blk = X + f".blk.q[data-i='{q2}']"
+        assert "sel" in page.get_attribute(blk, "class")
+        assert "on" in page.locator(X + "#sd-outline .ol-row").nth(q2 + 1).get_attribute("class"), "its outline row is tinted"
+        assert page.locator(blk + " .pq-sol").is_visible() and "in the answer key" in page.inner_text(blk + " .pq-sol")
+        assert page.locator(blk + " .pq-mark").is_visible() and "in the marking guide" in page.inner_text(blk + " .pq-mark")
+        top, bot = blk + " > .qstrip.qs-top", blk + " > .qstrip.qs-bot"
+        assert page.locator(top + " [data-act='m-type']").is_visible() and page.locator(top + " [data-act='m-insert']").is_visible()
+        assert [page.get_attribute(top + f" [data-act='{a}']", "title") for a in ("up", "down", "dup", "del")] == ["Move up", "Move down", "Duplicate", "Delete"]
+        assert page.locator(bot + " .cx-newpage").count() == 1 and page.locator(bot + " .qm-add").count() == 1 and "Starts a new page" in page.inner_text(bot)
+        page.screenshot(path=f"{OUT}/221-exam-selected.png")
+
+        # Its points, in the "/2" box; its answer space and a tag, on the bottom strip.
+        page.fill(blk + " .pt-in", "5"); page.keyboard.press("Tab"); page.wait_for_timeout(400)
+        assert page.locator(X + "#sd-outline .ol-row").nth(q2 + 1).locator(".ol-p").inner_text() == "5", "the outline follows"
+        page.locator(X + "#sd-outline .ol-row[data-v]").nth(q2 + 1).click(); page.wait_for_timeout(300)
+        page.select_option(bot + " .cx-space", "height"); page.wait_for_timeout(400)
+        assert page.locator(blk + " .pq-space").count() == 1 and page.locator(bot + " .cx-step").count() == 1
+        page.fill(bot + " .qm-add", "primes"); page.keyboard.press("Enter"); page.wait_for_timeout(300)
+        page.click(top + " [data-act='down']"); page.wait_for_timeout(400)
+        moved = X + f".blk.q[data-i='{q2 + 1}']"
+        assert "sel" in page.get_attribute(moved, "class") and "primes" in page.inner_text(moved + " .qs-bot"), "moved down, still selected"
+        page.keyboard.press("Control+s"); page.wait_for_timeout(2500)
+        it = exam()["items"][q2 + 1]
+        v = it["variants"][0]
+        assert v["points"] == 5 and v["space"]["mode"] == "height" and it["tags"] == ["primes"], (v["points"], v["space"], it["tags"])
+
+        # The previews: read-only, as each PDF prints.
+        for view, name in (("student", "Student Copy"), ("key", "Answer Key"), ("guide", "Marking Guide")):
+            page.click(X + f".sd-tog [data-v='{view}']"); page.wait_for_timeout(500)
+            assert page.inner_text(X + "#pv-line").startswith(f"Preview · {name}, as its PDF prints."), page.inner_text(X + "#pv-line")
+            assert not page.locator(X + ".qstrip").count() and not page.locator(X + ".addbar").is_visible()
+            assert page.evaluate("[...document.querySelectorAll(\"[data-lt-tool='exams'] #sheet [contenteditable]\")].every(e => e.getAttribute('contenteditable') === 'false')")
+            sols, marks = page.locator(X + "#sheet .pq-sol").count(), page.locator(X + "#sheet .pq-mark.ro").count()
+            assert (sols > 0) == (view != "student") and (marks > 0) == (view == "guide"), (view, sols, marks)
+            page.screenshot(path=f"{OUT}/222-exam-{view}.png")
+        before = exam()
+        page.locator(X + "#sheet .opt-row button.dot:not(.right)").first.click(); page.wait_for_timeout(300)
+        page.keyboard.press("Control+s"); page.wait_for_timeout(1500)
+        assert exam() == before, "a preview changes nothing"
+        page.click(X + ".pv-line [data-v='edit']"); page.wait_for_timeout(400)
+        assert views.first.get_attribute("aria-pressed") == "true"
+
+        # Exam Settings: open first, above the outline.
+        page.click(X + "[data-act='side-tog'][data-v='settings']"); page.wait_for_timeout(300)
         page.select_option(X + "#set-ver-n", "2"); page.wait_for_timeout(400)
-        print("versions 2: bar", page.inner_text(X + "#ctx").replace("\n", " "))
+        assert "2 versions" in page.inner_text(X + ".sd-stats") and page.locator(X + "#ver-sel").count() == 1
         page.uncheck(X + "#set-pnum"); page.wait_for_timeout(300)
-        page.click(X + "[data-act='topsp'][data-v='0.5']"); page.wait_for_timeout(300); page.click(X + "[data-act='topsp'][data-v='0.5']"); page.wait_for_timeout(300)
-        page.click(X + "[data-act='tex-toggle']"); page.wait_for_timeout(300)
+        page.fill(X + "input[data-set='topSpace']", "1"); page.keyboard.press("Tab"); page.wait_for_timeout(300)
+        assert page.locator(X + ".top-space-pv").count() == 1
+        page.fill(X + "input[data-set='duration']", "50 minutes"); page.wait_for_timeout(300)
+        assert "50 minutes" in page.inner_text(X + ".cover-blk")
+        rough = lambda: sum(1 for x in page.evaluate("Lectern.tools ? [] : []") or [])
+        n0 = page.locator(X + "#sd-outline .ol-row", has_text="Rough-work page").count()
+        page.click(X + ".sd-settings [data-act='rough-end']"); page.wait_for_timeout(300)
+        assert page.locator(X + "#sd-outline .ol-row", has_text="Rough-work page").count() == (0 if n0 else 1), "the rough-work page at the end, on and off"
+        assert "on the evaluation's page" in page.inner_text(X + ".sd-settings"), "marking from scans is ticked on the evaluation's page"
         page.fill(X + "textarea[data-set='macros']", "\\newcommand{\\R}{\\mathbb{R}}"); page.wait_for_timeout(300)
-        page.click(X + ".cx-seg [data-v='assignment']"); page.wait_for_timeout(400)
-        page.screenshot(path=f"{OUT}/225-exam-docbar.png")
-        page.click(X + ".cx-seg [data-v='handout']"); page.wait_for_timeout(400)
-        print("handout: addbar", page.inner_text(X + ".addbar").replace("\n", " | "), "| bar:", page.inner_text(X + "#ctx").replace("\n", " "))
+        page.screenshot(path=f"{OUT}/225-exam-settings.png")
+        page.click(X + ".sd-seg [data-v='handout']"); page.wait_for_timeout(400)
+        assert views.all_inner_texts() == ["Edit", "Student"], "a handout has no answer key or marking guide"
+        assert "+ Add a Section" in page.inner_text(X + "#sd-outline")
         page.screenshot(path=f"{OUT}/226-exam-handout.png")
-        print("settings now:", page.evaluate("(() => { const s = Lectern.tools ? null : null; return null; })()"))
-        page.click(X + ".cx-seg [data-v='exam']"); page.wait_for_timeout(400)
+        page.click(X + ".sd-seg [data-v='exam']"); page.wait_for_timeout(400)
+        page.keyboard.press("Control+s"); page.wait_for_timeout(2500)
+        S = exam()["settings"]
+        assert S["versions"] == 2 and S["pageNumbers"] is False and S["topSpace"] == 1 and S["duration"] == "50 minutes" and "\\R" in S["macros"], S
         b.close()
-    print("\n".join(errors) or "no page errors")
+    assert not errors, errors
+    print("flow_examui: OK")
+
 
 if __name__ == "__main__":
     main()

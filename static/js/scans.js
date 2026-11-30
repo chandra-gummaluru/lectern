@@ -40,6 +40,12 @@ const PERSON = SVG('<circle cx="12" cy="8" r="3.6"/><path d="M5 20.2c.9-3.7 3.7-
 const GRADED = SVG('<rect x="4" y="4" width="16" height="16" rx="2.5"/><path d="m8.5 12.3 2.4 2.4 4.7-5.1"/>');
 const CROSS = SVG('<path d="M7 7l10 10M17 7 7 17"/>');
 const WARN = SVG('<path d="M12 3.5 2.5 20h19z"/><path d="M12 10v4.5M12 17.2h.01"/>');
+// A booklet's number as people see it: a sitting's are sitting × 1000 + n, shown "2-15" (numbered.py's label).
+const bkl = n => (n >= 1000 ? `${Math.floor(n / 1000)}-${n % 1000}` : String(n));
+// A sitting, short: "Wed, Oct 28, 18:00 · BA 1170".
+const sitWhen = x => { const d = /^\d{4}-\d{2}-\d{2}$/.test(x.date || "") ? new Date(`${x.date}T12:00`) : null;
+  const day = d ? d.toLocaleDateString("en-CA", { weekday: "short", month: "short", day: "numeric" }) : "";
+  return [[day, x.time].filter(Boolean).join(", "), x.where].filter(Boolean).join(" · ") || x.text; };
 const fmtN = x => (x == null ? "–" : String(Math.round(x * 100) / 100));
 // A booklet's mark, as the course page and gradebook show one: the percent big, its points under it.
 const markHTML = b => { const pc = b.out_of ? Math.round(b.total / b.out_of * 1000) / 10 : null;
@@ -87,7 +93,7 @@ export function scansPage({ $, esc, pageHTML, toast, confirmBox, go, api, render
     } catch (e) {
       if (!here()) return;
       if (into) {     // its script, not saved yet (or not readable): Edit, and Upload Scans greyed out, with why
-        box.innerHTML = `<div class="lx-adds sc-top"><button type="button" class="lt-btn" id="sc-edit">${DOC}Edit ${esc(scriptName || "Script")}</button><button type="button" class="lt-btn" disabled>${PLUS}Upload Scans</button></div>
+        box.innerHTML = `<div class="lx-adds sc-top"><button type="button" class="lt-btn" id="sc-edit">${DOC}Edit ${esc(scriptName || "Script")}</button></div>
           <p class="lx-help">${esc(e.message)}</p>`;
         box.querySelector("#sc-edit").onclick = openExam;
       } else box.innerHTML = `<p class="lt-note err">Couldn't open it. ${esc(e.message)}</p>`;
@@ -104,7 +110,7 @@ export function scansPage({ $, esc, pageHTML, toast, confirmBox, go, api, render
         const X = S.exam, can = S.can, N = X.versions, what = ({ assignment: "assignment", handout: "handout" })[X.layout] || "test";   // what it is, in words
     const notes = [
       !S.latex ? `<p class="lt-note"><b>This Lectern can't make PDFs:</b> its server doesn't have LaTeX. Ask whoever runs it to install TeX Live (see the README).</p>` : "",
-      !X.scan ? `<p class="lt-note"><b>Marking from scans is off for this ${what}.</b> Tick Marking from Scans in the <button type="button" class="lt-link" data-open>Exam Builder</button> (with nothing selected), save, then print it ${into ? "from the Exam Builder (Student Copy)" : "here"}: the student copy then has the corner squares and codes the grader needs.</p>` : "",
+      !X.scan && !into ? `<p class="lt-note"><b>Marking from scans is off for this ${what}.</b> Tick Marking from Scans in the <button type="button" class="lt-link" data-open>Exam Builder</button> (with nothing selected), save, then print it ${into ? "from the Exam Builder (Student Copy)" : "here"}: the student copy then has the corner squares and codes the grader needs.</p>` : "",
       unsaved() ? `<p class="lt-note"><b>The exam has changes that aren't saved.</b> The PDFs are made from the saved exam: save it first.</p>` : "",
       !S.eval && !into ? `<p class="lt-note">This exam isn't linked to an evaluation in the gradebook, so its marks have nowhere to go. Open it from its evaluation's <b>Build</b> button in Evaluations.</p>` : "",
     ].join("");
@@ -142,26 +148,38 @@ export function scansPage({ $, esc, pageHTML, toast, confirmBox, go, api, render
       const ready = bs.filter(b => b.ready).length, freshMail = bs.filter(b => b.ready && !b.emailed).length;
       const m = (res && res.mail) || {}, mailing = m.state === "running";
       const allDone = bs.length > 0 && ready === bs.length, nMatched = bs.length - loose;
-      // Two buttons: the script (in the Exam Builder) and Upload Scans; how many are scanned is the list's first row.
-      const meter = `<div class="lx-adds sc-top"><button type="button" class="lt-btn" id="sc-edit" title="Its questions, answers and marking scheme, and its PDFs, in the Exam Builder">${DOC}Edit ${what[0].toUpperCase() + what.slice(1)} Script</button>${res && S.can.print ? `<button type="button" class="lt-btn" id="sc-email"${allDone && !mailing ? "" : " disabled"} title="${allDone ? "Email each student their own booklet, marked: their pages with each question's score and comments drawn on, as a PDF" : "Once every booklet is graded"}">Email ${allDone ? (freshMail && freshMail < ready ? `${freshMail} New Booklet${freshMail === 1 ? "" : "s"}` : `${ready} Booklet${ready === 1 ? "" : "s"}`) : "Booklets"}</button>` : ""}</div>
+      // The script and its PDFs; Mark it from scans; then, ticked, a row per sitting (Download… its booklets) and
+      // Upload Scans. The marking list goes in the Marks section (listInto).
+      const dlIcon = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5"/><path d="M4 15v3.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V15"/></svg>`;
+      const docBtn = (doc, label) => N > 1
+        ? `<span class="sc-dd"><button type="button" class="lt-btn" data-ddoc="${doc}" aria-haspopup="true" title="Download the ${label} (PDF)">${dlIcon}${label}</button></span>`
+        : `<a class="lt-btn" href="${pdfURL(doc, S.copies[0] && S.copies[0].version, doc === "student" && can.print && X.scan)}&download=1" data-print title="Download the ${label} (PDF)">${dlIcon}${label}</a>`;
+      const head = `<div class="lx-adds sc-top"><button type="button" class="lt-btn" id="sc-edit" title="Its questions, answers and marking scheme, in the Exam Builder">${DOC}Edit ${what[0].toUpperCase() + what.slice(1)} Script</button>
+        <span class="sc-sep" aria-hidden="true"></span>${docBtn("student", "Student Copy")}${docBtn("key", "Answer Key")}${docBtn("guide", "Marking Guide")}
+        ${res && S.can.print ? `<button type="button" class="lt-btn" id="sc-email"${allDone && !mailing ? "" : " disabled"} title="${allDone ? "Email each student their own booklet, marked: their pages with each question's score and comments drawn on, as a PDF" : "Once every booklet is graded"}">Email ${allDone ? (freshMail && freshMail < ready ? `${freshMail} New Booklet${freshMail === 1 ? "" : "s"}` : `${ready} Booklet${ready === 1 ? "" : "s"}`) : "Booklets"}</button>` : ""}</div>`;
+      const tick = what === "handout" ? "" : `<label class="sc-tick${can.print ? "" : " off"}"><input type="checkbox" id="sc-scan"${X.scan ? " checked" : ""}${can.print && !running ? "" : " disabled"}>
+          <b>Mark it from scans</b><span>Every page of the student copy gets corner squares and a QR code, and you print it as numbered booklets from here. Turning it off doesn't delete scans already in.</span></label>
+        ${X.scan && S.scanReady === false ? `<p class="lt-note stm-note">${WARN}<span>This ${what} was last saved before it could be marked from scans: <button type="button" class="lt-link" data-open>open it in the Exam Builder</button> and save it once.</span></p>` : ""}`;
+      const sits = X.scan && (S.sittings || []).length && can.print ? `<div class="sc-sits">${S.sittings.map(x => `<div class="sc-sit">
+          <span class="sc-sitn" aria-hidden="true">${x.n}</span>
+          <div class="sc-sitt"><b>${esc(sitWhen(x))}</b><span>${x.alternate ? "Alternate sitting · " : ""}${pl(x.students, "student", "students")}</span></div>
+          <button type="button" class="lt-btn sc-sm" data-sit="${x.n}">Download…</button></div>`).join("")}</div>` : "";
+      const upload = X.scan && can.upload ? `<div class="lx-adds"><label class="lt-btn add${running ? " sc-dis" : ""}">${PLUS}Upload Scans<input type="file" id="sc-file" accept=".pdf,.png,.jpg,.jpeg,.tif,.tiff,application/pdf,image/*" multiple hidden${running ? " disabled" : ""}></label></div>` : "";
+      const meter = `${head}${tick}${sits}${upload}
         ${ui.differ && ui.differ.length ? `<ul class="sc-looks"><li>${pl(ui.differ.length, "student already has", "students already have")} a different mark in the gradebook: <button type="button" class="lt-link" id="sc-replace">use the scanned ${ui.differ.length === 1 ? "mark" : "marks"}</button></li></ul>` : ""}
         ${job.state === "failed" ? `<p class="lt-note err">${esc(job.error || "The marking stopped.")} <button type="button" class="lt-link" data-scans>See the scans</button></p>` : ""}`;
       const sentLine = !res ? "" : [res.sent ? `Marks last put in the gradebook ${esc(when(res.sent.at)).replace(/\.$/, "")}.` : "",
         mailing ? `Emailing… ${m.done || 0} of ${m.total || 0}.` : m.state === "done" ? `Emailed ${(m.total || 0) - (m.failed || []).length} of ${m.total || 0} booklets ${esc(when(m.finished))}.` : ""].filter(Boolean).join(" ");
-      const acts = "";
-      // Printed, and the test changed since: say so (nothing else about the printing here).
-      const changed = S.copies.some(c => c.printed && c.printed.changed);
-      const pages = S.uploads.reduce((t, u) => t + (u.pages || 0), 0);
-      // Part of the evaluation's Scripts and Scans (no heading of its own): the scans, under the script.
+      // Printed, and the test changed since: say so.
+      const changed = X.scan && S.copies.some(c => c.printed && c.printed.changed);
       box.innerHTML = `${notes}
-        ${changed ? `<p class="lt-note">The ${what} has changed since it was printed: print it again before handing it out.</p>` : ""}
+        ${changed ? `<p class="lt-note stm-note">${WARN}<span>The ${what} has changed since its booklets were downloaded: download them again before handing them out.</span></p>` : ""}
         ${meter}
         <div class="sc-up" id="sc-up"></div>
         ${X.scan ? `<div class="sc-qlist${res ? "" : " off"}">${res ? resultsHTML(res) : `<div class="hb lt-dc sc-dc"><section class="dc">
           <div class="dc-threads">${scanRow(true)}${matchRow(null, true)}${questionRows((S.questions || []).map(l => ({ l })), true)}</div></section></div>`}</div>` : ""}
-
-        ${sentLine ? `<p class="lx-help sc-sent">${sentLine}</p>` : ""}${m.state === "failed" ? `<p class="lt-note err">${esc(m.error || "The emails stopped.")}</p>` : ""}
-        `;
+        ${sentLine ? `<p class="lx-help sc-sent">${sentLine}</p>` : ""}${m.state === "failed" ? `<p class="lt-note err">${esc(m.error || "The emails stopped.")}</p>` : ""}`;
+      wireInto();
     } else if (S.eval && openEval) {
       return openEval(S.eval.id);     // its questions and booklets are on the evaluation's page now
     } else
@@ -209,6 +227,60 @@ export function scansPage({ $, esc, pageHTML, toast, confirmBox, go, api, render
     if (into && listInto) { const q = box.querySelector(".sc-qlist"); listInto.replaceChildren(...(q ? [q] : [])); }
   }
 
+  // The evaluation's page: Mark it from scans, a version's PDF (more than one version), a sitting's booklets.
+  function wireInto() {
+    const X = S.exam, sc = box.querySelector("#sc-scan");
+    if (sc) sc.onchange = async () => {
+      sc.disabled = true;
+      try { await api("/api/scans/scan", body({ on: sc.checked })); load(); }
+      catch (e) { sc.checked = !sc.checked; sc.disabled = false; toast(e.message); } };
+    box.querySelectorAll("[data-ddoc]").forEach(b => { b.onclick = e => {
+      e.stopPropagation();
+      const was = box.querySelector(".sc-ddpop"); if (was) { was.remove(); if (was.dataset.for === b.dataset.ddoc) return; }
+      const doc = b.dataset.ddoc, pop = document.createElement("div");
+      pop.className = "sc-ddpop"; pop.dataset.for = doc; pop.setAttribute("role", "menu");
+      pop.innerHTML = S.copies.map(c => `<a role="menuitem" href="/api/scans/pdf?${params({ doc, v: c.version, ...(doc === "student" && S.can.print && X.scan ? { print: 1 } : {}) })}&download=1">Version ${esc(c.version)}</a>`).join("");
+      b.parentNode.append(pop);
+      const off = ev => { if (!pop.contains(ev.target)) { pop.remove(); document.removeEventListener("click", off); } };
+      setTimeout(() => document.addEventListener("click", off));
+    }; });
+    box.querySelectorAll("[data-sit]").forEach(b => { b.onclick = () => bookletsDialog(S.sittings.find(x => String(x.n) === b.dataset.sit)); });
+  }
+
+  // Download… a sitting's booklets: how many (its students and a few spare), starting where its last batch ended, and
+  // the version. Each booklet's number ("2-1": sitting 2, its first) is in its QR codes, so pages scan in any order.
+  function bookletsDialog(x) {
+    if (!x) return;
+    const N = S.copies.length, spare = Math.max(2, Math.ceil(x.students * 0.1));
+    const wrap = document.createElement("div");
+    wrap.className = "lt-modal-bg sc-bk-bg";
+    wrap.innerHTML = `<div class="lt-modal sc-bk" role="dialog" aria-modal="true" aria-labelledby="sc-bk-h">
+      <p class="sc-bk-kick">Sitting ${x.n} · ${x.alternate ? "Alternate" : "Main"}</p>
+      <h2 id="sc-bk-h">Download Booklets</h2>
+      <p class="sc-bk-what">${esc(sitWhen(x))} · ${x.students} student${x.students === 1 ? "" : "s"}</p>
+      <div class="sc-bk-two"><label>How many<input type="number" id="sc-bk-n" min="1" max="999" value="${x.students + spare}"></label>
+        <label>Starting at<input type="number" id="sc-bk-f" min="1" max="999" value="${x.next}"></label></div>
+      ${N > 1 ? `<label class="sc-bk-v">Version<select id="sc-bk-v">${S.copies.map(c => `<option>${esc(c.version)}</option>`).join("")}</select></label>` : ""}
+      <p class="sc-bk-get" id="sc-bk-get"></p>
+      <div class="lt-modal-acts"><button type="button" class="lt-btn" data-x>Cancel</button><button type="button" class="lt-btn primary" id="sc-bk-go">Download</button></div></div>`;
+    document.body.append(wrap);
+    const $n = wrap.querySelector("#sc-bk-n"), $f = wrap.querySelector("#sc-bk-f"), $v = wrap.querySelector("#sc-bk-v"), go_ = wrap.querySelector("#sc-bk-go"), get = wrap.querySelector("#sc-bk-get");
+    const close = () => { wrap.remove(); document.removeEventListener("keydown", key); };
+    const key = e => { if (e.key === "Escape") close(); };
+    const upd = () => {
+      const n = Math.floor(+$n.value), f = Math.floor(+$f.value), ok = n >= 1 && f >= 1 && f + n - 1 <= 999;
+      get.innerHTML = ok ? `You'll get <b>${x.n}-${f} to ${x.n}-${f + n - 1}</b>${N > 1 ? `, version ${esc($v.value)}` : ""}.` : "From 1 to 999 booklets a sitting.";
+      go_.disabled = !ok;
+      go_.dataset.href = ok ? `/api/scans/pdf?${params({ doc: "student", ...(N > 1 ? { v: $v.value } : { v: S.copies[0].version }), print: 1, booklets: n, sitting: x.n, from: f })}&download=1` : "#";
+    };
+    [$n, $f, $v].forEach(i => i && (i.oninput = upd)); upd();
+    go_.onclick = () => { if (go_.disabled) return; location.href = go_.dataset.href; close(); toast("Making the booklets: the download starts when they're ready."); setTimeout(() => here() && load(), 4000); };
+    wrap.querySelector("[data-x]").onclick = close;
+    wrap.onclick = e => { if (e.target === wrap) close(); };
+    document.addEventListener("keydown", key);
+    $n.focus(); $n.select();
+  }
+
   function resultsHTML(res) {
     const bs = (R && R.booklets) || [];
     const words = ui.q.toLowerCase().split(/\s+/).filter(Boolean);
@@ -221,7 +293,7 @@ export function scansPage({ $, esc, pageHTML, toast, confirmBox, go, api, render
     const left = b => b.open ? `${b.open} to look at` : matched(b) ? "finished" : "student to match";
     const row = b => `<div class="dc-t lt-rq-row sc-r"><span class="lt-rq-st"><span class="sc-done${b.ready ? " on" : ""}" title="${b.ready ? "Finished" : "Not finished"}">${b.ready ? TICK : ""}</span></span>
         <button type="button" class="dc-t-b" data-b="${bs.indexOf(b) + 1}"><b class="dc-t-title">${nameOf(b)}${b.version ? `<span class="lt-dc-of"> / Version ${esc(b.version)}</span>` : ""}</b>
-          <span class="dc-t-meta">${b.booklet != null ? `Booklet ${b.booklet} · ` : ""}${esc(numOf(b))} · ${fmtN(b.total)} / ${fmtN(b.out_of)} · ${left(b)}${(b.missing || []).length ? ` · page${b.missing.length === 1 ? "" : "s"} ${b.missing.join(", ")} missing` : ""}</span></button></div>`;
+          <span class="dc-t-meta">${b.booklet != null ? `Booklet ${bkl(b.booklet)} · ` : ""}${esc(numOf(b))} · ${fmtN(b.total)} / ${fmtN(b.out_of)} · ${left(b)}${(b.missing || []).length ? ` · page${b.missing.length === 1 ? "" : "s"} ${b.missing.join(", ")} missing` : ""}</span></button></div>`;
     const unread = into ? "" : res.unread.length ? `<p class="lt-note"><b>${res.unread.length} page${res.unread.length === 1 ? "" : "s"} couldn't be placed:</b> ${res.unread.slice(0, 8).map(u => `${esc(u.page)} (${esc(u.why)})`).join("; ")}${res.unread.length > 8 ? "; …" : ""}.</p>` : "";
     const notes = res.notes.map(n => `<p class="lt-note">${esc(n)}</p>`).join("");
     const sent = res.sent ? ` Sent ${res.sent.n} ${esc(when(res.sent.at))}${res.sent.by ? ` by ${esc(res.sent.by)}` : ""}.` : "";
@@ -387,7 +459,7 @@ export function scansPage({ $, esc, pageHTML, toast, confirmBox, go, api, render
     const readFiles = new Set([...bs.flatMap(b => b.pages || []), ...(res && res.unread ? res.unread.map(u => u.page) : [])]
       .map(p => String(p).replace(/ p\.\d+$/, "")));
     const looks = [
-      ...part.map(b => `${b.booklet != null ? `Booklet ${b.booklet}` : esc(whoOf(b))} is missing page${b.missing.length === 1 ? "" : "s"} ${b.missing.join(", ")}: ${b.booklet != null ? "upload them" : "scan the booklet again, whole"}`),
+      ...part.map(b => `${b.booklet != null ? `Booklet ${bkl(b.booklet)}` : esc(whoOf(b))} is missing page${b.missing.length === 1 ? "" : "s"} ${b.missing.join(", ")}: ${b.booklet != null ? "upload them" : "scan the booklet again, whole"}`),
       twins ? `${pl(twins, "booklet has", "booklets have")} the same number as another (photocopied?)` : "",
       ...(res && res.unread ? res.unread : []).slice(0, 12).map(u => `${esc(u.page)} couldn't be placed: ${esc(u.why)}`),
       bs.length > want && want ? `${bs.length - want} more booklet${bs.length - want === 1 ? "" : "s"} than students ${S.wrote.from === "attendance" ? "at the test" : "in the class"}` : "",
@@ -479,7 +551,7 @@ export function scansPage({ $, esc, pageHTML, toast, confirmBox, go, api, render
         ${markHTML(b)}
         <span class="lx-acts"><a class="lt-btn sc-sm" href="/api/scans/annotated?${params({ booklet: b.key })}" target="_blank" rel="noopener" title="Their booklet with its marking drawn on, as they'd get it by email">${DOC}Marked PDF</a>${nextOpen ? `<button type="button" class="lt-btn sc-sm" data-go="${nextOpen}">Next to Look At</button>` : ""}
           <button type="button" class="lx-ic" data-go="${i - 1}" title="The booklet before" aria-label="The booklet before"${i > 1 ? "" : " disabled"}>${LEFT}</button><button type="button" class="lx-ic" data-go="${i + 1}" title="The next booklet" aria-label="The next booklet"${i < bs.length ? "" : " disabled"}>${RIGHT}</button></span></div>
-      <p class="lt-req-meta">${b.booklet != null ? `Booklet ${b.booklet} · ` : ""}${esc(numOf(b))} · ${b.version ? `Version ${esc(b.version)} · ` : ""}${esc(pages)} · ${b.ready ? "finished" : `${b.open || "nothing"} to look at`}${b.emailed ? ` · emailed ${esc(when(b.emailed))}` : ""}</p>
+      <p class="lt-req-meta">${b.booklet != null ? `Booklet ${bkl(b.booklet)} · ` : ""}${esc(numOf(b))} · ${b.version ? `Version ${esc(b.version)} · ` : ""}${esc(pages)} · ${b.ready ? "finished" : `${b.open || "nothing"} to look at`}${b.emailed ? ` · emailed ${esc(when(b.emailed))}` : ""}</p>
       <h3 class="lx-sec">Student</h3>
       ${b.cover ? `<img class="sc-pic sc-cover" src="${esc(b.cover)}" alt="The cover's name and number boxes, as scanned">` : ""}
       ${sure ? (st.status === "done" && (b.studentHistory || []).length ? historyHTML(b.studentHistory) : `<p class="lx-help">${st.status === "done" ? `Chosen${st.by ? ` by ${esc(st.by)}` : ""}.` : `Found from the student number${st.read && st.read !== st.num ? ` (read as ${esc(st.read)})` : ""}.`}</p>`)
@@ -526,7 +598,7 @@ export function scansPage({ $, esc, pageHTML, toast, confirmBox, go, api, render
     const n = bs ? bs.filter(matched).length : 0, all = bs ? bs.length : 0, done = !off && n === all;
     return `<div class="dc-t lt-rq-row sc-r sc-match-row"><span class="lt-rq-st">${off ? `<span class="sc-done"></span>` : `<span class="sc-done${done ? " on" : ""}" title="${done ? "Finished" : "Not finished"}">${done ? TICK : ""}</span>`}</span>
       <button type="button" class="dc-t-b" data-match${off ? " disabled" : ""}><b class="dc-t-title">Booklet Matching</b>
-        <span class="dc-t-meta"${off ? "" : ` title="Booklets whose student is known: read from the cover, or picked by a person"`}>${off ? "No scans yet" : `${pie(n, all)}${n} / ${all} matched`}</span></button></div>`;
+        <span class="dc-t-meta"${off ? "" : ` title="Booklets whose student is known: read from the cover, or picked by a person"`}>${off ? "No scans yet" : `${pie(n, all)}${n} / ${all} matched${all > n ? ` · <span class="sc-chk">${WARN}${all - n} to check</span>` : ""}`}</span></button></div>`;
   }
   // Who marks a question: their initials at the end of its row; the owner and coordinators click to choose
   // (none chosen: anyone on the team). A TA's list has only theirs, and the ones nobody is on.
@@ -558,7 +630,7 @@ export function scansPage({ $, esc, pageHTML, toast, confirmBox, go, api, render
     const tick = done => off ? `<span class="sc-done"></span>` : `<span class="sc-done${done ? " on" : ""}" title="${done ? "Finished" : "Not finished"}">${done ? TICK : ""}</span>`;
     const qrow = (q, sub) => `<div class="dc-t lt-rq-row sc-r sc-graded${sub ? " sc-sub" : ""}"><span class="lt-rq-st">${tick(!q.open)}</span>
         <button type="button" class="dc-t-b" data-gq="${esc(q.l)}"${off ? " disabled" : ""}><b class="dc-t-title">${sub ? `<span class="sc-part">(${esc(q.part)})</span>` : `Question ${esc(q.l)}`}</b>
-          <span class="dc-t-meta"${off ? "" : ` title="${q.hand ? "Marked by hand: the booklets whose answer is marked" : "Marked by the computer: the booklets whose answer it read with confidence, or a person has checked against the scan"}"`}>${off ? "No scans yet" : `${pie(q.n - q.open - q.missing, q.n)}${q.n - q.open - q.missing} / ${q.n} ${q.hand ? "marked" : "read"}`}${into && !canAssign() && gradersNames(q.l).length ? ` · ${esc(gradersNames(q.l).join(", "))}` : ""}</span></button>${into && canAssign() ? `<div class="sc-gpk" data-gpk="${esc(q.l)}"></div>` : ""}</div>`;
+          <span class="dc-t-meta"${off ? "" : ` title="${q.hand ? "Marked by hand: the booklets whose answer is marked" : "Marked by the computer: the booklets whose answer it read with confidence, or a person has checked against the scan"}"`}>${off ? "No scans yet" : `${pie(q.n - q.open - q.missing, q.n)}${q.n - q.open - q.missing} / ${q.n} ${q.hand ? "marked" : "read"}${!q.hand && q.open ? ` · <span class="sc-chk">${WARN}${q.open} to check</span>` : ""}`}${into && !canAssign() && gradersNames(q.l).length ? ` · ${esc(gradersNames(q.l).join(", "))}` : ""}</span></button>${into && canAssign() ? `<div class="sc-gpk" data-gpk="${esc(q.l)}"></div>` : ""}</div>`;
     return groups.map(g => g.parts ? `<div class="dc-t sc-qgroup"><span class="lt-rq-st">${tick(!g.open)}</span>
         <div class="dc-t-b sc-qg-h"><b class="dc-t-title">Question ${esc(g.n)}</b><span class="dc-t-meta">${g.parts.length} parts</span></div></div>
         ${g.parts.map(q => qrow(q, true)).join("")}` : qrow(g.q)).join("");
@@ -579,7 +651,7 @@ export function scansPage({ $, esc, pageHTML, toast, confirmBox, go, api, render
     const nextUnsure = all.slice(k + 1).concat(all.slice(0, k)).find(unsure);
     const x = cur.x, st = x.status === "missing" ? "missing" : unsure(cur) ? "check" : "done";
     const chip = a => { const t = a.x.status === "missing" ? "missing" : unsure(a) ? "check" : "done";
-      return `<button type="button" class="sc-chip ${t}${a === cur ? " on" : ""}" data-bk="${esc(a.b.key)}" title="Booklet ${bookNo(a.b)}: ${t === "check" ? "to check" : t === "missing" ? "page missing" : "read"}">${bookNo(a.b)}</button>`; };
+      return `<button type="button" class="sc-chip ${t}${a === cur ? " on" : ""}" data-bk="${esc(a.b.key)}" title="Booklet ${bkl(bookNo(a.b))}: ${t === "check" ? "to check" : t === "missing" ? "page missing" : "read"}">${bkl(bookNo(a.b))}</button>`; };
     const how = st === "check" ? esc(firstSentence(x.note || "Not sure how to read it.")) : st === "missing" ? "This page wasn't in the scans."
       : x.history && x.history.length ? "" : "Read with confidence.";       // (a person's check: its history says who)
     pathTo(`Question ${r.q}`);

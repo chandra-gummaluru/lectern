@@ -27,7 +27,7 @@ from server.autograde import grade, layout, report, scan  # noqa: E402
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BUILDER = os.path.join(ROOT, "tools", "exam-builder.html")
 NAMES = ["LET", "num", "fmtNum", "TOKEN", "isQ", "nodePoints", "variantFor", "numbering", "KINDS", "layoutOf", "assignment", "handout", "paras", "paraTex", "texEsc", "ptsTex", "cm",
-         "examSlug", "pts", "scanning", "spaced", "scanId", "scanCode", "spaceTex", "solutionTex", "markingTex", "itemize", "widestRow",
+         "examSlug", "pts", "scanning", "scanReady", "spaced", "scanId", "scanCode", "spaceTex", "solutionTex", "markingTex", "itemize", "widestRow",
          "boxSizeTex", "studentInfoTex", "compTex", "bodyTex", "choicesTex", "nodeTex", "genTex"]
 
 
@@ -125,11 +125,13 @@ def test_builder_carries_the_class():
     assert json.loads(m.group(1)) == open(os.path.join(ROOT, "tools", "course.cls"), encoding="utf-8").read()
 
 
-def test_without_scanning_nothing_changes():
+def test_without_scanning_its_code_is_commented_out():
+    # A test is always written ready to scan: its pieces' tags, and its \ScanCode line commented out when it's off
+    # (ticked on the evaluation's page, the server turns it on as it compiles: scanning.scan_switch).
     exam = make_exam()
     exam["settings"]["scan"] = False
     p = subprocess.run(["node", "-e", builder_js()], input=json.dumps({"exam": exam, "version": 0}), capture_output=True, text=True, timeout=60)
-    assert "\\ScanID" not in p.stdout and "\\ScanCode" not in p.stdout
+    assert "\n% \\ScanCode{" in p.stdout and "\n\\ScanCode{" not in p.stdout and "\\ScanID{" in p.stdout
 
 
 def tex_of(exam, version=0):

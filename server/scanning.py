@@ -28,6 +28,10 @@ marked against, upload, mark and delete; they and TAs review and send marks (a T
 
   GET  /api/scans?owner&offering&exam                    the exam, its printed copies, scans, marking, results
   GET  /api/scans/pdf?…&doc=student|key|guide&v=A[&print=1]   a PDF (print=1: kept as the printed student copy)
+       …&print=1&booklets=N[&sitting=K][&from=n]   N numbered booklets, for a sitting of the test (booklets K-1, K-2…)
+  POST /api/scans/scan  {owner, offering, exam, on}            mark it from scans, or not (the evaluation's tick box)
+  POST /api/scans/tex-preview  {owner, offering, exam?, src, preamble, macros}   one piece of an exam's LaTeX (a
+                               circuit, a figure, a table) drawn as a picture for the Exam Builder: {png, w, h}
   POST /api/scans/upload?owner&offering&exam   (a file)   a scanned PDF or image
   POST /api/scans/delete  {owner, offering, exam, file | all}
   POST /api/scans/mark    {owner, offering, exam}         mark every uploaded scan (in the background)
@@ -230,7 +234,38 @@ def build_pdf(src, tex):
     files = _inputs(src)
     if tex not in files:
         raise Refusal(404, f"{tex} isn't there yet: save the exam in the Exam Builder first.")
-    h = hashlib.sha256(tex.encode())
+    files[tex] = scan_switch(files[tex], _scan_on(files))
+    return _compile(files, tex)
+
+
+# Marking from scans is the exam's settings.scan (exam.json), ticked on its evaluation's page: the Exam Builder writes
+# each .tex with its \ScanCode line commented out when it's off ("% \ScanCode{…}"), and the answer pieces' \ScanID tags
+# either way (they do nothing without \ScanCode). So the server turns it on and off here, as it compiles.
+_SCANCODE_ON = re.compile(rb"^\\ScanCode\{", re.M)
+_SCANCODE_OFF = re.compile(rb"^% \\ScanCode\{", re.M)
+
+
+def _scan_on(files):
+    try:
+        return bool((json.loads(files.get("exam.json") or b"{}").get("settings") or {}).get("scan"))
+    except (ValueError, AttributeError):
+        return False
+
+
+def scan_switch(tex, on):
+    """The .tex with its \\ScanCode line on or off."""
+    return _SCANCODE_OFF.sub(rb"\\ScanCode{", tex) if on else _SCANCODE_ON.sub(rb"% \\ScanCode{", tex)
+
+
+def scan_ready(tex):
+    """Whether a .tex can be marked from scans: it has its \\ScanCode line (on or off). One saved before the
+    Exam Builder wrote it either way has neither, nor its pieces' tags: it's saved again first."""
+    return bool(_SCANCODE_ON.search(tex) or _SCANCODE_OFF.search(tex))
+
+
+def _compile(files, tex, passes=2):
+    """pdflatex on files (relative path → bytes) as a guest: the PDF of tex (bytes), or from the cache."""
+    h = hashlib.sha256(tex.encode() + (b"" if passes == 2 else f"|{passes}".encode()))
     for name in sorted(files):
         h.update(name.encode() + b"\0" + hashlib.sha256(files[name]).digest())
     cache = os.path.join(db.data_dir(), "latex", "cache")
@@ -250,7 +285,7 @@ def build_pdf(src, tex):
         env = {"PATH": os.environ.get("PATH", "/usr/bin:/bin"), "HOME": tmp, "LANG": "C.UTF-8",
                "openin_any": "p", "openout_any": "p", "shell_escape": "f", "TEXMFVAR": var, "TEXMFOUTPUT": tmp}
         cmd = ["pdflatex", "-interaction=nonstopmode", "-halt-on-error", "-no-shell-escape", tex]
-        for _ in range(2):
+        for _ in range(passes):
             try:
                 subprocess.run(cmd, cwd=tmp, env=env, capture_output=True, timeout=LATEX_TIMEOUT,
                                preexec_fn=_limits if os.name == "posix" else None)
@@ -276,6 +311,111 @@ def build_pdf(src, tex):
     return pdf
 
 
+# ── One piece of LaTeX, as a picture (the Exam Builder's chips) ──────
+# The builder can't draw what isn't maths (KaTeX does that): a circuitikz circuit, a TikZ figure, a table. Here it's
+# typeset as the exam would be (course.cls, the exam's preamble and macros, in the text's width), cropped to what's
+# drawn, and sent back as a PNG with its size in points. Needs LaTeX and pypdfium2 with Pillow (requirements-scan.txt).
+PREVIEW_DOC = r"""\documentclass{course}
+%(preamble)s
+%(macros)s
+\pagestyle{empty}
+\begin{document}
+\thispagestyle{empty}
+\noindent\begin{minipage}{\textwidth}
+%(src)s
+\end{minipage}
+\end{document}
+"""
+PREVIEW_MAX = 20000          # characters in each of src, preamble and macros
+PREVIEW_DPI = 200
+PREVIEW_LIMIT = (120, 600)   # pictures made (not from the cache) per person per 10 minutes
+
+
+def _course_cls():
+    from .paths import BASE_PATH
+    with open(os.path.join(BASE_PATH, "tools", "course.cls"), "rb") as f:
+        return f.read()
+
+
+def preview_png(pdf, margin=72):
+    """The first page of pdf, as wide as its text (margin: the page's side margins, pt) so what's centred stays
+    centred, and cropped above and below to what's on it: (PNG bytes, width pt, height pt)."""
+    import pypdfium2 as pdfium
+    from PIL import ImageOps
+    k = PREVIEW_DPI / 72
+    doc = pdfium.PdfDocument(pdf)
+    try:
+        img = doc[0].render(scale=k).to_pil().convert("RGB")
+    finally:
+        doc.close()
+    box = ImageOps.invert(img.convert("L")).point(lambda v: 255 if v > 10 else 0).getbbox()
+    if not box:
+        raise Refusal(422, "It doesn't draw anything.")
+    pad = round(3 * k)
+    left, right = round(margin * k), img.width - round(margin * k)   # (wider than the text, if it overflows)
+    box = (max(0, min(box[0] - pad, left)), max(0, box[1] - pad), min(img.width, max(box[2] + pad, right)), min(img.height, box[3] + pad))
+    img = img.crop(box)
+    out = io.BytesIO()
+    img.save(out, "PNG", optimize=True)
+    return out.getvalue(), round(img.width / k, 2), round(img.height / k, 2)
+
+
+@scans_bp.post("/api/scans/tex-preview")
+@team_api
+def tex_preview():
+    from .auth import limiter
+    from .teams import role_of
+    d = request.get_json(silent=True)
+    if not isinstance(d, dict):
+        raise Refusal(400, "Something went wrong. Try again.")
+    o = _offering(d.get("offering"))
+    owner = _owner(d.get("owner")) if d.get("owner") else g.user["id"]
+    if role_of(g.user["id"], owner, o) not in ROLES:
+        raise Refusal(404, "That course offering isn't there.")
+    src, pre, mac = (str(d.get(k) or "") for k in ("src", "preamble", "macros"))
+    if any(len(x) > PREVIEW_MAX for x in (src, pre, mac)):
+        raise Refusal(413, "That's too much LaTeX to draw here.")
+    if not src.strip():
+        raise Refusal(400, "There's no LaTeX to draw.")
+    if not latex_ok():
+        raise Refusal(503, "This Lectern can't draw LaTeX: its server doesn't have LaTeX (pdflatex).", "no-latex")
+    try:
+        import pypdfium2  # noqa: F401
+        import PIL  # noqa: F401
+    except ImportError:
+        raise Refusal(503, "This Lectern can't draw LaTeX: its server needs requirements-scan.txt.", "no-latex")
+    # The exam's own folder (its course.cls and any pictures it includes), when it's saved; else Lectern's course.cls.
+    files = {}
+    e = str(d.get("exam") or "")
+    if _SLUG.match(e) and e[0] not in "._":
+        folder = os.path.join(Repo(owner, "priv").root, *o.split("/"), e)
+        if os.path.isdir(folder):
+            files = _inputs(folder)
+    files.setdefault("course.cls", _course_cls())
+    tex = "lectern-preview.tex"
+    files[tex] = (PREVIEW_DOC % {"preamble": pre, "macros": mac, "src": src}).encode("utf-8")
+    h = hashlib.sha256(b"preview|")
+    for name in sorted(files):
+        h.update(name.encode() + b"\0" + hashlib.sha256(files[name]).digest())
+    cache = os.path.join(db.data_dir(), "latex", "cache")
+    hit = os.path.join(cache, h.hexdigest() + ".preview.json")
+    if os.path.isfile(hit):
+        os.utime(hit)
+        with open(hit, encoding="utf-8") as f:
+            return Response(f.read(), mimetype="application/json")
+    if not limiter.ok(f"texpv:{g.user['id']}", *PREVIEW_LIMIT):
+        raise Refusal(429, "That's a lot of drawings at once. Wait a few minutes.", "rate")
+    import base64
+    png, w, ht = preview_png(_compile(files, tex, passes=1))
+    body = json.dumps({"png": base64.b64encode(png).decode("ascii"), "w": w, "h": ht})
+    os.makedirs(cache, exist_ok=True)
+    tmpc = hit + f".{os.getpid()}.tmp"
+    with open(tmpc, "w", encoding="utf-8") as f:
+        f.write(body)
+    os.replace(tmpc, hit)
+    return Response(body, mimetype="application/json")
+
+
 def _prune_cache(cache):
     old = time.time() - CACHE_DAYS * 86400
     try:
@@ -299,6 +439,9 @@ def pdf():
         raise Refusal(403, "Only the offering's owner and coordinators print the copy that's marked.")
     base = ex.base(d.get("v"))
     count = _int(d.get("booklets"))
+    sitting = _int(d.get("sitting"))
+    if sitting is not None and not 1 <= sitting <= 99:
+        raise Refusal(400, "Which sitting?")
     if count is not None and not (d.get("print") and ex.settings.get("scan")):
         raise Refusal(400, "Numbered booklets are printed copies of a student copy marked from scans.")
     if count is not None and not 1 <= count <= MAX_BOOKLETS:
@@ -318,11 +461,17 @@ def pdf():
             if not _can_mark():
                 raise Refusal(503, "This Lectern can't number booklets yet: its server needs the scan packages (pip install -r requirements-scan.txt).")
             from .autograde import layout, numbered
-            first = _int(d.get("from")) or _next_booklet(meta)
+            if sitting is not None:   # a sitting's booklets: sitting × 1000 + 1, 2, … (shown "2-1", "2-2")
+                n = _int(d.get("from")) or _next_booklet(meta, sitting)
+                if not 1 <= n or n + count - 1 > 999:
+                    raise Refusal(400, "A sitting has booklets 1 to 999.")
+                first = sitting * 1000 + n
+            else:
+                first = _int(d.get("from")) or _next_booklet(meta)
             code = layout.load_template(ex.path("printed", base + ".pdf")).code
             data = numbered.numbered(data, code, first, count)
             meta[base]["booklets"] = meta[base]["booklets"] + [[first, first + count - 1]]
-            title += f"-booklets-{first}-{first + count - 1}"
+            title += f"-booklets-{numbered.label(first)}-to-{numbered.label(first + count - 1)}"
         ex.write_json("printed.json", meta)
     return send_file(io.BytesIO(data), mimetype="application/pdf", as_attachment=bool(d.get("download")),
                      download_name=f"{title}.pdf", max_age=0)
@@ -340,9 +489,68 @@ def _int(v):
         raise Refusal(400, "That isn't a whole number.")
 
 
-def _next_booklet(meta):
-    """The next booklet number not printed yet, over every version (numbers never repeat in an exam)."""
-    return 1 + max([r[1] for p in meta.values() if isinstance(p, dict) for r in p.get("booklets") or []] or [0])
+def _next_booklet(meta, sitting=None):
+    """The next booklet number not printed yet, over every version (numbers never repeat in an exam); for a sitting,
+    the next of its own (1, 2, …: its booklets are sitting × 1000 + that)."""
+    ranges = [r for p in meta.values() if isinstance(p, dict) for r in p.get("booklets") or []]
+    if sitting is None:
+        return 1 + max([r[1] for r in ranges if r[1] < 1000] or [0])
+    lo = sitting * 1000
+    return 1 + max([r[1] - lo for r in ranges if lo < r[1] < lo + 1000] or [0])
+
+
+def _sittings(ex, ev, roster):
+    """A test's sittings, for its booklets: its own date and place (1), then each alternate sitting (2, 3, …), each with
+    how many students write there (an alternate's: its approved requests; the rest of the class: the first) and its
+    next booklet."""
+    if not ev or ev.get("type") not in ("test", "exam"):    # an assignment's copies aren't handed out at a sitting
+        return []
+    from .accommodations import FILE, _parse, in_sitting, sittings_of, sitting_text
+    try:
+        reqs = _parse(ex.repo.read_text(f"{ex.o}/{FILE}")[0])["requests"]
+    except Exception:
+        reqs = []
+    printed = ex.read_json("printed.json", {})
+    alts = sittings_of(ev)
+    out, others = [], 0
+    for i, x in enumerate(alts):
+        n = in_sitting(reqs, ev.get("id"), x["id"])
+        others += n
+        out.append({"n": i + 2, "alternate": True, "text": x["text"], "date": x["date"], "time": x["time"],
+                    "where": ", ".join(v for v in (x["where"], x["room"]) if v), "students": n, "next": _next_booklet(printed, i + 2)})
+    main = {"date": ev.get("date") or "", "time": ev.get("time") or "", "where": ev.get("where") or "", "room": ev.get("room") or ""}
+    out.insert(0, {"n": 1, "alternate": False, "text": sitting_text(main) or "Its date isn't set yet", "date": str(main["date"]), "time": str(main["time"]),
+                   "where": ", ".join(str(v) for v in (main["where"], main["room"]) if v), "students": max(0, len(roster) - others),
+                   "next": _next_booklet(printed, 1)})
+    return out
+
+
+@scans_bp.post("/api/scans/scan")
+@team_api
+def set_scan():
+    """Mark it from scans, or not: exam.json's settings.scan (the owner's files). Its .tex files follow when compiled."""
+    d = request.get_json(silent=True) or {}
+    ex = Exam(d, LEADS)
+    on = bool(d.get("on"))
+    if doc_kind(ex.exam) == "handout":
+        raise Refusal(400, "A handout has no marks to scan.")
+    path = f"{ex.o}/{ex.e}/exam.json"
+    for _ in range(4):
+        text, sha = ex.repo.read_text(path)
+        try:
+            exam = json.loads(text)
+        except (TypeError, ValueError):
+            raise Refusal(422, "The exam's exam.json can't be read.")
+        exam.setdefault("settings", {})["scan"] = on
+        try:
+            if ex.repo.write_text(path, json.dumps(exam, indent=1, ensure_ascii=False) + "\n", sha, f"{ex.e}: marking from scans {'on' if on else 'off'}", g.user["name"] or ""):
+                break
+        except StoreError as e:
+            raise Refusal(e.status, str(e))
+    else:
+        raise Refusal(503, "The exam is busy being saved. Try again in a moment.")
+    ready = all(scan_ready(ex.repo.read(f"{ex.o}/{ex.e}/{base}.tex") or b"") for _, base in ex.bases())
+    return jsonify(ok=True, scan=on, ready=ready)
 
 
 def _uploads(ex):
@@ -746,6 +954,8 @@ def overview():
         eval=ev and {"id": ev.get("id"), "name": ev.get("name") or ev.get("id"), "total": ev.get("total")},
         copies=copies, uploads=_uploads(ex), job=job, latex=latex_ok(), role=ex.role,
         wrote=_wrote(ex, ev, roster), nextBooklet=_next_booklet(printed), questions=_questions(ex),
+        sittings=_sittings(ex, ev, roster),
+        scanReady=all(scan_ready(ex.repo.read(f"{ex.o}/{ex.e}/{base}.tex") or b"") for _, base in ex.bases()),
         markers=_markers(ex), graders=ex.read_json("graders.json", {}), me=g.user["id"],
         can={"print": ex.role in LEADS, "upload": ex.role in LEADS, "mark": ex.role in MARKERS},
         results=None if not results else {"booklets": len(bs), "ready": sum(1 for b in bs if b["ready"]),

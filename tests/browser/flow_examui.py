@@ -110,6 +110,10 @@ def main():
         assert [page.locator(cells).nth(k).input_value() for k in range(2)] == ["1", "0"], "one a cell, on to the next"
         page.click(X + ".blk.q.sel [data-act='cell-add']"); page.wait_for_timeout(200)
         assert page.locator(cells).count() == n0 + 1
+        page.locator(cells).last.click(); page.keyboard.press("Backspace"); page.wait_for_timeout(200)
+        assert page.locator(cells).count() == n0, "Backspace in an empty last cell takes it away"
+        page.click(X + ".blk.q.sel [data-act='cell-add']"); page.wait_for_timeout(200)
+        assert not page.locator(X + ".cmore").count(), "no ⋯ menu: a handle, a pill and an ×"
         page.keyboard.press("Control+s"); page.wait_for_timeout(2000)
         c = next(v for it in exam()["items"] if it.get("kind") == "question" for v in it["variants"] if "binary" in v["body"])
         cc = next(x for x in c["comps"].values() if x["kind"] == "cells")

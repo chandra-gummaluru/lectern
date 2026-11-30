@@ -1,5 +1,5 @@
 """The Exam Builder in Lectern, on the demo course's midterm: the side panel (the exam's name and marks; Edit, or a
-preview of the Student Copy, Answer Key or Marking Guide; Exam Settings; the Outline), and the selected question's
+preview of the Student Copy, or of the answers and marking; Exam Settings; the Outline), and the selected question's
 own strips (its type and formatting across the top; moving, copying and deleting it on the right; its answer space,
 a new page, tags and a private note across the bottom). No bar of its own, no dock, nothing floating.
 
@@ -36,8 +36,8 @@ def main():
         assert page.inner_text(X + ".sd-kick").strip().upper() == "TEST" and page.inner_text(X + ".sd-name").strip() == "Midterm"
         assert page.inner_text(X + ".sd-stats").startswith("22 marks · 10 questions"), page.inner_text(X + ".sd-stats")
         views = page.locator(X + ".sd-tog button")
-        assert views.all_inner_texts() == ["Edit", "Student", "Answers", "Marking"], views.all_inner_texts()
-        assert [views.nth(k).get_attribute("title") for k in range(4)] == ["Edit the exam", "Student Copy", "Answer Key", "Marking Guide"]
+        assert views.all_inner_texts() == ["Edit", "Student", "Answers"], views.all_inner_texts()   # one preview for the answers and marking
+        assert [views.nth(k).get_attribute("title") for k in range(2)] == ["Edit the exam", "Student Copy"]
         assert views.first.get_attribute("aria-pressed") == "true"
         for sel in (".tb", "#ctx", ".dock", ".float-in button", ".blk-ctl"):
             assert not shown(sel), f"{sel} isn't shown"
@@ -103,7 +103,7 @@ def main():
         page.keyboard.press("Control+s"); page.wait_for_timeout(2000)
 
         # The previews: read-only, as each PDF prints.
-        for view, name in (("student", "Student Copy"), ("key", "Answer Key"), ("guide", "Marking Guide")):
+        for view, name in (("student", "Student Copy"), ("guide", "Marking Guide")):
             page.click(X + f".sd-tog [data-v='{view}']"); page.wait_for_timeout(500)
             assert not page.locator(X + "#pv-line").count(), "no preview line"
             assert not page.locator(X + ".qstrip.qs-bot").count() and page.locator(X + "#qbar [data-act='fmt']").first.is_disabled() and not page.locator(X + ".addbar").is_visible()

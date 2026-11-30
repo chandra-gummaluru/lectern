@@ -2042,7 +2042,7 @@ function render(opts = {}) {
   MACROS = parseMacros(model.settings.macros);
   if (ui.version >= model.settings.versions) ui.version = 0;
   // What's shown: Edit (everything editable), or a preview of one of the PDFs, read-only, as it prints.
-  ui.output = ({ preview: "student", settings: "edit" })[ui.output] || ui.output;
+  ui.output = ({ preview: "student", settings: "edit", key: "guide" })[ui.output] || ui.output;
   if (!VIEWS.some(([v]) => v === ui.output) || (handout() && (ui.output === "key" || ui.output === "guide"))) ui.output = "edit";
   const editing = ui.output === "edit";
   if (!editing) { ui.sel = null; ui.path = ""; }
@@ -2073,7 +2073,8 @@ function render(opts = {}) {
 }
 
 // The four views, in the side panel's toggle: [view, its button, the PDF's name (its tooltip and the preview line)].
-const VIEWS = [["edit", "Edit", "Edit the exam"], ["student", "Student", "Student Copy"], ["key", "Answers", "Answer Key"], ["guide", "Marking", "Marking Guide"]];
+// One preview for the answers: the marking guide (the answers, their explanations and the marking).
+const VIEWS = [["edit", "Edit", "Edit the exam"], ["student", "Student", "Student Copy"], ["guide", "Answers", "The answers, explanations and marking, as the Marking Guide prints"]];
 // ── The side panel: the exam's name and marks, the view, Exam Settings, then the Outline ──
 ui.open = (() => { try { return JSON.parse(localStorage.getItem("exam-builder.side")) || { settings: false, outline: true }; } catch (_) { return { settings: false, outline: true }; } })();
 const plainOf = t => String(t || "").replace(/\[\[\w+\]\]/g, "___").replace(/\\(?:textbf|textit|emph|underline|texttt)\{([^}]*)\}/g, "$1").replace(/\$[^$]*\$/g, "…").replace(/\{\{\w+\}\}/g, "___")

@@ -100,23 +100,24 @@ def main():
         page.uncheck(X + "#set-pnum"); page.wait_for_timeout(300)
         page.fill(X + "input[data-set='topSpace']", "1"); page.keyboard.press("Tab"); page.wait_for_timeout(300)
         assert page.locator(X + ".top-space-pv").count() == 1
-        page.fill(X + "input[data-set='duration']", "50 minutes"); page.wait_for_timeout(300)
-        assert "50 minutes" in page.inner_text(X + ".cover-blk")
+        assert not page.locator(X + ".sd-settings input[data-set='duration'], " + X + ".sd-settings input[data-set='target']").count(), "the duration is edited on the cover"
         rough = lambda: sum(1 for x in page.evaluate("Lectern.tools ? [] : []") or [])
-        n0 = page.locator(X + "#sd-outline .ol-row", has_text="Rough-work page").count()
-        page.click(X + ".sd-settings [data-act='rough-end']"); page.wait_for_timeout(300)
-        assert page.locator(X + "#sd-outline .ol-row", has_text="Rough-work page").count() == (0 if n0 else 1), "the rough-work page at the end, on and off"
+        assert not page.locator(X + ".sd-settings [data-act='rough-end']").count(), "a rough-work page is added from the bottom of the page, like a page break"
         assert "on the evaluation's page" in page.inner_text(X + ".sd-settings"), "marking from scans is ticked on the evaluation's page"
         page.fill(X + "textarea[data-set='macros']", "\\newcommand{\\R}{\\mathbb{R}}"); page.wait_for_timeout(300)
         page.screenshot(path=f"{OUT}/225-exam-settings.png")
-        page.click(X + ".sd-seg [data-v='handout']"); page.wait_for_timeout(400)
+        assert page.inner_text(X + ".sd-dd").strip() == "Test"
+        page.click(X + ".sd-dd"); page.wait_for_selector(".sd-kinds"); page.screenshot(path=f"{OUT}/225b-exam-kind.png")
+        assert [x.strip().split("\n")[0] for x in page.locator(".sd-kinds button").all_inner_texts()] == ["Test", "Assignment", "Handout"]
+        assert page.locator(".sd-kinds button svg").count() == 3
+        page.click(".sd-kinds [data-v='handout']"); page.wait_for_timeout(400)
         assert views.all_inner_texts() == ["Edit", "Student"], "a handout has no answer key or marking guide"
         assert "+ Add a Section" in page.inner_text(X + "#sd-outline")
         page.screenshot(path=f"{OUT}/226-exam-handout.png")
-        page.click(X + ".sd-seg [data-v='exam']"); page.wait_for_timeout(400)
+        page.click(X + ".sd-dd"); page.click(".sd-kinds [data-v='exam']"); page.wait_for_timeout(400)
         page.keyboard.press("Control+s"); page.wait_for_timeout(2500)
         S = exam()["settings"]
-        assert S["versions"] == 2 and S["pageNumbers"] is False and S["topSpace"] == 1 and S["duration"] == "50 minutes" and "\\R" in S["macros"], S
+        assert S["versions"] == 2 and S["pageNumbers"] is False and S["topSpace"] == 1 and S["layout"] == "exam" and "\\R" in S["macros"], S
         b.close()
     assert not errors, errors
     print("flow_examui: OK")

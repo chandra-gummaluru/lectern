@@ -1219,6 +1219,19 @@ button.ic.trash:hover:not(:disabled), button.ic.x:hover:not(:disabled), button.c
 .sd-l small { font-weight: 400; color: var(--ink-3); }
 .sd-two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .sd-two .sd-f { margin-bottom: 12px; }
+.sd-dd { display: flex; align-items: center; gap: 8px; width: 100%; height: 36px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--field); color: var(--ink); font: 500 13.5px var(--font-ui); text-align: left; cursor: pointer; }
+.sd-dd:hover, .sd-dd[aria-expanded="true"] { border-color: var(--ink-3); }
+.sd-dd > span { flex: 1; }
+.sd-dd svg { flex: none; width: 18px; height: 18px; color: var(--ink-2); }
+.sd-dd svg:last-child { width: 14px; height: 14px; color: var(--ink-3); }
+.sd-kinds { display: grid; gap: 2px; min-width: 278px; padding: 4px; }
+.fpop .sd-kinds button { height: auto; min-height: 0; }
+.sd-kinds button { display: flex; align-items: flex-start; gap: 10px; padding: 8px 10px; border: 0; border-radius: 7px; background: transparent; color: var(--ink); text-align: left; cursor: pointer; font: 13.5px var(--font-ui); }
+.sd-kinds button:hover { background: var(--bg); }
+.sd-kinds button[aria-checked="true"] { background: var(--accent-bg, #fdf3d6); }
+.sd-kinds svg { flex: none; width: 20px; height: 20px; margin-top: 1px; color: var(--ink-2); }
+.sd-kinds span { display: grid; gap: 1px; }
+.sd-kinds small { font-size: 12px; color: var(--ink-3); }
 .sd-seg { display: flex; }
 .sd-seg button { flex: 1; height: 28px; padding: 0 6px; font-size: 13px; }
 .sd-body input[type=text], .sd-body input[type=number], .sd-body select { height: 34px; box-sizing: border-box; width: 100%; padding: 0 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--field); color: var(--ink); font: 13.5px var(--font-ui); }
@@ -2073,18 +2086,29 @@ function outlineHTML() {
   return `${C ? `<button type="button" class="ol-row ol-other${ui.sel === "cover" ? " on" : ""}" data-act="goto" data-v="cover"><span class="ol-t">Cover Page</span></button>` : ""}${rows}
     ${handout() ? `<button type="button" class="ol-add" data-act="add" data-kind="page">+ Add a Section</button>` : `<button type="button" class="ol-add" data-act="add-q">+ Add a Question</button>`}`;
 }
+// Each kind's picture, in the Kind dropdown: a test (a sheet with a tick), an assignment (a sheet with a pencil), a handout (a sheet of text).
+const KIND_PIC = {
+  exam: '<path d="M7 3h10a1.5 1.5 0 0 1 1.5 1.5v15A1.5 1.5 0 0 1 17 21H7a1.5 1.5 0 0 1-1.5-1.5v-15A1.5 1.5 0 0 1 7 3z"/><path d="m9 12.5 2 2 4-4.5"/>',
+  assignment: '<path d="M14 3H7a1.5 1.5 0 0 0-1.5 1.5v15A1.5 1.5 0 0 0 7 21h10a1.5 1.5 0 0 0 1.5-1.5V7.5z"/><path d="M14 3v4.5h4.5"/><path d="m9 16.5 4.5-4.5 1.5 1.5-4.5 4.5H9z"/>',
+  handout: '<path d="M14 3H7a1.5 1.5 0 0 0-1.5 1.5v15A1.5 1.5 0 0 0 7 21h10a1.5 1.5 0 0 0 1.5-1.5V7.5z"/><path d="M14 3v4.5h4.5"/><path d="M9 12h6M9 15h6M9 18h4"/>',
+};
+const KIND_HELP = { exam: "A cover page, answer spaces and marks", assignment: "Marks, a due date and instructions", handout: "No marks: information, in sections" };
+const kindPic = k => `<svg class="sd-kpic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${KIND_PIC[k]}</svg>`;
+function kindMenu(anchor) {
+  const lay = layoutOf();
+  popover(anchor, `<div class="sd-kinds" role="menu">${Object.entries(KINDS).map(([v, l]) => `<button type="button" role="menuitemradio" aria-checked="${lay === v}" data-v="${v}">${kindPic(v)}<span><b>${l}</b><small>${KIND_HELP[v]}</small></span></button>`).join("")}</div>`,
+    el => el.querySelectorAll("[data-v]").forEach(x => { x.onclick = () => { closePops(); if (x.dataset.v !== lay) change(() => { model.settings.layout = x.dataset.v; if (x.dataset.v !== "exam") model.cover.on = false; }); }; }), "menu");
+}
 function settingsHTML() {
-  const S = model.settings, lay = layoutOf(), N = S.versions, rough = model.items.length && model.items[model.items.length - 1].kind === "rough";
+  const S = model.settings, lay = layoutOf(), N = S.versions;
   const tick = (attrs, on, label, title = "") => `<label class="sd-tick"${title ? ` title="${esc(title)}"` : ""}><input type="checkbox" ${attrs}${on ? " checked" : ""}> ${label}</label>`;
-  return `<div class="sd-f"><span class="sd-l">Kind</span><div class="seg sd-seg" role="group" aria-label="Test, assignment or handout">${Object.entries(KINDS).map(([v, l]) => `<button type="button" data-act="set-layout" data-v="${v}" aria-pressed="${lay === v}">${l}</button>`).join("")}</div></div>
+  // (The title, date, duration and the rest are edited on the page itself.)
+  return `<div class="sd-f"><span class="sd-l">Kind</span><button type="button" class="sd-dd" data-act="m-kind" aria-haspopup="menu">${kindPic(lay)}<span>${KINDS[lay]}</span>${pic("caret")}</button></div>
     ${lay === "handout" ? "" : `<div class="sd-two"><label class="sd-f"><span class="sd-l">Versions</span><select id="set-ver-n">${[1, 2, 3, 4, 5, 6].map(k => `<option value="${k}"${N === k ? " selected" : ""}>${k}</option>`).join("")}</select></label>
-      <label class="sd-f"><span class="sd-l">${lay === "exam" ? "Duration" : "Due"}</span><input type="text" data-set="${lay === "exam" ? "duration" : "date"}" value="${esc(lay === "exam" ? S.duration : S.date)}" placeholder="${lay === "exam" ? "e.g. 110 minutes" : "e.g. Friday, March 6, 23:59"}"></label></div>
-      ${N > 1 ? `<label class="sd-f"><span class="sd-l">Showing</span><select id="ver-sel">${Array.from({ length: N }, (_, k) => `<option value="${k}"${k === ui.version ? " selected" : ""}>Version ${LET(k)}</option>`).join("")}</select></label>` : ""}
-      <label class="sd-f"><span class="sd-l">Target total <small>(the outline warns when it doesn't add up)</small></span><input type="number" min="0" step="1" data-set="target" value="${esc(num(S.target) || "")}" placeholder="none"></label>`}
+      ${N > 1 ? `<label class="sd-f"><span class="sd-l">Showing</span><select id="ver-sel">${Array.from({ length: N }, (_, k) => `<option value="${k}"${k === ui.version ? " selected" : ""}>Version ${LET(k)}</option>`).join("")}</select></label>` : ""}</div>`}
     <h3 class="sd-h">The Pages</h3>
     ${lay === "handout" ? "" : tick(`data-act="cover-toggle"`, model.cover.on, "Cover page")}
     ${tick(`id="set-pnum"`, S.pageNumbers, "Page numbers")}
-    ${lay === "handout" ? "" : tick(`data-act="rough-end"`, rough, "A rough-work page at the end")}
     <label class="sd-row"><span>Blank space at the top of each page</span><span class="sd-cm"><input type="number" min="0" max="5" step="0.5" data-set="topSpace" value="${esc(num(S.topSpace))}"> cm</span></label>
     ${lay === "handout" ? "" : window.Lectern && window.Lectern.hosting ? `<p class="sd-help">Marking from scans: on the evaluation's page, in Scripts and Scans.</p>`
       : tick(`id="set-scan"`, S.scan, "Marking from scans", "A black square in each corner and a QR code at the top left of every page of the student copy, so scanned copies can be marked automatically")}
@@ -2520,7 +2544,7 @@ function popover(anchor, html, bind, cls = "") {
   closePops();
   const el = document.createElement("div");
   el.className = `fpop ${cls}`; el.innerHTML = html; el._anchor = anchor;
-  const pinned = !!anchor.closest(".tb, .ctx, .dock");
+  const pinned = !!anchor.closest(".tb, .ctx, .dock, .eb-side");
   el.style.position = pinned ? "fixed" : "absolute";
   document.body.appendChild(el);
   const r = anchor.getBoundingClientRect(), w = el.offsetWidth, h = el.offsetHeight;
@@ -2842,14 +2866,13 @@ function act(b, e) {
     case "del": return deleteItem(i);
     case "ed-version": ui.version = +b.dataset.v; return render();
     case "ed-output": case "view": ui.output = b.dataset.v; return render();
+    case "m-kind": return kindMenu(b);
     case "side-tog": { ui.open[b.dataset.v] = !ui.open[b.dataset.v]; try { localStorage.setItem("exam-builder.side", JSON.stringify(ui.open)); } catch (_) {} return drawSide(); }
     case "goto": {   // a row of the outline: select it and bring it into view (in a preview, back to Edit first)
       if (ui.output !== "edit") { ui.output = "edit"; render(); }
       select(b.dataset.v, ""); const el = selEl(); if (el) el.scrollIntoView({ block: "center", behavior: "smooth" }); return;
     }
     case "cover-toggle": if (model.cover.on) { ui.sel = ui.sel === "cover" ? null : ui.sel; return change(() => { model.cover.on = false; }); } ui.sel = "cover"; return change(() => { model.cover.on = true; });
-    case "rough-end": { const L = model.items, at = L.length - 1;
-      return change(() => { if (at >= 0 && L[at].kind === "rough") L.pop(); else L.push({ id: uid(), kind: "rough", title: "", body: "" }); }); }
     case "gear": if (ui.output === "settings") ui.output = ui.lastOut || "edit"; else { ui.lastOut = ui.output; ui.output = "settings"; } window.scrollTo(0, 0); return render();
     case "zoom": return zoomStep(b.dataset.v);
     case "set-versions": return change(() => { model.settings.versions = +b.dataset.v; });

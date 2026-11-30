@@ -49,6 +49,7 @@ def main():
 
         # Editing: every question's answer shows; only the selected one's explanation and marking.
         assert not page.locator(X + ".pq-sol").first.is_visible(), "nothing selected: no explanations"
+        assert page.locator(X + "#qbar").is_visible() and page.locator(X + "#qbar [data-act='fmt']").first.is_disabled(), "the bar stays, greyed out"
         q2 = next(k for k, it in enumerate(items) if it.get("kind") == "question" and k > 0)
         page.locator(X + "#sd-outline .ol-row[data-v]").nth(q2 + 1).click(); page.wait_for_timeout(600)
         blk = X + f".blk.q[data-i='{q2}']"
@@ -56,7 +57,7 @@ def main():
         assert "on" in page.locator(X + "#sd-outline .ol-row").nth(q2 + 1).get_attribute("class"), "its outline row is tinted"
         assert page.locator(blk + " .pq-sol").is_visible()
         assert page.locator(blk + " .pq-mark").is_visible()
-        top, bot = blk + " > .qstrip.qs-top", blk + " > .qstrip.qs-bot"
+        top, bot = X + "#qbar", blk + " > .qstrip.qs-bot"   # the tools: one bar above the page
         assert page.locator(top + " [data-act='m-type']").is_visible() and page.locator(top + " [data-act='m-insert']").is_visible()
         assert [page.get_attribute(top + f" [data-act='{a}']", "title") for a in ("up", "down", "dup", "del")] == ["Move up", "Move down", "Duplicate", "Delete"]
         assert page.locator(bot + " .cx-newpage").count() == 1 and page.locator(bot + " .qm-add").count() == 1 and "Starts a new page" in page.inner_text(bot)
@@ -90,9 +91,9 @@ def main():
         q3 = next(k for k, it in enumerate(exam()["items"]) if it.get("kind") == "question" and k > q2 + 1)
         page.locator(X + "#sd-outline .ol-row[data-v]").nth(q3 + 1).click(); page.wait_for_timeout(300)
         blk3 = X + f".blk.q[data-i='{q3}']"
-        page.click(blk3 + " > .qs-top [data-act='subadd-sel']"); page.wait_for_timeout(300)
+        page.click(X + "#qbar [data-act='subadd-sel']"); page.wait_for_timeout(300)
         page.locator(X + "#sd-outline .ol-row[data-v]").nth(q3 + 1).click(); page.wait_for_timeout(300)
-        page.click(blk3 + " > .qs-top [data-act='subadd-sel']"); page.wait_for_timeout(300)
+        page.click(X + "#qbar [data-act='subadd-sel']"); page.wait_for_timeout(300)
         parts = page.locator(blk3 + " [data-path^='parts.']")
         assert parts.count() >= 2, parts.count()
         page.locator(blk3 + " [data-path='parts.1'] .ed.rich").first.click(); page.wait_for_timeout(300)
@@ -105,7 +106,7 @@ def main():
         for view, name in (("student", "Student Copy"), ("key", "Answer Key"), ("guide", "Marking Guide")):
             page.click(X + f".sd-tog [data-v='{view}']"); page.wait_for_timeout(500)
             assert not page.locator(X + "#pv-line").count(), "no preview line"
-            assert not page.locator(X + ".qstrip").count() and not page.locator(X + ".addbar").is_visible()
+            assert not page.locator(X + ".qstrip.qs-bot").count() and page.locator(X + "#qbar [data-act='fmt']").first.is_disabled() and not page.locator(X + ".addbar").is_visible()
             assert page.evaluate("[...document.querySelectorAll(\"[data-lt-tool='exams'] #sheet [contenteditable]\")].every(e => e.getAttribute('contenteditable') === 'false')")
             sols, marks = page.locator(X + "#sheet .pq-sol").count(), page.locator(X + "#sheet .pq-mark.ro").count()
             assert (sols > 0) == (view != "student") and (marks > 0) == (view == "guide"), (view, sols, marks)

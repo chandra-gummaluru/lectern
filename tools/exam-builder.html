@@ -1297,6 +1297,11 @@ button.ic.trash:hover:not(:disabled), button.ic.x:hover:not(:disabled), button.c
 .rb-adds .link, .add-opt, .add-sub { display: inline-flex; align-items: center; gap: 5px; width: fit-content; height: 28px; padding: 0 10px 0 8px; border: 1.5px dashed #c99a06 !important; border-radius: 7px; background: transparent; color: #a67c00 !important; font: 600 13px var(--font-ui); cursor: pointer; opacity: 1 !important; zoom: calc(1 / var(--zoom)); }
 .rb-adds .link:hover, .add-opt:hover, .add-sub:hover { background: #fdf8e8; }
 .rb-adds .link svg, .add-opt svg, .add-sub svg { width: 14px; height: 14px; }
+
+/* The tools: a bar across the top of the editing area, under Lectern's own, part of the page's frame (not floating). */
+.qbar { position: sticky; top: var(--tbh, 57px); z-index: 15; zoom: 1 !important; box-sizing: border-box; width: auto; min-height: 46px; margin: -24px -40px 24px; padding: 4px max(12px, calc((100% - 21.59cm * var(--zoom)) / 2)); border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: var(--bar); box-shadow: none; }
+.qbar .tb-b:disabled, .qbar .tb-w:disabled { opacity: .35; cursor: default; background: transparent; }
+.qbar-hint { font-size: 13px; color: var(--ink-3); padding-right: 6px; }
 </style>
 </head>
 <body>
@@ -1933,8 +1938,8 @@ function texToRich(s, comps, nested = false) {
       }
     }
     if ((m = rest.match(/^\\begin\{lstlisting\}(\[[^\]]*\])?\n?([\s\S]*?)\n?\\end\{lstlisting\}/))) { flush(); const o = parseListingOpts(m[1]); out += codeBlock(m[2], o.style, o.extra); i += m[0].length; if (s[i] === "\n") i++; continue; }
-    if ((m = rest.match(/^\\begin\{center\}\s*(\\begin\{tikzpicture\}[\s\S]*?\\end\{tikzpicture\})\s*\\end\{center\}/))) { flush(); out += tikzBlock(m[1], true); i += m[0].length; if (s[i] === "\n") i++; continue; }
-    if (rest.startsWith("\\begin{tikzpicture}")) { const end = findEnv(rest, "tikzpicture"); if (end > 0) { flush(); const full = rest.slice(0, end + 17); out += tikzBlock(full, false); i += full.length; if (s[i] === "\n") i++; continue; } }
+    if ((m = rest.match(/^\\begin\{center\}\s*(\\begin\{tikzpicture\}[\s\S]*?\\end\{tikzpicture\})\s*\\end\{center\}/))) { flush(); out += rawChip(m[0]); i += m[0].length; if (s[i] === "\n") i++; continue; }
+    if (rest.startsWith("\\begin{tikzpicture}")) { const end = findEnv(rest, "tikzpicture"); if (end > 0) { flush(); const full = rest.slice(0, end + 17); out += rawChip(full); i += full.length; if (s[i] === "\n") i++; continue; } }
     if ((m = rest.match(/^\\begin\{([A-Za-z*]+)\}/))) {
       const end = findEnv(rest, m[1]);
       if (end > 0) { flush(); const full = rest.slice(0, end + `\\end{${m[1]}}`.length); out += rawChip(full); i += full.length; continue; }
@@ -2044,7 +2049,7 @@ function render(opts = {}) {
   if (ui.sel && ui.sel !== "cover" && selIndex() < 0) { ui.sel = null; ui.path = ""; }
   if (ui.sel && ui.sel !== "cover" && (!isQ(itemById(ui.sel)) || !nodeAt(itemById(ui.sel), ui.path))) ui.path = "";
   if (!$("#sheet")) stage.innerHTML = `<div class="shell"><aside class="eb-side" id="side" aria-label="The exam"></aside>
-    <section class="ed-col"><div class="ed-paper" id="sheet"></div><div class="addbar"></div></section></div>`;
+    <section class="ed-col"><div class="qstrip qbar" id="qbar" contenteditable="false" aria-label="Formatting and the selected question"></div><div class="ed-paper" id="sheet"></div><div class="addbar"></div></section></div>`;
   closePops();
   { const ab = $(".addbar"), k = layoutOf(); if (ab.dataset.k !== k) { ab.dataset.k = k; ab.innerHTML = addbarHTML(); } }
   $(".addbar").hidden = !editing;
@@ -2466,9 +2471,9 @@ function placeToolbar() {
   if (keep) return;   // don't redraw the strip under your typing
   strips.forEach(x => x.remove()); strips = [];
   markOutline(); syncTex();
-  if (ui.output !== "edit" || !ui.sel) return;
+  if (ui.output !== "edit" || !ui.sel) return idleBar();
   const host = ui.sel === "cover" ? $("#sheet .cover-blk") : $(`#sheet .it[data-sel="${CSS.escape(ui.sel)}"][data-path=""]`);
-  if (!host) return;
+  if (!host) return idleBar();
   const top = [], right = [], bot = [];
   if (ui.sel === "cover") {
     const F = model.cover.fields, j = ui.field, f = j != null ? F[j] : null;
@@ -2486,7 +2491,7 @@ function placeToolbar() {
       `<label class="tb-check"><input type="checkbox" data-cover="goodLuck"${model.cover.goodLuck ? " checked" : ""}> “Good luck!”</label>`);
     if (!f) right.push(tb("cover-off", "x", "Remove the cover page"));
   } else {
-    const it = itemById(ui.sel); if (!it) return;
+    const it = itemById(ui.sel); if (!it) return idleBar();
     const i = selIndex(), last = model.items.length - 1;
     const blockCtl = `${tb("up", "up", "Move up", `data-i="${i}"${i === 0 ? " disabled" : ""}`)}${tb("down", "down", "Move down", `data-i="${i}"${i === last ? " disabled" : ""}`)}${isQ(it) ? tb("dup", "copy", "Duplicate", `data-i="${i}"`) : ""}<button type="button" class="tb-b danger" data-act="del" data-i="${i}" title="Delete" aria-label="Delete">${pic("x")}</button>`;
     if (isQ(it)) {
@@ -2507,9 +2512,15 @@ function placeToolbar() {
     else { top.push(`<span class="cx-name">${it.kind === "rough" ? "Rough-work page" : "Page break"}</span>`); right.push(blockCtl); }
   }
   const mk = (cls, html) => { const d = document.createElement("div"); d.className = `qstrip ${cls}`; d.setAttribute("contenteditable", "false"); d.innerHTML = html; return d; };
-  const t = mk("qs-top", `${top.filter(Boolean).join("")}<span class="spacer"></span>${right.join("")}`);
-  host.prepend(t); strips.push(t);
+  // The tools stay in one bar above the page, whatever's selected; the bottom strip stays with its question.
+  const bar = $("#qbar"); if (bar) bar.innerHTML = `${top.filter(Boolean).join("")}<span class="spacer"></span>${right.join("")}`;
   if (bot.length) { const b2 = mk("qs-bot", bot.filter(Boolean).join("")); host.append(b2); strips.push(b2); }
+}
+// Nothing selected (or a preview): the bar stays, its tools greyed out.
+function idleBar() {
+  const bar = $("#qbar"); if (!bar) return;
+  bar.innerHTML = `${fmtButtons(true)}<span class="spacer"></span><span class="qbar-hint">${ui.output === "edit" ? "Click a question to edit it" : "A preview: switch to Edit to change it"}</span>`;
+  bar.querySelectorAll("button").forEach(b => { b.disabled = true; });
 }
 const LAYOUT_NAME = { stack: "One under another", row: "In a row", cols2: "Two columns", cols3: "Three columns" };
 // The outline's row for what's selected, tinted.
@@ -2920,7 +2931,7 @@ stage.addEventListener("click", e => {
     if (s.closest("#dock")) reveal(selEl());
     return;
   }
-  if (e.target.closest(".pre-blk, .eb-side, .qstrip")) return;
+  if (e.target.closest(".pre-blk, .eb-side, .qstrip, .qbar")) return;
   if (e.target.closest("#sheet") || e.target.closest(".shell")) select(null);
 });
 stage.addEventListener("change", e => {
@@ -3021,9 +3032,9 @@ function act(b, e) {
     case "tikz": {
       const r = targetRich(false); if (!r) return;
       pushUndo(); clearTimeout(typingTimer); typingTimer = 0;
-      const fig = nodeFrom(tikzBlock(TIKZ_NEW, true)); placeInRich(r, fig); syncEd(r);
-      const code = $(".tikz-code", fig); code.focus(); const sel = getSelection(), rr = document.createRange(); rr.selectNodeContents(code); sel.removeAllRanges(); sel.addRange(rr);
-      return;
+      // A TikZ figure is a LaTeX figure like any other: drawn on the page, its source shown when it's selected.
+      const fig = nodeFrom(rawChip(`\\begin{center}\n${TIKZ_NEW}\n\\end{center}`)); placeInRich(r, fig); syncEd(r);
+      return editChip(fig, true);
     }
     case "code": {
       const r = targetRich(false); if (!r) return;

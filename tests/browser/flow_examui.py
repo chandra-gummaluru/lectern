@@ -86,6 +86,21 @@ def main():
         assert "An \\texttt{nMOS} is a \\texttt{gate}" in v["body"].replace("~", " ").replace("\u00a0", " "), v["body"]
         assert v["points"] == 5 and v["space"]["mode"] == "height" and it["tags"] == ["primes"], (v["points"], v["space"], it["tags"])
 
+        # A question with parts: clicking (b) opens (b) alone, not (a).
+        q3 = next(k for k, it in enumerate(exam()["items"]) if it.get("kind") == "question" and k > q2 + 1)
+        page.locator(X + "#sd-outline .ol-row[data-v]").nth(q3 + 1).click(); page.wait_for_timeout(300)
+        blk3 = X + f".blk.q[data-i='{q3}']"
+        page.click(blk3 + " > .qs-top [data-act='subadd-sel']"); page.wait_for_timeout(300)
+        page.locator(X + "#sd-outline .ol-row[data-v]").nth(q3 + 1).click(); page.wait_for_timeout(300)
+        page.click(blk3 + " > .qs-top [data-act='subadd-sel']"); page.wait_for_timeout(300)
+        parts = page.locator(blk3 + " [data-path^='parts.']")
+        assert parts.count() >= 2, parts.count()
+        page.locator(blk3 + " [data-path='parts.1'] .ed.rich").first.click(); page.wait_for_timeout(300)
+        shown = lambda path: page.locator(blk3 + f" [data-path='{path}'] > .pq-sol").first.is_visible()
+        assert shown("parts.1") and not shown("parts.0"), "only the part clicked opens"
+        page.screenshot(path=f"{OUT}/221b-exam-part.png")
+        page.keyboard.press("Control+s"); page.wait_for_timeout(2000)
+
         # The previews: read-only, as each PDF prints.
         for view, name in (("student", "Student Copy"), ("key", "Answer Key"), ("guide", "Marking Guide")):
             page.click(X + f".sd-tog [data-v='{view}']"); page.wait_for_timeout(500)

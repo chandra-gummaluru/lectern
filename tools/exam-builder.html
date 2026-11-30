@@ -564,8 +564,8 @@ body { background: var(--bg); color: var(--ink); font-family: var(--font-ui); }
 .rb-line .rb-t { flex: 1; }
 .rb-line .rb-d.neg { color: #b42318; } .rb-line .rb-d.pos { color: #2f7d4f; }
 .rb-line .ic { opacity: 0; } .rb-line:hover .ic, .rb-line:focus-within .ic { opacity: .7; }
-.rb-adds { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 4px; font-size: 13px; }
-.pq-mark .link, .rb-adds .link { padding: 0; border: 0; background: none; color: #8c2a1f; font: 600 13px var(--font-ui); cursor: pointer; }
+.rb-adds { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; font-size: 13px; }
+.pq-mark .link { padding: 0; border: 0; background: none; color: #8c2a1f; font: 600 13px var(--font-ui); cursor: pointer; }
 /* blocks: grip on the left, selection outline */
 .grip { position: absolute; left: -26px; top: 8px; width: 18px; height: 22px; display: grid; place-items: center; color: #b3b6bb; cursor: grab; opacity: 0; transition: opacity .12s; }
 .grip svg { width: 14px; height: 14px; }
@@ -1263,7 +1263,7 @@ button.ic.trash:hover:not(:disabled), button.ic.x:hover:not(:disabled), button.c
 .pq-mark.ro .rb-d { min-width: 2.4em; text-align: right; font-variant-numeric: tabular-nums; }
 
 /* Editing: every question shows its answer; only the selected one its explanation and marking (and its add buttons). */
-.mode-edit .blk.q:not(.sel):not(:has(.sel)) :is(.pq-sol, .pq-mark, .add-opt, .add-sub, .add-space, .opt-x) { display: none; }
+.mode-edit .blk.q :is(.pq-sol, .pq-mark, .add-opt, .add-sub, .add-space, .opt-x):not(.shown) { display: none; }
 
 /* The selected block's strips: across its top and its bottom, inside its outline. */
 .qstrip { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 4px; zoom: calc(1 / var(--zoom)); font: 500 13.5px var(--font-ui); color: var(--ink); cursor: default; }
@@ -1292,6 +1292,11 @@ button.ic.trash:hover:not(:disabled), button.ic.x:hover:not(:disabled), button.c
 .texed-gut span { display: block; }
 .texed-code textarea { flex: 1; min-width: 0; margin: 0; padding: 10px 12px 10px 4px; border: 0; background: transparent; color: #1f2329; font: 13px/1.7 var(--font-mono); white-space: pre; overflow: auto hidden; resize: none; outline: none; tab-size: 2; }
 .rchip.editing-src { display: none !important; }
+
+/* Adding a comment, an option, a part: Lectern's add buttons (dashed gold, a plus), small. */
+.rb-adds .link, .add-opt, .add-sub { display: inline-flex; align-items: center; gap: 5px; width: fit-content; height: 28px; padding: 0 10px 0 8px; border: 1.5px dashed #c99a06 !important; border-radius: 7px; background: transparent; color: #a67c00 !important; font: 600 13px var(--font-ui); cursor: pointer; opacity: 1 !important; zoom: calc(1 / var(--zoom)); }
+.rb-adds .link:hover, .add-opt:hover, .add-sub:hover { background: #fdf8e8; }
+.rb-adds .link svg, .add-opt svg, .add-sub svg { width: 14px; height: 14px; }
 </style>
 </head>
 <body>
@@ -2260,7 +2265,7 @@ function nodeHTML(n, ctx) {
       const pp = `${path ? path + "." : ""}parts.${j}`, sel = ui.sel === id && ui.path === pp ? " sel" : "";
       h.push(`<div class="pq-part sub${sel}" data-sel="${esc(id)}" data-path="${pp}">${nodeHTML(p, { ...ctx, depth: depth + 1, label: partLabel(depth + 1, j), path: pp })}</div>`);
     });
-    if (E) h.push(`<button type="button" class="add-sub" data-act="subadd" data-item="${esc(id)}" data-p="${path}">+ Add ${partLabel(depth + 1, n.parts.length)}</button>`);
+    if (E) h.push(`<button type="button" class="add-sub" data-act="subadd" data-item="${esc(id)}" data-p="${path}">${pic("plus")}Add ${partLabel(depth + 1, n.parts.length)}</button>`);
     return h.join("");
   }
   if (n.type === "tf") h.push(`<div class="pq-tf">${["true", "false"].map(x => `<span><button type="button" class="dot${n.answer === x ? " right" : ""}${n.answer === x && showSol ? " on" : ""}" data-act="tf" data-v="${x}" data-item="${esc(id)}" data-p="${path}" title="Mark ${x === "true" ? "True" : "False"} as the answer"></button>${x === "true" ? "True" : "False"}</span>`).join("")}</div>`);
@@ -2268,7 +2273,7 @@ function nodeHTML(n, ctx) {
     h.push(`<div class="pq-opts lay-${n.layout}">${n.options.map((o, j) => `<div class="opt-row"><button type="button" class="${n.type === "ms" ? "sq" : "dot"}${o.correct ? " right" : ""}${o.correct && showSol ? " on" : ""}" data-act="optok" data-j="${j}" data-item="${esc(id)}" data-p="${path}" title="${o.correct ? "Correct answer" : "Mark as correct"}"></button>
         ${richIn(id, f(`options.${j}.text`), o.text, null, `Option ${j + 1}`, "opt-text")}
         ${!E ? "" : `<button type="button" class="ic sm trash opt-x" data-act="optdel" data-j="${j}" data-item="${esc(id)}" data-p="${path}" title="Delete this option" aria-label="Delete this option">${svg("trash")}</button>`}</div>`).join("")}
-      ${!E ? "" : `<button type="button" class="add-opt" data-act="optadd" data-item="${esc(id)}" data-p="${path}">+ Option</button>`}</div>`);
+      ${!E ? "" : `<button type="button" class="add-opt" data-act="optadd" data-item="${esc(id)}" data-p="${path}">${pic("plus")}Option</button>`}</div>`);
   }
   if (showSol && (E || String(n.solution || "").trim())) h.push(`<div class="pq-sol"><b>${n.type === "written" ? "Solution." : "Explanation."}</b>${richIn(id, f("solution"), n.solution, null, n.type === "written" ? "Type the solution…" : "Optional explanation…", "sol-body")}</div>`);
   if (showMark) h.push(E ? rubricHTML(n, id, f, path, item) : rubricView(n, item));
@@ -2288,7 +2293,7 @@ function rubricHTML(n, id, f, path, item) {
       <input class="rb-d ${num(c.delta) < 0 ? "neg" : num(c.delta) > 0 ? "pos" : ""}" inputmode="decimal" data-item="${esc(id)}" data-f="${f(`rubric.${j}.delta`)}" data-t="num" value="${num(c.delta) > 0 ? "+" : ""}${fmtNum(c.delta)}" aria-label="Points">
       <input class="rb-t" data-item="${esc(id)}" data-f="${f(`rubric.${j}.text`)}" value="${esc(c.text)}" placeholder="Comment" aria-label="Comment">
       <button type="button" class="ic sm trash" data-act="rbdel" data-j="${j}" data-item="${esc(id)}" data-p="${path}" title="Delete this rubric line" aria-label="Delete this rubric line">${svg("trash")}</button></div>`).join("")}</div>
-    <div class="rb-adds"><button type="button" class="link" data-act="rbadd" data-item="${esc(id)}" data-p="${path}">+ Comment</button><button type="button" class="link" data-act="rbfull" data-item="${esc(id)}" data-p="${path}">+ “${item.marking === "zero" ? "Fully correct" : "Correct"}”</button>
+    <div class="rb-adds"><button type="button" class="link" data-act="rbadd" data-item="${esc(id)}" data-p="${path}">${pic("plus")}Comment</button><button type="button" class="link" data-act="rbfull" data-item="${esc(id)}" data-p="${path}">${pic("plus")}“${item.marking === "zero" ? "Fully correct" : "Correct"}”</button>
       <span class="rb-warn">${rbWarn(n, item)}</span></div></div>`;
 }
 // The marking, as the marking guide prints it (a preview).
@@ -2759,11 +2764,14 @@ function closeTex(box) {
   box.remove(); chip.classList.remove("editing-src");
   if (!(chip.dataset.src || "").trim()) { chip.remove(); if (rich.isConnected) syncEd(rich); }
 }
-// The figures of the selected question show their source; every other one, its picture.
+// Only what's selected opens up: the question, or the one part clicked (not its other parts). Its explanation,
+// marking and add buttons show, and its figures show their source; everything else stays as it prints.
+const ownerOf = el => el.closest("[data-path]");
 function syncTex() {
-  const host = ui.output === "edit" && ui.sel && ui.sel !== "cover" ? $(`#sheet .it[data-sel="${CSS.escape(ui.sel)}"][data-path=""]`) : null;
-  $$("#sheet .texed-in").forEach(box => { if (!host || !host.contains(box)) closeTex(box); });
-  if (host) host.querySelectorAll(".rchip.block").forEach(c => openTex(c, false));
+  const sel = ui.output === "edit" && ui.sel && ui.sel !== "cover" ? selEl() : null;
+  $$("#sheet .blk.q :is(.pq-sol, .pq-mark, .add-opt, .add-sub, .add-space, .opt-x)").forEach(e => e.classList.toggle("shown", !!sel && ownerOf(e) === sel));
+  $$("#sheet .texed-in").forEach(box => { if (!sel || ownerOf(box) !== sel) closeTex(box); });
+  if (sel) sel.querySelectorAll(".rchip.block").forEach(c => { if (ownerOf(c) === sel) openTex(c, false); });
 }
 // (An inline chip, in a line of text, opens the same way when it's clicked.)
 function editChip(chip, isNew) {

@@ -1269,8 +1269,6 @@ button.ic.trash:hover:not(:disabled), button.ic.x:hover:not(:disabled), button.c
 
 /* Editing: every question shows its answer; only the selected one its explanation and marking (and its add buttons). */
 .mode-edit .blk.q:not(.sel):not(:has(.sel)) :is(.pq-sol, .pq-mark, .add-opt, .add-sub, .add-space, .opt-x) { display: none; }
-.in-doc { margin-left: 6px; font: 12.5px var(--font-ui); color: var(--ink-3); white-space: nowrap; }
-.pq-sol .in-doc { display: inline-block; }
 
 /* The selected block's strips: across its top and its bottom, inside its outline. */
 .qstrip { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 4px; zoom: calc(1 / var(--zoom)); font: 500 13.5px var(--font-ui); color: var(--ink); cursor: default; }
@@ -2265,7 +2263,7 @@ function nodeHTML(n, ctx) {
         ${!E ? "" : `<button type="button" class="ic sm trash opt-x" data-act="optdel" data-j="${j}" data-item="${esc(id)}" data-p="${path}" title="Delete this option" aria-label="Delete this option">${svg("trash")}</button>`}</div>`).join("")}
       ${!E ? "" : `<button type="button" class="add-opt" data-act="optadd" data-item="${esc(id)}" data-p="${path}">+ Option</button>`}</div>`);
   }
-  if (showSol && (E || String(n.solution || "").trim())) h.push(`<div class="pq-sol"><b>${n.type === "written" ? "Solution." : "Explanation."}</b>${E ? `<span class="in-doc">· in the answer key</span>` : ""}${richIn(id, f("solution"), n.solution, null, n.type === "written" ? "Type the solution…" : "Optional explanation…", "sol-body")}</div>`);
+  if (showSol && (E || String(n.solution || "").trim())) h.push(`<div class="pq-sol"><b>${n.type === "written" ? "Solution." : "Explanation."}</b>${richIn(id, f("solution"), n.solution, null, n.type === "written" ? "Type the solution…" : "Optional explanation…", "sol-body")}</div>`);
   if (showMark) h.push(E ? rubricHTML(n, id, f, path, item) : rubricView(n, item));
   // The answer space on the page: drag its bottom edge to resize it; its
   // other settings are on the edit bar. With none, a link adds one.
@@ -2278,7 +2276,7 @@ function nodeHTML(n, ctx) {
 }
 function rubricHTML(n, id, f, path, item) {
   const P = num(n.points);
-  return `<div class="pq-mark" data-rbof="${esc(id)}|${path}"><b>Marking.</b> <button type="button" class="mode-btn" data-act="marking" data-item="${esc(id)}" title="Switch between start at full and start at zero">${item.marking === "zero" ? "Start at zero" : "Start at full"}</button><span class="in-doc">· in the marking guide</span>
+  return `<div class="pq-mark" data-rbof="${esc(id)}|${path}"><b>Marking.</b> <button type="button" class="mode-btn" data-act="marking" data-item="${esc(id)}" title="Switch between start at full and start at zero">${item.marking === "zero" ? "Start at zero" : "Start at full"}</button>
     <div class="rb-rows">${n.rubric.map((c, j) => `<div class="rb-line">
       <input class="rb-d ${num(c.delta) < 0 ? "neg" : num(c.delta) > 0 ? "pos" : ""}" inputmode="decimal" data-item="${esc(id)}" data-f="${f(`rubric.${j}.delta`)}" data-t="num" value="${num(c.delta) > 0 ? "+" : ""}${fmtNum(c.delta)}" aria-label="Points">
       <input class="rb-t" data-item="${esc(id)}" data-f="${f(`rubric.${j}.text`)}" value="${esc(c.text)}" placeholder="Comment" aria-label="Comment">

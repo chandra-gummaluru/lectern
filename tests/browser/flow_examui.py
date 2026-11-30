@@ -102,6 +102,19 @@ def main():
         page.screenshot(path=f"{OUT}/221b-exam-part.png")
         page.keyboard.press("Control+s"); page.wait_for_timeout(2000)
 
+        # A row of cells: its answers typed into the cells themselves, one each; + and − change how many.
+        page.locator(X + "#sd-outline .ol-row", has_text="Write 13 in binary").click(); page.wait_for_timeout(300)
+        cells = X + ".blk.q.sel .c-cells.live .cin"
+        n0 = page.locator(cells).count()
+        page.locator(cells).first.click(); page.keyboard.press("Control+a"); page.keyboard.type("10")
+        assert [page.locator(cells).nth(k).input_value() for k in range(2)] == ["1", "0"], "one a cell, on to the next"
+        page.click(X + ".blk.q.sel [data-act='cell-add']"); page.wait_for_timeout(200)
+        assert page.locator(cells).count() == n0 + 1
+        page.keyboard.press("Control+s"); page.wait_for_timeout(2000)
+        c = next(v for it in exam()["items"] if it.get("kind") == "question" for v in it["variants"] if "binary" in v["body"])
+        cc = next(x for x in c["comps"].values() if x["kind"] == "cells")
+        assert cc["n"] == n0 + 1 and cc["ans"].startswith("1,0"), cc
+
         # The previews: read-only, as each PDF prints.
         for view, name in (("student", "Student Copy"), ("guide", "Marking Guide")):
             page.click(X + f".sd-tog [data-v='{view}']"); page.wait_for_timeout(500)

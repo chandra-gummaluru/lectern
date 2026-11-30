@@ -1302,6 +1302,46 @@ button.ic.trash:hover:not(:disabled), button.ic.x:hover:not(:disabled), button.c
 .qbar { position: sticky; top: var(--tbh, 57px); z-index: 15; zoom: 1 !important; box-sizing: border-box; width: auto; min-height: 46px; margin: -24px -40px 24px; padding: 4px max(12px, calc((100% - 21.59cm * var(--zoom)) / 2)); border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: var(--bar); box-shadow: none; }
 .qbar .tb-b:disabled, .qbar .tb-w:disabled { opacity: .35; cursor: default; background: transparent; }
 .qbar-hint { font-size: 13px; color: var(--ink-3); padding-right: 6px; }
+
+/* Adding an option: another option, faint, a + in its circle (or box). */
+.add-opt.ghost-opt { display: flex; align-items: center; gap: 6px; font-weight: 400 !important; height: auto; padding: 0; border: 0 !important; background: none !important; color: #a3a7ad !important; font: italic inherit; font-family: inherit; font-size: inherit; zoom: 1; }
+.ghost-opt .ghost { display: inline-grid; place-items: center; border: 1.5px dashed #b8babe; color: #a3a7ad; font: 600 .42cm/1 var(--font-ui); font-style: normal; }
+.ghost-opt:hover, .ghost-opt:hover .ghost { color: #a67c00 !important; border-color: #c99a06; }
+.ghost-opt > span:last-child { font-style: italic; }
+
+/* An answer piece in the selected question: typed into where it prints. */
+.chip.live { cursor: default; }
+.c-cells.live span, .c-box.live, .c-blank.live { position: relative; }
+.chip .cin { width: 100%; height: 100%; box-sizing: border-box; margin: 0; padding: 0 2px; border: 0; background: transparent; color: var(--accent-ink, #8a6800); font: inherit; text-align: center; outline: none; }
+.c-blank.live .cin { text-align: left; height: 1.3em; }
+.c-box.live:not(.c-num) .cin { text-align: left; vertical-align: top; }
+.chip .cin:focus { background: #fff6d8; box-shadow: inset 0 0 0 2px rgb(201 154 6 / .45); }
+.cells-adj, .cmore { zoom: calc(1 / var(--zoom)); }
+.cells-adj { display: inline-flex; gap: 2px; margin-left: 6px; vertical-align: middle; }
+.cells-adj button, .cmore { width: 22px; height: 22px; padding: 0; border: 1.5px dashed #c9cbcf; border-radius: 5px; background: transparent; color: #80848b; font: 600 14px/1 var(--font-ui); cursor: pointer; vertical-align: middle; }
+.cmore { margin-left: 4px; border-style: solid; border-color: transparent; }
+.cells-adj button:hover:not(:disabled), .cmore:hover { border-color: #c99a06; color: #a67c00; }
+.cells-adj button:disabled { opacity: .35; cursor: default; }
+
+/* The answer's circle (or box) in the selected question or part: gold while you edit it. */
+.mode-edit .sel .dot.on { background: #c99a06; border-color: #c99a06; }
+.mode-edit .sel .sq.on { border-color: #c99a06; color: #a67c00; }
+
+/* Taking a piece out: a small round × on its corner when you point at it (an option, like every piece). */
+.xbadge { position: absolute; top: -9px; right: -9px; z-index: 2; display: grid; place-items: center; width: 20px; height: 20px; padding: 0; border: 1px solid #dfe0e2; border-radius: 50%; background: #fff; color: #4a4f57; box-shadow: 0 1px 3px rgb(0 0 0 / .15); cursor: pointer; zoom: calc(1 / var(--zoom)); }
+.xbadge svg { width: 10px; height: 10px; }
+.xbadge:hover { border-color: var(--danger); color: var(--danger); }
+.opt-row { padding-right: 6px; }
+.opt-row .opt-x { opacity: 0; transition: opacity .1s; }
+.opt-row:hover .opt-x, .opt-row:focus-within .opt-x { opacity: 1; }
+.ghost-opt .ghost { width: .5cm; height: .5cm; box-sizing: border-box; flex: none; font-size: .36cm; }
+.add-opt.ghost-opt { gap: 6px; line-height: 1; zoom: 1 !important; }
+
+.chip.live { position: relative; }
+.c-cells.live, .c-frac.live { position: relative; }
+.c-cells.live > .comp-x { width: 20px !important; height: 20px !important; border: 1px solid #dfe0e2 !important; margin: 0; }
+.chip.live .comp-x { opacity: 0; transition: opacity .1s; }
+.chip.live:hover .comp-x, .chip.live:focus-within .comp-x { opacity: 1; }
 </style>
 </head>
 <body>
@@ -2255,6 +2295,51 @@ function compHTML(c) {
   }
   return "";
 }
+// In the selected question, an answer piece is typed into where it prints: each cell, box or blank is a text box.
+// A row of cells has a + and a − after it; ⋯ has the size, the marks and Remove.
+function liveCompHTML(c) {
+  const inp = (k, v, j) => `<input class="cin" data-k="${k}"${j != null ? ` data-j="${j}"` : ""} value="${esc(v ?? "")}" spellcheck="false" autocomplete="off" aria-label="${k === "num" ? "Top" : k === "den" ? "Bottom" : j != null ? `Cell ${j + 1}` : "Answer"}">`;
+  const x = `<button type="button" class="xbadge comp-x" data-act="comp-rm" title="Remove" aria-label="Remove"><svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M2 2l6 6M8 2 2 8"/></svg></button>`;
+  const more = `<button type="button" class="cmore" data-act="comp-more" title="Size${c.kind === "cells" ? ", cells" : ""}, marks" aria-label="Size and marks">⋯</button>`;
+  switch (c.kind) {
+    case "blank": return `<span class="c-blank live" style="width:${esc(cm(c.len))}">${inp("ans", c.ans)}${x}</span>${more}`;
+    case "box": return `<span class="c-box live" style="width:${esc(cm(c.w))};height:${esc(cm(c.h))}">${inp("ans", c.ans)}${x}</span>${more}`;
+    case "num": return `<span class="c-box c-num live" style="width:${esc(cm(c.w))}">${inp("ans", c.ans)}${x}</span>${more}`;
+    case "frac": return `<span class="c-frac live">${x}<span class="c-box c-num live" style="width:${esc(cm(c.w))}">${inp("num", c.num)}</span><i></i><span class="c-box c-num live" style="width:${esc(cm(c.w))}">${inp("den", c.den)}</span></span>${more}`;
+    case "cells": { const n = Math.min(30, Math.max(1, Math.round(num(c.n)) || 1)), xs = String(c.ans || "").split(","), sz = esc(cm(c.cell));
+      return `<span class="c-cells live">${Array.from({ length: n }, (_, k) => `<span style="width:${sz};height:${sz}">${inp("ans", (xs[k] || "").trim(), k)}</span>`).join("")}${x}</span>`
+        + `<span class="cells-adj"><button type="button" data-act="cell-add" title="Another cell" aria-label="Another cell">+</button><button type="button" data-act="cell-rm" title="One cell fewer" aria-label="One cell fewer"${n <= 1 ? " disabled" : ""}>−</button></span>${more}`; }
+  }
+  return "";
+}
+function setLive(chip, on) {
+  const { node } = compOwner(chip), c = node && node.comps[chip.dataset.c]; if (!c) return;
+  if (on === chip.classList.contains("live")) return;
+  chip.classList.toggle("live", on); chip.innerHTML = on ? liveCompHTML(c) : compHTML(c);
+}
+let cinUndo = null;
+stage.addEventListener("input", e => {
+  const t = e.target; if (!t.matches || !t.matches(".cin")) return;
+  e.stopPropagation();
+  const chip = t.closest(".chip"), { rich, node } = compOwner(chip), c = node.comps[chip.dataset.c]; if (!c) return;
+  if (cinUndo !== chip) { pushUndo(); cinUndo = chip; }
+  if (c.kind === "cells") {
+    c.ans = $$(".cin", chip).map(i => i.value.trim().replace(/,/g, "")).join(",").replace(/,+$/, "");
+    if (e.inputType && e.inputType.startsWith("insert") && t.value.length >= 1) { const nx = $(`.cin[data-j="${+t.dataset.j + 1}"]`, chip); if (nx) { nx.focus(); nx.select(); } }
+  } else c[t.dataset.k] = t.value;
+  unsaved = true; refreshSoon();
+}, true);
+stage.addEventListener("keydown", e => {
+  const t = e.target; if (!t.matches || !t.matches(".cin")) return;
+  e.stopPropagation();   // not the text box's keys (Tab, Enter)
+  const chip = t.closest(".chip"), j = t.dataset.j != null ? +t.dataset.j : null;
+  const go = d => { const x = $(`.cin[data-j="${j + d}"]`, chip); if (x) { e.preventDefault(); x.focus(); x.select(); } };
+  if (j != null && e.key === "Backspace" && !t.value) go(-1);
+  if (j != null && e.key === "ArrowLeft" && t.selectionStart === 0) go(-1);
+  if (j != null && e.key === "ArrowRight" && t.selectionStart === t.value.length) go(1);
+  if (e.key === "Enter" || e.key === "Escape") { e.preventDefault(); t.blur(); }
+}, true);
+stage.addEventListener("focusout", e => { if (e.target.matches && e.target.matches(".cin")) cinUndo = null; });
 // In a rich text box, an answer component is a chip that looks like the printed piece.
 const chipHTML = (id, c) => `<span class="chip" contenteditable="false" data-c="${id}" data-act="comp" title="${COMPS[c.kind].label}: click to set its answer">${compHTML(c)}</span>`;
 
@@ -2278,8 +2363,8 @@ function nodeHTML(n, ctx) {
   if (n.type === "mc" || n.type === "ms") {
     h.push(`<div class="pq-opts lay-${n.layout}">${n.options.map((o, j) => `<div class="opt-row"><button type="button" class="${n.type === "ms" ? "sq" : "dot"}${o.correct ? " right" : ""}${o.correct && showSol ? " on" : ""}" data-act="optok" data-j="${j}" data-item="${esc(id)}" data-p="${path}" title="${o.correct ? "Correct answer" : "Mark as correct"}"></button>
         ${richIn(id, f(`options.${j}.text`), o.text, null, `Option ${j + 1}`, "opt-text")}
-        ${!E ? "" : `<button type="button" class="ic sm trash opt-x" data-act="optdel" data-j="${j}" data-item="${esc(id)}" data-p="${path}" title="Delete this option" aria-label="Delete this option">${svg("trash")}</button>`}</div>`).join("")}
-      ${!E ? "" : `<button type="button" class="add-opt" data-act="optadd" data-item="${esc(id)}" data-p="${path}">${pic("plus")}Option</button>`}</div>`);
+        ${!E ? "" : `<button type="button" class="opt-x xbadge" data-act="optdel" data-j="${j}" data-item="${esc(id)}" data-p="${path}" title="Delete this option" aria-label="Delete this option"><svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M2 2l6 6M8 2 2 8"/></svg></button>`}</div>`).join("")}
+      ${!E ? "" : `<button type="button" class="add-opt ghost-opt" data-act="optadd" data-item="${esc(id)}" data-p="${path}" title="Add an option"><span class="${n.type === "ms" ? "sq" : "dot"} ghost" aria-hidden="true">+</span><span>Add an option</span></button>`}</div>`);
   }
   if (showSol && (E || String(n.solution || "").trim())) h.push(`<div class="pq-sol"><b>${n.type === "written" ? "Solution." : "Explanation."}</b>${richIn(id, f("solution"), n.solution, null, n.type === "written" ? "Type the solution…" : "Optional explanation…", "sol-body")}</div>`);
   if (showMark) h.push(E ? rubricHTML(n, id, f, path, item) : rubricView(n, item));
@@ -2706,11 +2791,12 @@ function blanksToMarks(rich, n) {
   const pf = `${fieldParent(rich.dataset.f)}.points`, inp = $$(".pt-in").find(i => i.dataset.item === rich.dataset.item && i.dataset.f === pf);
   if (inp && document.activeElement !== inp) inp.value = fmtNum(n.points);
 }
-function editComp(chip) {
+function editComp(chip, more) {
   const { rich, it, node } = compOwner(chip), id = chip.dataset.c, c = node.comps[id]; if (!c) return;
+  if (chip.classList.contains("live") && !more) return;   // its answers are typed into it
   const field = (k, label, w = "") => `<label class="pf${w}"><span>${label}</span><input data-c="${k}" value="${esc(c[k])}"></label>`;
   const size = c.kind === "blank" ? field("len", "Length", " s") : c.kind === "box" ? field("w", "Width", " s") + field("h", "Height", " s") : c.kind === "cells" ? field("n", "Cells", " s") + field("cell", "Cell size", " s") : field("w", "Width", " s");
-  const ans = c.kind === "frac" ? field("num", "Top") + field("den", "Bottom") : field("ans", c.kind === "cells" ? "Answers, separated by commas" : "Answer");
+  const ans = more ? "" : c.kind === "frac" ? field("num", "Top") + field("den", "Bottom") : field("ans", c.kind === "cells" ? "Answers, separated by commas" : "Answer");
   // With two or more blanks in a question, each can be worth its own marks (empty: an even share of what's left).
   const many = usedComps(node).length > 1;
   const marks = many ? `<label class="pf s"><span>Marks</span><input data-c="pts" value="${esc(c.pts ?? "")}" placeholder="${esc(fmtNum(blankShare(node, id)))}" inputmode="decimal" title="What this blank is worth. Leave it empty for an even share of the question's marks."></label>` : "";
@@ -2722,7 +2808,7 @@ function editComp(chip) {
       if (first) { pushUndo(); first = false; }
       c[k] = k === "n" ? num(e.target.value) : e.target.value; unsaved = true;
       if (k === "pts") blanksToMarks(rich, node);
-      chip.innerHTML = compHTML(c); refreshSoon();
+      chip.innerHTML = chip.classList.contains("live") ? liveCompHTML(c) : compHTML(c); refreshSoon();
     });
     pop.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); closePops(); } });
     $('[data-pa="done"]', pop).onclick = closePops;
@@ -2783,6 +2869,7 @@ function syncTex() {
   const sel = ui.output === "edit" && ui.sel && ui.sel !== "cover" ? selEl() : null;
   $$("#sheet .blk.q :is(.pq-sol, .pq-mark, .add-opt, .add-sub, .add-space, .opt-x)").forEach(e => e.classList.toggle("shown", !!sel && ownerOf(e) === sel));
   $$("#sheet .texed-in").forEach(box => { if (!sel || ownerOf(box) !== sel) closeTex(box); });
+  $$("#sheet .blk.q .chip[data-c]").forEach(ch => setLive(ch, !!sel && ownerOf(ch) === sel));
   if (sel) sel.querySelectorAll(".rchip.block").forEach(c => { if (ownerOf(c) === sel) openTex(c, false); });
 }
 // (An inline chip, in a line of text, opens the same way when it's clicked.)
@@ -3057,6 +3144,15 @@ function act(b, e) {
       return editComp(chip);
     }
     case "comp": return editComp(b);
+    case "comp-more": return editComp(b.closest(".chip"), true);
+    case "comp-rm": { const chip = b.closest(".chip"), { rich } = compOwner(chip); pushUndo(); chip.remove(); syncEd(rich); return; }
+    case "cell-add": case "cell-rm": {
+      const chip = b.closest(".chip"), { node } = compOwner(chip), c = node.comps[chip.dataset.c]; if (!c) return;
+      pushUndo(); c.n = Math.min(30, Math.max(1, (Math.round(num(c.n)) || 1) + (b.dataset.act === "cell-add" ? 1 : -1)));
+      if (b.dataset.act === "cell-rm") c.ans = String(c.ans || "").split(",").slice(0, c.n).join(",").replace(/,+$/, "");
+      unsaved = true; chip.innerHTML = liveCompHTML(c); refreshSoon();
+      const last = $$(".cin", chip).pop(); if (last && b.dataset.act === "cell-add") last.focus(); return;
+    }
     case "chipedit": return editChip(b, false);
     case "img": {
       const r = targetRich(false); if (!r) return;

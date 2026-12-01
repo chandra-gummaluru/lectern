@@ -3067,7 +3067,7 @@ const seg = (act, opts, cur) => `<div class="seg" role="group">${opts.map(([v, l
 function render() {
   syncNames();
   if (tabs && !tabs.includes("students") && ui.view === "students" && !ui.student) ui.view = "grades";   // in Lectern: no Students list (a student's page opens from the grades)
-  if (!$("#view")) stage.innerHTML = `<div class="gshell" id="view"></div><section class="dock" id="dock" aria-label="Checks and summary"></section>`;
+  if (!$("#view")) stage.innerHTML = `<div class="gshell" id="view"></div>`;   // (no dock along the bottom: drawDock finds none)
   closePops();
   const views = [["evals", "Evaluations"], ["students", "Students"], ["stats", "Statistics"], ["grades", "Grades"], ["settings", "Settings"]].filter(([v]) => !tabs || tabs.includes(v));
   $("#tb-view").innerHTML = views.length > 1 ? seg("view", tabs ? views.sort((a, b) => tabs.indexOf(a[0]) - tabs.indexOf(b[0])) : views, ui.view) : "";
@@ -4875,6 +4875,7 @@ ctx.addEventListener("change", e => {
 // ── The dock: checks and a summary of the class ──────────────────────
 let dockOpen = (() => { try { return localStorage.getItem("grade-builder.dock") === "open"; } catch (_) { return false; } })();
 function drawDock() {
+  document.body.classList.remove("dock-open");
   const el = $("#dock"); if (!el) return;
   const probs = bookChecks(), res = enrolled().map(s => studentResult(s.num)), nDrop = model.students.length - enrolled().length;
   const cur = enrolled().map(s => courseGrade(s.num).g).filter(x => x != null), avg = cur.length ? cur.reduce((a, b) => a + b, 0) / cur.length : null;

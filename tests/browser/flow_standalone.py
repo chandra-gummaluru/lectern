@@ -33,7 +33,7 @@ def main():
         page.reload(); page.wait_for_timeout(1500); shot("50-grades-home")
         print("grades home:", path())
         page.click(".pcard[data-k='0']"); page.wait_for_timeout(1200); shot("51-grades-open")
-        print("grades open:", path(), "| dock:", page.inner_text(".dock-bar").replace("\n", " "))
+        print("grades open:", path()); assert not page.locator(".dock").count(), "the dock is back"
         page.click("#tb-view button[data-v='students']"); page.wait_for_timeout(400)
         page.click("text=Castillo"); page.wait_for_timeout(600); shot("52-grades-student")
         print("student:", path())

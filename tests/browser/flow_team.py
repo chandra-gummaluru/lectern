@@ -63,13 +63,13 @@ def main():
         expect(row.locator(".plc-in")).to_have_value("Bahen Centre for Information Technology")
         row = add_time(me, "3", "10:00", "11:00")   # the next one starts from the last: same times, same place and room
         expect(row.locator(".plc-room")).to_have_value("BA 1170")
-        me.wait_for_timeout(1500); expect(me.locator("#gr-status")).to_have_text("Saved")
+        me.wait_for_timeout(1500); expect(me.locator("#gr-status")).to_have_text("")
         me.screenshot(path=f"{OUT}/190-group.png", full_page=True)
         me.locator("#lt-path button", has_text="csc258 / f26").click()
         new_section(me, "TUT0101")
         expect(me.locator("#gr-kick")).to_have_text("Tutorial Section")
         add_time(me, "4", "3 pm", "4 pm", "BA 2135")
-        me.wait_for_timeout(1500); expect(me.locator("#gr-status")).to_have_text("Saved")
+        me.wait_for_timeout(1500); expect(me.locator("#gr-status")).to_have_text("")
         g = json.loads(srv.text("priv", "csc258/f26/groups.json"))["groups"]
         got = sorted((x["name"], x["kind"], tuple((i["day"], i["start"], i["end"], i["where"]) for i in x["items"])) for x in g)
         B = "BA 1170, Bahen Centre for Information Technology"
@@ -99,7 +99,7 @@ def main():
         row.locator('[data-k="start"]').fill("2 pm"); row.locator('[data-k="start"]').press("Tab")
         row.locator('[data-k="end"]').fill("16:00"); row.locator('[data-k="end"]').press("Tab")
         me.wait_for_timeout(1500)
-        expect(me.locator("#tm-status")).to_have_text("Saved")
+        expect(me.locator("#tm-status")).to_have_text("")
         me.screenshot(path=f"{OUT}/191-member.png", full_page=True)
         mine = list(json.loads(srv.text("priv", "csc258/f26/team.json"))["people"].values())[0]
         assert mine["office"] == "BA 4010" and [(x["kind"], x["day"], x["start"], x["end"]) for x in mine["times"]] == [("office", 2, "14:00", "16:00")], mine

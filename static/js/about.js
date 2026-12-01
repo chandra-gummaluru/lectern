@@ -63,7 +63,7 @@ export function aboutPage(ctx, r) {
   async function save() {
     if (saving) { again = true; return; }
     saving = (async () => {
-      try { st.sha = await Store.writeText(repo, path, JSON.stringify(st.data, null, 1) + "\n", "About", st.sha); status("Saved"); }
+      try { st.sha = await Store.writeText(repo, path, JSON.stringify(st.data, null, 1) + "\n", "About", st.sha); status(""); }
       catch (e) { status("Not saved", true); toast(e.conflict ? "About was changed somewhere else. Reload this page to see it; your last change wasn't saved." : `Couldn't save. ${e.message}`); }
       finally { saving = null; if (again) { again = false; save(); } }
     })();

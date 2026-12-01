@@ -53,7 +53,7 @@ def main():
         print("ada notes:", page.eval_on_selector_all(G + ".nt-item", "e => e.map(x => x.innerText.replace(/\\n/g, ' / '))"))
         page.go_back(); page.wait_for_timeout(600)
         page.locator(G + ".c-name button", has_text="Ito").click(); page.wait_for_timeout(500)
-        page.select_option(G + "[data-ed='fg-code']", "AII"); page.wait_for_timeout(300)
+        page.fill(G + ".fg-in", "AII"); page.keyboard.press("Enter"); page.wait_for_timeout(300)   # a special grade: its code, typed
         print("ken now:", page.input_value(G + ".fg-in"), "|", page.inner_text(G + "#fg-note"))
         page.screenshot(path=f"{OUT}/203-ken.png")
         # Delete asks first: Cancel keeps them; Delete deletes

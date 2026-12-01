@@ -55,7 +55,7 @@ def main():
         shot(page, "400-group-teams-off")
         page.check(G + "[data-tm-slot] [data-tm='on']"); page.wait_for_selector(G + "[data-tm-slot] [data-tm='max']")
         page.fill(G + "[data-tm-slot] [data-tm='max']", "2"); page.wait_for_timeout(1200)
-        expect(page.locator(G + "[data-tm-slot] .stm-st")).to_have_text("Saved", timeout=5000)
+        expect(page.locator(G + "[data-tm-slot] .stm-st")).to_have_text("", timeout=5000)   # saved: it says nothing
         shot(page, "401-group-teams-on")
         # An evaluation in the group says its teams are the group's.
         page.click(".lt-step:has-text('Evaluations')"); page.wait_for_selector(G + ".erow[data-id='l3']")

@@ -50,7 +50,7 @@ def main():
         me.wait_for_selector("[data-fu]")
         me.screenshot(path=f"{OUT}/182-lecture.png")
         me.wait_for_timeout(1500)
-        expect(me.locator("#lw-status")).to_have_text("Saved")
+        expect(me.locator("#lw-status")).to_have_text("")
         saved = json.loads(srv.text("priv", "csc258/f26/lectures.json"))
         wk7 = [w for w in saved["weeks"] if w.get("label") == "Week 7"][0]
         assert wk7["cards"][0]["title"] == "Adders and ALUs" and wk7["cards"][0]["files"][0]["url"].endswith("/p/chandra/csc258/f26/lectures/lec13.pdf"), wk7["cards"][0]

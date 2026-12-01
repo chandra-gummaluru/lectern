@@ -2097,15 +2097,7 @@ body.stm-dragging .stm-g .stm-subs { min-height: 44px; }
 .lt-blocks .lt-st-list { max-height: none; }
 .lt-blocks .lt-st-list.open { max-height: 70vh; overflow-y: auto; }
 .lt-blocks > .lt-part > .lt-part-text { padding: 0; margin: 0 0 10px; }
-/* Home: the offerings as tiles, like the offering's own parts (no large icon or term behind them). */
-.lt-ochip-bg, .lt-tbox-bg { display: none !important; }
-.lt-older { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
-@media (max-width: 900px) { .lt-older { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.lt-ochip { border-radius: 12px; padding: 18px 20px; min-height: 150px; gap: 6px; }
-.lt-ochip .lt-oicon svg { width: 22px; height: 22px; }
-.lt-ochip-m b { font: 500 24px/1.15 var(--font-serif); }
-.lt-ochip-t { font: 13.5px/1.45 var(--font-ui); color: var(--home-ink-2); }
-.lt-ochip-st { margin-top: auto; font: 12.5px var(--font-ui) !important; color: var(--home-ink-3) !important; }
+/* Home: the Course Pages heading, right above the line saying where they're public. */
 .lt-blk-h + .lt-src { margin-top: 0; }
 .lt-src + .lt-sec { margin-top: 30px; }
 /* Your Account: a profile card (initials, name, how many offerings), then lists. */

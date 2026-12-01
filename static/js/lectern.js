@@ -654,6 +654,8 @@ Lectern.fillScans = root => { if (!root || !S.route.c) return;
     const el = SC.get(`${curOwner()}/${S.route.c}/${S.route.t}/${f}`); if (el && el._view.fillDl) el._view.fillDl(); }); };
 Lectern.fillDiscussions = fillDiscussions;
 Lectern.kit = Kit;   // the Kit's pieces (kit.js), for the tools hosted in Lectern
+// Who's signed in, and their role in this offering (for notes: who wrote each one).
+Lectern.me = () => { const r = S.route, role = r.c && r.t ? roleIn(r.c, r.t) : "owner"; return { name: (S.user && (S.user.name || S.user.email)) || "", role: ROLE_NAME[role] || "", team: role !== "ta" && role !== "staff" }; };
 function renderPage() {
   renderBar();
   const r = S.route;
@@ -1005,7 +1007,7 @@ function saveAboutSoon(c, t, o, v) {
       const st = () => $("#lt-about-st");
       try {
         v.sha = await Store.writeText(area(Store.PRIV, o), `${c}/${t}/about.json`, JSON.stringify(v.data, null, 1) + "\n", "Title and description", v.sha);
-        if (st()) st().textContent = "Saved";
+        if (st()) st().textContent = "";
       } catch (e) {
         if (st()) { st().textContent = "Not saved"; st().classList.add("bad"); }
         toast(e.conflict ? "The title or description changed somewhere else. Reload to see it; your last change wasn't saved." : `Couldn't save. ${e.message}`);
@@ -1032,7 +1034,6 @@ function offeringPage(c, t) {
       <div class="lt-off-acts"><a class="lt-btn" id="lt-view-page" href="${esc(hubURL(c, t))}" target="_blank" rel="noopener" title="The course page, as students see it">${ICON.page}View Course Page</a>${edit ? `<button type="button" class="lt-btn lt-trash" id="lt-del-off" title="Delete this course offering…" aria-label="Delete this course offering">${ICON.trash}</button>` : ""}</div>
     </div>
     <div class="lt-about" id="lt-about"></div>
-    ${edit ? `<p class="lt-pagevis" id="lt-pagevis"></p>` : ""}
     ${loading ? `<p class="lt-note">Checking what it has…</p>` : ""}
     ${S.listError ? `<p class="lt-note err">Couldn't read your courses. ${esc(S.listError.message)}</p>` : ""}
     ${role === "staff" ? `<p class="lt-note">As staff you decide accommodation requests (any section's), and can look at everything else here, but not change it.</p>` : ""}
@@ -1548,8 +1549,8 @@ async function syncScheme(c, t, o) {
 // (course.json's page.tabs), saved straight away.
 const HUB_PARTS = [["announcements", "Announcements"], ["lectures", "Activities"], ["evaluations", "Evaluations"], ["about", "About the Course"], ["accommodations", "My Requests"]];
 // Who sees each part of the course page (course.json's page.tabs): a corner button on its tile, clicked round
-// public → enrolled → hidden (My Requests: enrolled or hidden). About and the Sign In button: a line under the
-// description. Each click reads the latest course.json and changes just that.
+// public → enrolled → hidden (My Requests: enrolled or hidden). Each click reads the latest course.json and
+// changes just that. (The course page's Sign in button is there when something is for enrolled students.)
 async function pageVis(c, t) {
   const o = curOwner(), repo = area(Store.PUB, o), path = `${c}/${t}/course.json`;
   const mine = () => S.route.page === "offering" && S.route.c === c && S.route.t === t;
@@ -1580,14 +1581,6 @@ async function pageVis(c, t) {
         const nx = id === "accommodations" ? (v === "hidden" ? "enrolled" : "hidden") : Kit.VIS_NEXT[v];
         change(pg => { pg.tabs = { ...(pg.tabs || {}), [id]: STORE[nx] }; }, `Course page: ${NAME[id]} ${STORE[nx]}`, `${NAME[id] === "My Requests" ? "Accommodations" : NAME[id]} on the course page: ${VIS_SAID[nx]}.`); };
     });
-    const line = $("#lt-pagevis"); if (!line) return;
-    const sign = !(d.page && d.page.signInButton === false);
-    line.innerHTML = `<span>On the course page:</span><span class="lt-pv">About ${Kit.visButton(cur("about"), "", 'data-pv="about"')}</span>
-      <span class="lt-pv">Sign In Button ${Kit.visButton(sign ? "public" : "hidden", "", 'data-pv="signin" title="' + (sign ? "Shown. Click to hide it: then there are no discussions either." : "Hidden: no one signs in, so there are no discussions. Click to show it.") + '"')}</span>`;
-    line.querySelector('[data-pv="about"]').onclick = () => { const v = cur("about"), nx = Kit.VIS_NEXT[v];
-      change(pg => { pg.tabs = { ...(pg.tabs || {}), about: STORE[nx] }; }, `Course page: About the Course ${STORE[nx]}`, `About the Course: ${VIS_SAID[nx]}.`); };
-    line.querySelector('[data-pv="signin"]').onclick = () => change(pg => { if (sign) pg.signInButton = false; else delete pg.signInButton; }, `Course page: Sign In button ${sign ? "hidden" : "shown"}`,
-      sign ? "The course page has no Sign in button now, and no discussions." : "The Sign in button is back on the course page.");
   }
   draw();
 }

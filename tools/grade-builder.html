@@ -1935,6 +1935,66 @@ button.btn.add.add:hover:not(:disabled) { background: var(--accent-bg) !importan
 .set-show.set-big input { margin-top: 3px; }
 .set-show.set-big span { display: grid; gap: 3px; }
 .set-show.set-big small { font-size: 13px; color: var(--ink-3, #7a7f87); }
+
+/* The Gradebook: one table in a list (the Kit's). Each column an evaluation ("/ out of" under it), then the course grade. */
+.bk-lede { margin: -8px 0 20px; font-size: 14.5px; color: var(--ink-2, #4a4f57); }
+.bk-help { display: flex; flex-wrap: wrap; gap: 8px 20px; justify-content: space-between; margin: 12px 0 0; font-size: 13px; color: var(--ink-3, #7a7f87); }
+.bk-list .kit-count .dd-btn { font-size: 13.5px; }
+.bk-list .kit-count .dd-btn, .bk-list .kit-count .btn, .bk-list .kit-count .gfind, .bk-list .bk-sec { height: 34px; }
+.bk-list .gfind { width: 190px; margin: 0; }
+.bk-list .gdrop { margin: 0; font-size: 13px; }
+.bk-list .bk-scroll { border: 0; border-radius: 0; background: var(--home-card, #fff); max-height: none; }
+.bk-list.open .bk-scroll { max-height: calc(100vh - 260px); }
+.bk-grid { width: 100%; }
+.bk-grid th, .bk-grid td { border-right: 0; }
+.bk-grid thead th { background: var(--home-card, #fff); font: 600 10.5px/1.3 var(--font-ui, Inter, sans-serif); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3, #7a7f87); padding: 10px 12px; border-top: 0 !important; }
+.bk-grid thead th.c-ev, .bk-grid thead th.c-grade { text-align: right; }
+.bk-grid thead th .h-n { display: block !important; font: 600 10.5px/1.3 var(--font-ui, Inter, sans-serif) !important; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3, #7a7f87) !important; }
+.bk-grid thead th .h-t { font-size: 11.5px !important; color: var(--ink-3, #7a7f87); }
+.bk-grid .c-cell input.mk { height: 30px; }
+.bk-grid td { height: 46px; }
+.bk-grid .c-name { padding: 6px 12px 6px 18px !important; box-shadow: none !important; border-right: 0 !important; }
+.bk-grid td.c-grade .low { color: var(--danger); } .bk-grid td.c-grade .mid { color: #9a5b06; } .bk-grid td.c-grade .high { color: #2f7d4f; }
+.bk-grid td.c-grade .gp { font: 500 19px var(--font-serif, Georgia, serif); }
+.bk-page .bk-lede { margin: 2px 0 20px; }
+.bk-grid thead th .h-t { display: block; text-transform: none; letter-spacing: 0; font-weight: 500; }
+.bk-grid .c-name { min-width: 290px; max-width: 360px; left: 0; padding: 8px 12px 8px 18px; }
+.bk-grid .c-name button { display: flex; gap: 12px; align-items: center; text-align: left; width: 100%; }
+.bk-grid .c-name button:hover { text-decoration: none; }
+.bk-grid .c-name button:hover b { text-decoration: underline; }
+.bk-av { width: 32px; height: 32px; flex: none; border-radius: 50%; display: grid; place-items: center; background: #f1f0ec; border: 1px solid #e3e1db; font: 700 10.5px var(--font-ui, Inter, sans-serif); color: var(--ink-2, #4a4f57); }
+.bk-who { display: grid; min-width: 0; }
+.bk-who b { font: 500 17px/1.25 var(--font-serif, Georgia, serif); color: var(--ink, #1f2329); overflow: hidden; text-overflow: ellipsis; }
+.bk-who small { font: 12.5px var(--font-ui, Inter, sans-serif); color: var(--ink-3, #7a7f87); overflow: hidden; text-overflow: ellipsis; }
+.bk-grid .c-cell input.mk { text-align: right; padding-right: 12px; font-size: 14.5px; }
+.bk-grid .c-cell input.mk::placeholder { color: var(--ink-3, #7a7f87); }
+.bk-grid td.c-grade { text-align: right; padding-right: 18px; font: 500 19px var(--font-serif, Georgia, serif); }
+.bk-grid tbody tr:last-child td { border-bottom: 0; }
+.bk-list > .kit-more { border-top: 1px solid var(--home-line, #e6e5e1); }
+
+/* A student's page: Course Grade, the marks list's last row (tinted), its grade typed in place. Notes: a thread. */
+.acc-row.fg-row { background: #f8f4e6; border-top: 1px solid var(--line); align-items: center; }
+.acc-row.fg-row .acc-t b { font: 500 20px var(--font-serif, Georgia, serif); }
+.acc-row.fg-row .fg-side { margin-left: auto; display: flex; flex-direction: column; align-items: flex-end; }
+.acc-row.fg-row .fg-val { border: 0 !important; background: transparent !important; padding: 0 !important; min-width: 0 !important; box-shadow: none !important; height: auto !important; }
+.acc-row.fg-row .fg-in { width: 92px !important; height: 30px !important; text-align: right; border: 1px solid transparent !important; border-radius: 7px; background: transparent; font: 500 19px var(--font-serif, Georgia, serif) !important; padding: 0 2px !important; margin-right: -2px; }
+.acc-row.fg-row .fg-in:hover, .acc-row.fg-row .fg-in:focus { border-color: var(--line-2, #d9d7cf) !important; background: #fff; outline: none; }
+.acc-row.fg-row .fg-in::placeholder { color: inherit; opacity: 1; }
+.acc-row.fg-row .fg-val.low .fg-in { color: var(--danger); } .acc-row.fg-row .fg-val.mid .fg-in { color: #9a5b06; } .acc-row.fg-row .fg-val.high .fg-in { color: #2f7d4f; }
+.acc-row.fg-row .fg-val.code .fg-in { color: #1d4f91; }
+.acc-row.fg-row .fg-val.bad .fg-in { border-color: var(--danger) !important; }
+.acc-row.fg-row .fg-when { font-size: 11.5px; color: var(--ink-3, #7a7f87); }
+.acc-list .fg-gap { width: 94px; flex: none; }
+.acc-list .acc-t b { font: 500 17px/1.25 var(--font-serif, Georgia, serif); }
+.acc-list .acc-row.grp { background: #f8f4e6; }
+.acc-list .acc-row.grp .acc-t b { font-size: 20px; }
+.nt-thread { margin-top: 6px; }
+.nt-thread .nt-del { margin-left: auto; opacity: 0; }
+.nt-thread .kit-msg:hover .nt-del { opacity: 1; }
+.nt-thread .kit-msg-h { display: flex; align-items: center; gap: 8px; }
+.nt-thread .nt-md p { margin: 2px 0 0; }
+.nt-thread .nt-new { padding: 12px 18px 16px; background: #fbfaf7; border-top: 1px solid var(--line); }
+.nt-thread .nt-foot { display: flex; align-items: center; justify-content: space-between; margin-top: 8px; font-size: 12.5px; color: var(--ink-3, #7a7f87); }
 </style>
 </head>
 <body>
@@ -2149,7 +2209,7 @@ const BLANK_BOOK = () => ({ format: "grade-builder/1", course: { code: "", term:
 const newGroup = () => ({ id: uid(), name: "Assignments", short: "", weight: 20, keep: 1, members: [] });
 
 // A student's notes: a dated record, oldest first. (An older book kept one block of text: it becomes one undated note.)
-const noteList = v => Array.isArray(v) ? v.filter(n => n && String(n.text || "").trim()).map(n => ({ at: String(n.at || ""), text: String(n.text) }))
+const noteList = v => Array.isArray(v) ? v.filter(n => n && String(n.text || "").trim()).map(n => ({ at: String(n.at || ""), text: String(n.text), ...(n.by ? { by: String(n.by) } : {}), ...(n.role ? { role: String(n.role) } : {}) }))
   : String(v || "").trim() ? [{ at: "", text: String(v).trim() }] : [];
 const noteStamp = () => { const d = new Date(), z = n => String(n).padStart(2, "0"); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}T${z(d.getHours())}:${z(d.getMinutes())}`; };
 const noteWhen = at => { if (!at) return "Earlier"; const [d, t] = at.split("T"), x = new Date(d + "T00:00"); return `${x.toLocaleDateString("en-CA", { weekday: "short", month: "short", day: "numeric", year: "numeric" })}${t ? `, ${t}` : ""}`; };
@@ -2867,7 +2927,7 @@ function exportMenu(anchor) {
 // view: grades | evals | students. cell: the mark being edited ({ s, e }).
 const ui = { view: "grades", cell: null, find: "", sort: "name", sortDir: 1, showDropped: false, section: "", onlyAcc: false, student: "", stAcc: "", stFrom: "students", evalEd: "", groupEd: "",
   stats: { who: "all", picked: [], one: "", what: "grade", q: "" },
-  focus: "grade", fxPct: false, fxOff: {}, byTeam: true };   // fxPct stays off: marks are shown as points   // fxPct: show percentages instead of points   // in Lectern's Gradebook: the one evaluation shown (or "grade": the course grade)
+  focus: "all", fxPct: false, fxOff: {}, byTeam: true };   // fxPct stays off: marks are shown as points   // fxPct: show percentages instead of points   // in Lectern's Gradebook: the one evaluation shown (or "grade": the course grade)
 let GH_W = "GitHub", GH_ON = "on GitHub", GH_TO = "to GitHub";   // hosted by Lectern: "Lectern" (its server), or your folder
 const gh = { repo: "", branch: "main", token: "", path: "", sha: null, last: "" };
 let model = BLANK_BOOK();
@@ -2892,8 +2952,8 @@ const pushUndo = () => { undoStack.push(JSON.stringify(model)); if (undoStack.le
 // instructors and staff). The rest is disabled as it's drawn (lockDown), and a change that touches it anyway is undone.
 const ACCESS = () => (HOSTED && window.Lectern.access ? window.Lectern.access() : "all");
 const ED_OK = new Set(["rq-open", "open-accom", "acc-open", "acc-back", "done"]);
-const ACT_OK = { marks: new Set(["fx-team", "tm-open", "cell-st", "crumb", "ed-eval", "ed-group", "ed-student", "fx-filter", "fx-menu", "go-evals", "goto", "m-export", "only-acc", "sec", "sort", "st-pick", "st-unpick", "st-what-menu", "st-who-menu", "student", "up-marks", "view", "acc-cell"]),
-  view: new Set(["fx-team", "tm-open", "crumb", "ed-eval", "ed-group", "ed-student", "fx-filter", "fx-menu", "go-evals", "goto", "m-export", "only-acc", "sec", "sort", "st-pick", "st-unpick", "st-what-menu", "st-who-menu", "student", "view", "acc-cell"]) };
+const ACT_OK = { marks: new Set(["bk-more", "fx-team", "tm-open", "cell-st", "crumb", "ed-eval", "ed-group", "ed-student", "fx-filter", "fx-menu", "go-evals", "goto", "m-export", "only-acc", "sec", "sort", "st-pick", "st-unpick", "st-what-menu", "st-who-menu", "student", "up-marks", "view", "acc-cell"]),
+  view: new Set(["bk-more", "fx-team", "tm-open", "crumb", "ed-eval", "ed-group", "ed-student", "fx-filter", "fx-menu", "go-evals", "goto", "m-export", "only-acc", "sec", "sort", "st-pick", "st-unpick", "st-what-menu", "st-who-menu", "student", "view", "acc-cell"]) };
 const notMarks = m => JSON.stringify({ ...m, marks: null });
 let allowedBase = null;   // the model as it may be, apart from the marks (for "marks"), or entirely (for "view"): set as it's first drawn
 const baseOf = m => (ACCESS() === "marks" ? notMarks(m) : JSON.stringify(m));
@@ -3063,6 +3123,8 @@ function fxKeep(st, f) {
 }
 function focusHTML() {
   const evs = model.evals;
+  if (!evalById(ui.focus) && ui.focus !== "grade") ui.focus = "all";
+  if (ui.focus === "all" && evs.length && model.students.length) return bookHTML();
   const f = ui.focus === "grade" || evalById(ui.focus) ? ui.focus : (ui.focus = "grade"), e = f === "grade" ? null : evalById(f);
   const all = sortedStudents(), list = all.filter(st => fxKeep(st, f)), nDrop = model.students.length - enrolled().length;
   const sections = [...new Set(model.students.map(sectionOf).filter(Boolean))].sort();
@@ -3071,7 +3133,7 @@ function focusHTML() {
   const sortArrow = k => (ui.sort === k ? `<span class="h-sort${(ui.sortDir || 1) < 0 ? " down" : ""}">${svg("up")}</span>` : "");
   const sortable = (k, label) => `data-act="sort" data-v="${esc(k)}" aria-sort="${ui.sort === k ? ((ui.sortDir || 1) > 0 ? "ascending" : "descending") : "none"}" title="Sort by ${label}"`;
   // What to show: a dropdown of the course grade and every evaluation, each with its colour
-  const picker = `<button type="button" class="dd-btn fx-dd" data-act="fx-menu" aria-haspopup="listbox" style="--c:${e ? colorOf(e) : "#5f6166"}">${evIcon(e || "grade")}<span class="fx-ddn" title="${esc(e ? e.name : "Course Grade")}">${esc(e ? e.name : "Course Grade")}</span>${svg("caret")}</button>`;
+  const picker = fxPicker(e);
   const head = e
     ? `<tr><th class="c-name" ${sortable("name", "name")}>Student${sortArrow("name")}</th><th class="c-ev fx-mk" style="--c:${colorOf(e)}" ${sortable(e.id, esc(e.name))}><span class="h-n" title="${esc(e.name)}">${evIcon(e)}<span class="h-nt">${esc(String(e.name).split(":")[0])}</span>${sortArrow(e.id)}</span><span class="h-t">${ui.fxPct ? "%" : `/${outOf(e)}`}</span></th></tr>`
     : `<tr><th class="c-name" ${sortable("name", "name")}>Student${sortArrow("name")}</th><th class="c-ev fx-mk" style="--c:#5f6166" ${sortable("grade", "course grade")}><span class="h-n">${evIcon("grade")}Course Grade${sortArrow("grade")}</span><span class="h-t">%</span></th></tr>`;
@@ -3100,6 +3162,43 @@ function focusHTML() {
         ${nDrop ? `<label class="tb-check gdrop"><input type="checkbox" id="gdrop"${ui.showDropped ? " checked" : ""}> Show Dropped (${nDrop})</label>` : ""}<span class="spacer"></span><span class="fx-acts">${acts}</span></div>
       <div class="fx-main"><div class="gscroll fx-scroll"><table class="grid fx-grid${e ? "" : " fx-g"}"><thead>${head}</thead><tbody>${rows || `<tr><td colspan="2" class="g-nomatch">${all.length ? "No student matches the filters." : "No student matches."}</td></tr>`}</tbody></table></div>
     </div><aside class="fx-stats" id="fx-stats" aria-label="Statistics">${fxStatsHTML(f)}</aside></div>
+</div>`;
+}
+// What the Gradebook shows: All Evaluations (the table), the Course Grade, or one evaluation (with its statistics).
+const fxPicker = e => `<button type="button" class="dd-btn fx-dd" data-act="fx-menu" aria-haspopup="listbox" style="--c:${e ? colorOf(e) : "#5f6166"}">${evIcon(e || (ui.focus === "all" ? PIC.group && "grade" : "grade"))}<span class="fx-ddn" title="${esc(e ? e.name : ui.focus === "all" ? "All Evaluations" : "Course Grade")}">${esc(e ? e.name : ui.focus === "all" ? "All Evaluations" : "Course Grade")}</span>${svg("caret")}</button>`;
+// The Gradebook: one table, every evaluation a column ("/ out of" under its name), then the course grade. Its head
+// says the class average; its list's count row holds what's shown, Filter, Find a student and Upload Marks. Type a
+// mark in place: Tab and Enter move on. Twelve students at first; And N more opens the rest (and the table scrolls).
+function bookHTML() {
+  const evs = model.evals, all = sortedStudents(), list = all.filter(st => fxKeep(st, "grade")), nDrop = model.students.length - enrolled().length;
+  const sections = [...new Set(model.students.map(sectionOf).filter(Boolean))].sort();
+  const nf = fxFilters("grade").length, LIM = 12, shown = ui.bookAll || ui.find.trim() ? list : list.slice(0, LIM);
+  const su = summarize(enrolled().map(st => courseGrade(st.num).g));
+  const sortArrow = k => (ui.sort === k ? `<span class="h-sort${(ui.sortDir || 1) < 0 ? " down" : ""}">${svg("up")}</span>` : "");
+  const sortable = (k, label) => `data-act="sort" data-v="${esc(k)}" aria-sort="${ui.sort === k ? ((ui.sortDir || 1) > 0 ? "ascending" : "descending") : "none"}" title="Sort by ${label}"`;
+  const head = `<tr><th class="c-name" ${sortable("name", "name")}>Student${sortArrow("name")}</th>${evs.map(e => `<th class="c-ev${e.makeupFor ? " mk-col" : ""}" data-e="${esc(e.id)}" ${sortable(e.id, esc(e.name))}><span class="h-n">${esc(shortName(e))}${sortArrow(e.id)}</span><span class="h-t">/ ${outOf(e)}</span></th>`).join("")}<th class="c-grade" ${sortable("grade", "course grade")}><span class="h-n">Course Grade${sortArrow("grade")}</span><span class="h-t">%</span></th></tr>`;
+  const ini = st => initials(st);
+  const rows = shown.map(st => { const res = studentResult(st.num), mail = fieldVal(st, "email");
+    return `<tr data-s="${esc(st.num)}"${st.dropped || notMine(st) ? ` class="${[st.dropped ? "dropped" : "", notMine(st) ? "notmine" : ""].join(" ").trim()}"` : ""}><td class="c-name"><button type="button" data-act="student" data-s="${esc(st.num)}"><span class="bk-av" aria-hidden="true">${esc(ini(st))}</span><span class="bk-who"><b>${esc(st.name) || "<i>No name</i>"}</b><small>${esc([st.num, mail, st.dropped ? "Dropped" : ""].filter(Boolean).join(" · "))}${notMine(st) ? ` · <span class="nm-tag">Not your section</span>` : ""}</small></span></button></td>
+      ${evs.map(e => { const m = markOf(st.num, e.id), r = res.rows[e.id];
+        const reg = e.makeupFor && markOf(st.num, e.makeupFor), unused = reg && (reg.pts != null || ["aiv", "excused"].includes(statusOf(reg)));
+        return `<td class="c-cell ${cellClass(st.num, e, r)}${unused ? " mk-unused" : ""}"><input class="mk" data-s="${esc(st.num)}" data-e="${esc(e.id)}" value="${esc(cellView(m, r))}" placeholder="—" inputmode="decimal" spellcheck="false" autocomplete="off" aria-label="${esc(st.name || st.num)}, ${esc(shortName(e))}"${unused ? ' readonly tabindex="-1"' : ""}></td>`; }).join("")}
+      <td class="c-grade" data-grade="${esc(st.num)}">${gradeCell(st.num)}</td></tr>`; }).join("");
+  const nfBtn = `<button type="button" class="dd-btn fx-filt${nf ? " on" : ""}" data-act="fx-filter" aria-haspopup="true">${svg("filter")}Filter${nf ? `<b class="fx-nf">${nf}</b>` : ""}${svg("caret")}</button>`;
+  return `<div class="page-in xwide bk-page"><div class="pg-head"><div class="pg-title"><h1>Gradebook</h1></div><span class="spacer"></span>
+      ${HOSTED ? `<button type="button" class="btn" data-act="view" data-v="settings" title="Grade ranges, rounding and course rules">${PIC.gear || ""}Grade Settings</button>` : ""}</div>
+    ${su.n ? `<p class="bk-lede">Class average ${r1(su.mean)}% · Median ${r1(su.med)}%${su.low ? ` · ${su.low} under 50%` : ""}</p>` : ""}
+    ${emailNoticeHTML()}
+    <div class="kit-list bk-list${ui.bookAll ? " open" : ""}"><div class="kit-count"><span>${list.length} student${list.length === 1 ? "" : "s"}</span><div class="kit-tools">
+      ${fxPicker(null)}${nfBtn}
+      ${sections.length > 1 ? `<select class="bk-sec" data-bk-sec aria-label="Which ${esc(filterField().label.toLowerCase())}"><option value="">All ${esc(filterField().label.toLowerCase())}s</option>${sections.map(x => `<option${ui.section === x ? " selected" : ""}>${esc(x)}</option>`).join("")}</select>` : ""}
+      <input class="gfind" id="gfind" type="search" placeholder="Find a student" value="${esc(ui.find)}" aria-label="Find a student">
+      ${nDrop ? `<label class="tb-check gdrop"><input type="checkbox" id="gdrop"${ui.showDropped ? " checked" : ""}> Dropped (${nDrop})</label>` : ""}
+      <button type="button" class="btn" data-act="up-marks" title="A CSV: student ID, then a column per evaluation, headed with its name">${svg("upload")}Upload Marks</button></div></div>
+      <div class="gscroll bk-scroll"><table class="grid bk-grid"><thead>${head}</thead><tbody>${rows || `<tr><td colspan="${evs.length + 2}" class="g-nomatch">${all.length ? "No student matches." : "No students yet."}</td></tr>`}</tbody></table></div>
+      ${list.length > shown.length ? `<button type="button" class="kit-more" data-act="bk-more">And ${list.length - shown.length} more</button>` : ""}</div>
+    <p class="bk-help">Click a mark to type over it; Tab and Enter move to the next. A dash is not marked yet.
+      <span class="legend"><i class="lg missed"></i>zero <i class="lg rw"></i>weight moved <i class="lg mu"></i>made up <i class="lg dr"></i>not counted <i class="lg ov"></i>accommodation</span></p>
 </div>`;
 }
 // ── Student teams (Lectern): an evaluation done in teams has a By Team view, one mark per team ──
@@ -3253,6 +3352,7 @@ stage.addEventListener("change", e => {
   const t = e.target;
   if (t.dataset.pol && t.tagName === "SELECT") { const row = t.closest("[data-fail]"), x = model.policies.autofail.find(y => y.id === row.dataset.fail); if (x) change(() => { x[t.dataset.pol] = t.value; }); return; }
   if (t.id === "gdrop") { ui.showDropped = t.checked; return render(); }
+  if (t.matches("[data-bk-sec]")) { ui.section = t.value; return render(); }
   if (t.dataset && t.dataset.pshow) return change(() => { model.policies.show = Object.assign({}, model.policies.show, { [t.dataset.pshow]: t.checked }); });
 
 });
@@ -4004,7 +4104,7 @@ document.addEventListener("click", ev => {
   }
   if (a === "nt-add" || a === "nt-del") {   // the student's notes: add one (dated now), or delete one
     const s = model.students.find(x => x.num === m.dataset.student), ns = noteList(s.notes);
-    if (a === "nt-add") { const rt = $("[data-nt-rt]", m), ta = $('[data-ed="nt-text"]', m), v = (rt && rt.__rt ? rt.__rt.get() : ta ? ta.value : "").trim(); if (!v) return (rt ? $(".rt-ed", rt) : ta).focus(); ns.push({ at: noteStamp(), text: v }); }
+    if (a === "nt-add") { const rt = $("[data-nt-rt]", m), ta = $('[data-ed="nt-text"]', m), v = (rt && rt.__rt ? rt.__rt.get() : ta ? ta.value : "").trim(); if (!v) return (rt ? $(".rt-ed", rt) : ta).focus(); const me = HOSTED && window.Lectern.me ? window.Lectern.me() : null; ns.push({ at: noteStamp(), text: v, ...(me && me.name ? { by: me.name, role: me.role } : {}) }); }
     else ns.splice(+b.dataset.v, 1);
     change(() => { if (ns.length) s.notes = ns; else delete s.notes; });
     return m.classList.contains("on-page") ? render() : drawStudentEditor();
@@ -4422,27 +4522,29 @@ function fgNote(n) {
   const own = model.finals[n], calc = calcGrade(n), ct = calc.code ? `${calc.code} (${codeName(calc.code)})` : calc.g != null ? `${gradeText(calc)}%` : "N/A";
   if (own && own.code) return `${esc(codeName(own.code))}, set by hand · Calculated: ${esc(ct)}`;
   if (own) return `Set by hand · Calculated: ${esc(ct)}`;
-  return calc.notes.length ? esc(calc.notes.join(" · ")) : calc.g == null && !calc.code ? "Calculated: N/A" : "Calculated · click to change it";
+  return calc.notes.length ? esc(calc.notes.join(" · ")) : calc.g == null && !calc.code ? "Nothing marked yet, so it's IPR. Click it to type a grade." : "Worked out from the marks above. Click it to type a grade instead; left empty, it's IPR.";
 }
 function fgSync(m, n) {   // the box follows what's typed or picked, without redrawing under the cursor
   const own = model.finals[n], calc = calcGrade(n), c = courseGrade(n), v = $(".fg-val", m), inp = $(".fg-in", m); if (!v) return;
   const codeNow = c.code && (!own || own.code || !inp.value);
   v.className = `fg-val${codeNow ? " code" : ""}${own ? " own" : ""}${c.g != null ? " " + band(c.g) : ""}`;
-  inp.placeholder = gradeText(calc) || "—";
+  inp.placeholder = gradeText(calc) ? gradeText(calc) + (calc.code ? "" : "%") : "IPR";
   const sel = $(".fg-code", m); if (sel) sel.value = own && own.code ? own.code : "";
   $("#fg-note", m).innerHTML = fgNote(n);
 }
+// The course grade: the marks list's last row, its grade where the marks are. Click it to type a grade (or a special
+// grade's code); left empty, it's the calculated one, and with nothing to calculate yet, IPR. A 0 is only ever
+// typed, or calculated.
 function finalGradeHTML(s) {
   const own = (model.finals || {})[s.num], calc = calcGrade(s.num), c = courseGrade(s.num);
   const val = own ? (own.code || (own.grade != null && own.grade !== "" ? fmtNum(own.grade) : "")) : "";
-  return `<div class="fg-box">
-      <div class="fg-now"><label class="fg-val${c.code ? " code" : ""}${own ? " own" : ""}${c.g != null ? " " + band(c.g) : ""}" title="Click to set a different grade; clear it to go back to the calculated one"><input class="fg-in" data-ed="fg-grade" inputmode="decimal" autocomplete="off" aria-label="Course grade" value="${esc(val)}" placeholder="${esc(gradeText(calc) || "—")}"><span class="fg-pc">%</span></label>
-        <small id="fg-note">${fgNote(s.num)}</small></div>
-      <label class="fg-sp">Special Grade<select class="sel fg-code" data-ed="fg-code"><option value="">None</option>${CODES.map(([c2, l]) => `<option value="${c2}"${own && own.code === c2 ? " selected" : ""}>${c2}: ${esc(l)}</option>`).join("")}</select></label>
-    </div>`;
+  const res = studentResult(s.num);
+  return `<div class="acc-row fg-row">${evIcon("grade")}<div class="acc-t"><b>Course Grade</b><small id="fg-note">${fgNote(s.num)}</small></div>
+      <div class="fg-side"><label class="fg-val${c.code ? " code" : ""}${own ? " own" : ""}${c.g != null ? " " + band(c.g) : ""}" title="Click to type a grade; clear it to go back to the calculated one"><input class="fg-in" data-ed="fg-grade" inputmode="decimal" autocomplete="off" aria-label="Course grade" value="${esc(val)}" placeholder="${esc(gradeText(calc) ? gradeText(calc) + (calc.code ? "" : "%") : "IPR")}"></label>
+      <small class="fg-when">${own ? "set by hand" : calc.g == null && !calc.code ? "nothing marked" : res.final != null ? "final" : "so far"}</small></div><span class="fg-gap" aria-hidden="true"></span></div>`;
 }
 // Notes are Markdown (bold, italic, links, lists), written in Lectern's rich text box; plain text elsewhere.
-const NOTE_PH = "A new note, e.g. “Medical note received: A2 moved to the Final.” It's dated when you add it.";
+const NOTE_PH = "Write a note; only the teaching team sees it.";
 const RICH = () => !!(window.Lectern && window.Lectern.richText && window.Lectern.markdown);
 const noteBody = t => RICH() ? `<div class="nt-md">${window.Lectern.markdown(t)}</div>` : `<p>${esc(t)}</p>`;
 function mountNoteBox(m) {
@@ -4450,11 +4552,18 @@ function mountNoteBox(m) {
   h.__rt = window.Lectern.richText(h, { placeholder: NOTE_PH, label: "A new note" });
   h.addEventListener("keydown", e => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); const b = $('[data-ed="nt-add"]', m); if (b) b.click(); } });
 }
+// Notes as a thread (like a request's or a post's): a count row, each note (who, when, their role; what it
+// says), then a box to write one, dated when it's added. Only the teaching team sees them.
 function notesHTML(s) {
-  const ns = noteList(s.notes);
-  return `${ns.length ? `<ol class="nt-list">${ns.map((x, k) => `<li class="nt-item"><time>${esc(noteWhen(x.at))}</time>${noteBody(x.text)}<button type="button" class="ic trash" data-ed="nt-del" data-v="${k}" title="Delete this note" aria-label="Delete this note">${svg("trash")}</button></li>`).join("")}</ol>` : ""}
-    <div class="nt-new">${RICH() ? `<div class="nt-rt" data-nt-rt></div>` : `<textarea class="st-notes" data-ed="nt-text" rows="2" placeholder="${esc(NOTE_PH)}"></textarea>`}
-      <button type="button" class="add-mk" data-ed="nt-add">${svg("plus")}Add Note</button></div>`;
+  const ns = noteList(s.notes), ini = n => String(n || "?").split(/\s+/).filter(Boolean).map(w => w[0]).slice(0, 2).join("").toUpperCase();
+  return `<div class="kit-list nt-thread"><div class="kit-count"><span>${ns.length} note${ns.length === 1 ? "" : "s"}</span></div>
+    ${ns.map((x, k) => { const ta = /^(TA|Staff)$/.test(x.role || "");
+      return `<div class="kit-msg nt-item"><span class="kit-av${x.by && !ta ? " team" : ""}" aria-hidden="true">${esc(x.by ? ini(x.by) : "·")}</span><div class="kit-msg-b">
+        <div class="kit-msg-h"><b${x.by && !ta ? ' class="team"' : ""}>${esc(x.by || "A note")}</b><time>${esc(noteWhen(x.at))}</time>${x.role ? `<span class="kit-pill${ta ? " grey" : " yes"}">${esc(x.role)}</span>` : ""}
+          <button type="button" class="ic trash nt-del" data-ed="nt-del" data-v="${k}" title="Delete this note" aria-label="Delete this note">${svg("trash")}</button></div>
+        ${noteBody(x.text)}</div></div>`; }).join("")}
+    <div class="kit-reply nt-new">${RICH() ? `<div class="nt-rt" data-nt-rt></div>` : `<textarea class="st-notes" data-ed="nt-text" rows="2" placeholder="${esc(NOTE_PH)}"></textarea>`}
+      <div class="nt-foot"><span>Dated when you add it</span><button type="button" class="btn" data-ed="nt-add">${PIC.edit}Add Note</button></div></div></div>`;
 }
 // Their mark for it, at the top of their accommodation page, as the course grade is on their page:
 // a big number you click to change (points, or a status typed as in the gradebook's cell), what it
@@ -4562,7 +4671,7 @@ function drawStudentEditor() {
     const { o, p, w } = accPolicy(s, x), own = !sub && Object.keys(o).length;
     return `<div class="acc-row${own ? " own" : ""}${sub ? " sub" : ""}" style="--c:${colorOf(x)}">${evIcon(x)}<div class="acc-t"><b>${esc(x.name)}</b>
         <small>${sub ? accMemberNote(s, x) : own ? `${o.weight != null ? `Weight ${fmtNum(o.weight)}%. ` : ""}${policySentence(x, p, w)}` : `${fmtNum(x.weight)}%. ${policySentence(x)}`}</small></div>
-        ${scoreHTML(s, x)}${sub ? "" : `<button type="button" class="ec-btn2" data-ed="acc-open" data-v="${esc(x.id)}">${PIC.edit}${own ? "Edit" : "Change"}</button>`}</div>`;
+        ${scoreHTML(s, x)}${sub ? `<span class="fg-gap" aria-hidden="true"></span>` : `<button type="button" class="ec-btn2" data-ed="acc-open" data-v="${esc(x.id)}">${PIC.edit}${own ? "Edit" : "Change"}</button>`}</div>`;
   };
   const groupRow = g => {
     const go = groupOverride(s.num, g), own = !!go;
@@ -4576,11 +4685,9 @@ function drawStudentEditor() {
   const nOwn = counted().filter(x => !groupOf(x) && overrideOf(s.num, x.id)).length + (model.groups || []).filter(g => groupOverride(s.num, g)).length;
   $("#ed-in", m).innerHTML = `<div class="ed-head st-head">${av}<div><h2>${esc(s.name || s.num)}</h2><small>${info}${s.dropped ? " · Dropped" : ""}${HOSTED ? ` · <span class="st-mail-ro">${fieldVal(s, "email") ? esc(fieldVal(s, "email")) : "No email"}${ep && fieldVal(s, "email") ? ` · <span class="s-mail-bad">${esc(emailProblemText(ep))}</span>` : ""}</span>` : ""}</small></div><span class="spacer"></span>${nOwn ? `<span class="acc-badge">${PIC.acc}<b>Accommodation</b></span>` : ""}${`<span class="ed-acts"><button type="button" class="btn" data-act="st-drop" data-num="${esc(s.num)}" title="${s.dropped ? "Back in the course: their marks count again" : "They left the course: kept, but not in the class figures"}">${s.dropped ? `${PIC.userPlus}Re-enrol` : `${PIC.userMinus}Drop`}</button><button type="button" class="ic trash" data-ed="sremove" title="Delete student (and their marks)" aria-label="Delete student">${svg("trash")}</button></span>`}</div>
     ${HOSTED ? "" : `<div class="st-mail"><label><span>Email</span><input type="email" data-ed="email" value="${esc(fieldVal(s, "email"))}" placeholder="${emailDomain() ? `name@${esc(emailDomain())}` : "name@example.com"}" spellcheck="false" autocomplete="off"></label>${ep ? `<span class="s-mail-bad">${esc(emailProblemText(ep))}</span>` : ""}</div>`}
-    <h3 class="ed-sec">Course Grade</h3>
-    ${finalGradeHTML(s)}
-    <h3 class="ed-sec">Accommodations</h3>
+    <h3 class="ed-sec">Marks and Accommodations</h3>
     <p class="ed-help">Give this student their own policy for an evaluation: a different weight, or a different result if they don't submit it.</p>
-    ${counted().length ? `<div class="acc-list">${accs}</div>` : `<p class="ed-help">No evaluations yet.</p>`}
+    <div class="acc-list">${counted().length ? accs : `<p class="ed-help acc-none">No evaluations yet.</p>`}${finalGradeHTML(s)}</div>
     <h3 class="ed-sec">Notes</h3>
     ${notesHTML(s)}`;
   if (RICH()) mountNoteBox(m);
@@ -4705,11 +4812,12 @@ function act(b) {
           pop.addEventListener("click", ev => { if (!ev.target.closest("[data-fxclear]")) return; list.forEach(([k]) => delete ui.fxOff[k]); closePops(); render(); }); }, "dd-pop");
     }
     case "fx-menu": {
-      const opts = [["grade", "Course Grade", "#5f6166", ""], ...model.evals.map(x => [x.id, x.name, colorOf(x), titleOf(x)])];
-      return popover(b, `<div class="menu-list dd-list" role="listbox">${opts.map(([id, name, c, sh], k) => `${k === 1 ? '<span class="dd-sep"></span>' : ""}<button type="button" role="option" data-pick="${esc(id)}" style="--c:${c}" aria-selected="${ui.focus === id}">${evIcon(id)}<span class="dd-t">${sh ? `<small>${esc(name)}</small>` : ""}<b title="${esc(name)}">${esc(sh || name)}</b></span>${ui.focus === id ? svg("check") : ""}</button>`).join("")}</div>`,
+      const opts = [["all", "All Evaluations", "#5f6166", ""], ["grade", "Course Grade", "#5f6166", ""], ...model.evals.map(x => [x.id, x.name, colorOf(x), titleOf(x)])];
+      return popover(b, `<div class="menu-list dd-list" role="listbox">${opts.map(([id, name, c, sh], k) => `${k === 2 ? '<span class="dd-sep"></span>' : ""}<button type="button" role="option" data-pick="${esc(id)}" style="--c:${c}" aria-selected="${ui.focus === id}">${evIcon(id)}<span class="dd-t">${sh ? `<small>${esc(name)}</small>` : ""}<b title="${esc(name)}">${esc(sh || name)}</b></span>${ui.focus === id ? svg("check") : ""}</button>`).join("")}</div>`,
         pop => pop.addEventListener("click", ev => { const o = ev.target.closest("[data-pick]"); if (!o) return; closePops(); ui.focus = o.dataset.pick; if (ui.sort !== "name" && ui.sort !== "grade") ui.sort = "name"; render(); }), "dd-pop");
     }
     case "fx-team": ui.byTeam = b.dataset.v === "1"; return render();
+    case "bk-more": ui.bookAll = true; return render();
     case "tm-open": { const set = teamSetOf(evalById(ui.focus)); if (set && window.Lectern.openTeamSet) window.Lectern.openTeamSet(set.id); return; }
     case "fx": ui.focus = b.dataset.v; if (ui.sort !== "name" && ui.sort !== "grade") ui.sort = "name"; return render();
     case "sort": { const k = b.dataset.v; if (ui.sort === k) ui.sortDir = -(ui.sortDir || 1); else { ui.sort = k; ui.sortDir = k === "name" ? 1 : -1; } return render(); }   // marks and grades start highest first

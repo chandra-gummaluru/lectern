@@ -177,7 +177,7 @@ export function mountTeamsSection(el, ctx, c, t) {
   function save(now, redraw) {
     status("Saving…"); clearTimeout(timer);
     timer = setTimeout(async () => {
-      try { await call(`/sets/${S.id}`, { name: S.name, applies: S.applies, mode: S.mode, min: S.min, max: S.max, section: S.section, lockDate: S.lockDate, lockTime: S.lockTime }); status("Saved"); if (redraw) load(); }
+      try { await call(`/sets/${S.id}`, { name: S.name, applies: S.applies, mode: S.mode, min: S.min, max: S.max, section: S.section, lockDate: S.lockDate, lockTime: S.lockTime }); status(""); if (redraw) load(); }
       catch (e) { status("Not saved", true); toast(e.message); }
     }, now ? 0 : 500);
   }

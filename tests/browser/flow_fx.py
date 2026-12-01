@@ -26,6 +26,11 @@ def main():
         page.evaluate("""() => { sessionStorage.setItem('lectern.github', JSON.stringify({access_token:'tok', refresh_token:'r', expires_at: Date.now()+8*3600e3})); localStorage.setItem('lectern.repos', JSON.stringify({priv:'chandra-gummaluru/courses-private', pub:'chandra-gummaluru/courses'})); }""")
         G = "[data-lt-tool='grades'] "
         page.goto(BASE + "#/csc258/f26/gradebook"); page.reload(); page.wait_for_timeout(2500)
+        # The Gradebook opens on All Evaluations: every evaluation a column, then the course grade.
+        bk = page.eval_on_selector_all(G + ".bk-grid thead th", "e => e.map(x => x.innerText.replace(/\\n/g, ' ').trim())")
+        print("book heads:", bk); assert bk[0].startswith("STUDENT") and bk[-1].startswith("COURSE GRADE"), bk
+        page.screenshot(path=f"{OUT}/209-gradebook.png")
+        page.click(G + "[data-act='fx-menu']"); page.wait_for_timeout(300); page.click(".dd-pop [data-pick='grade']"); page.wait_for_timeout(500)
         heads = lambda: page.eval_on_selector_all(G + ".fx-grid thead th", "e => e.map(x => x.innerText.replace(/\\n/g, ' ').trim())")
         rows = lambda: page.eval_on_selector_all(G + ".fx-grid tbody tr[data-s]", "e => e.map(r => r.querySelector('.c-name b').textContent + ': ' + [...r.querySelectorAll('td')].slice(1).map(t => (t.querySelector('input') ? t.querySelector('input').value : t.innerText).trim()).join(' | '))")
         avg = lambda: page.inner_text(G + ".fx-avg").replace("\n", " ")

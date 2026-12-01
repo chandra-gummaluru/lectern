@@ -61,7 +61,7 @@ def main():
         expect(ip.locator("#lw-group b")).to_have_text("LEC0101")   # For: a dropdown of tick boxes, theirs only
         ip.click("#lw-group"); assert ip.eval_on_selector_all("#lw-groups .pk-chk b", "o => o.map(x => x.textContent)") == ["LEC0101"]; ip.keyboard.press("Escape")
         ip.fill("#lw-title", "Section review"); ip.wait_for_timeout(1500)
-        expect(ip.locator("#lw-status")).to_have_text("Saved")
+        expect(ip.locator("#lw-status")).to_have_text("")
         lec = json.loads(srv.text("priv", "csc258/f26/lectures.json"))
         mine = [c for w in lec["weeks"] for c in w.get("cards", []) if c.get("title") == "Section review"]
         assert mine and mine[0]["groups"] == ["g1"], mine

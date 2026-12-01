@@ -268,12 +268,16 @@ def test_a_part_the_course_doesnt_use_is_off(client, user):
     assert "announcements" not in j["data"]
 
 
-def test_a_course_can_hide_its_sign_in_button(client, user):
-    publish(user)
+def test_the_sign_in_button_is_there_only_for_something_enrolled(client, user):
+    publish(user)   # My Requests is for enrolled students
     assert app.test_client().get("/api/hub/chandra/csc258/f26").get_json()["signInButton"] is True
-    page = with_tabs(); page["signInButton"] = False
-    publish(user, page)
+    publish(user, with_tabs(accommodations="off"))   # everything public (or hidden): nothing to sign in for
     assert app.test_client().get("/api/hub/chandra/csc258/f26").get_json()["signInButton"] is False
+    publish(user, with_tabs(accommodations="off", lectures="signed-in"))
+    assert app.test_client().get("/api/hub/chandra/csc258/f26").get_json()["signInButton"] is True
+    page = with_tabs(); page["signInButton"] = False   # the old switch: ignored now
+    publish(user, page)
+    assert app.test_client().get("/api/hub/chandra/csc258/f26").get_json()["signInButton"] is True
 
 
 def test_a_scheduled_announcement_waits_for_its_date(client, user, anon):

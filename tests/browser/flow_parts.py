@@ -69,7 +69,7 @@ def main():
         me.fill("#lt-title", "Computer Organization and Design")
         me.fill("#lt-desc .rt-ed", "From transistors to processors.")
         me.wait_for_timeout(1500)
-        expect(me.locator("#lt-about-st")).to_have_text("Saved")
+        expect(me.locator("#lt-about-st")).to_have_text("")
         me.screenshot(path=f"{OUT}/202-offering-about.png")
         ab = json.loads(srv.text("priv", "csc258/f26/about.json"))
         assert ab["title"] == "Computer Organization and Design" and ab["description"] == "From transistors to processors.", ab

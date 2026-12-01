@@ -57,7 +57,7 @@ export function teamMemberPage(ctx, r) {
   async function save() {
     if (saving) { again = true; return; }
     saving = (async () => {
-      try { st.sha = await Store.writeText(repo, path, JSON.stringify(st.data, null, 1) + "\n", "Teaching team", st.sha); status("Saved"); }
+      try { st.sha = await Store.writeText(repo, path, JSON.stringify(st.data, null, 1) + "\n", "Teaching team", st.sha); status(""); }
       catch (e) { status("Not saved", true); toast(e.conflict ? "The teaching team's details were changed somewhere else. Reload this page to see them; your last change wasn't saved." : `Couldn't save. ${e.message}`); }
       finally { saving = null; if (again) { again = false; save(); } }
     })();
@@ -133,17 +133,21 @@ export function teamMemberPage(ctx, r) {
       placeField(h, { ...placeOf(x), disabled: !canChange, onChange: v => { const y = st.data.people[id].times[+h.dataset.plcI]; if (v.place) y.place = v.place; else delete y.place; y.room = v.room; y.where = v.where; changed(); } });
     });
     const pick = $("#tm-runs-pick");
+    let runsQ = Promise.resolve();
     if (pick) pickMany(pick, { options: G.map(g => ({ value: g.id, label: sectionLabel(g), kick: SECTION_NAME[sectionKind(g)], icon: SECTION_ICON[sectionKind(g)] })), value: run.map(g => g.id),
       empty: "None", emptyHint: "They don't run a section", emptyIcon: SECTION_ICON.none, allowEmpty: true, label: "Sections they run", id: "tm-runs", disabled: !canChange,
-      onChange: async v => {
+      // One save at a time: ticking two sections quickly saves them in turn (else the second loses the race).
+      onChange: v => { runsQ = runsQ.then(() => saveRuns(v)); } });
+    async function saveRuns(v) {
+        if (!$("#tm-runs-pick")) return;
         status("Saving…");
         try {
           const { data } = await changeGroups(Store, repo, c, t, d => { d.groups.forEach(g => { const on = v.includes(g.id), was = runnersOf(g); g.people = on ? [...new Set([...was, id])] : was.filter(p => p !== id); }); }, "Sections: who runs them");
-          st.groups = data.groups; status("Saved");
+          st.groups = data.groups; status("");
           const box2 = $("#tm-runs-box"); if (box2) box2.innerHTML = teamMemberPage.runsHTML(sortSections(data.groups).filter(g => runsSection(g, id)));
           document.querySelectorAll(".tm-page [data-group]").forEach(b => { b.onclick = () => go({ page: "groups", c, t, g: b.dataset.group }); });
         } catch (e) { status("Not saved", true); toast(`Couldn't save who runs the sections. ${e.message}`); }
-      } });
+    }
     if (!canChange) return;
     const P = () => (st.data.people[id] = st.data.people[id] || {});
     const bind = (sel, k) => { const el = $(sel); el.oninput = el.onchange = () => { const v = el.value.trim(); if (v) P()[k] = v; else delete P()[k]; changed(); }; };

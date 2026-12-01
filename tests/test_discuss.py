@@ -124,8 +124,7 @@ def test_no_sign_in_button_no_discussions(client, course):
     maya, _ = people(course)
     assert maya.post(D, json={"t": "eval:mt", "title": "Q", "body": "x"}, headers=H).status_code == 201
     assert maya.get(HUB).get_json()["discussion"] is True
-    page = with_tabs(lectures="signed-in"); page["signInButton"] = False
-    publish(course, page)
+    publish(course, with_tabs(accommodations="off"))   # nothing for enrolled students: no Sign in button
     assert maya.get(HUB).get_json()["discussion"] is False
     assert maya.get(f"{D}?t=eval:mt").status_code == 403
     assert maya.get(f"{D}/counts").status_code == 403

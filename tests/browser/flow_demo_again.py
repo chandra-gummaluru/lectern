@@ -29,8 +29,9 @@ def main():
         def describe(text):
             ed = me.locator("#lt-desc [contenteditable]").first
             ed.click(); me.keyboard.press("Control+a"); me.keyboard.type(text)
-            me.wait_for_selector("#lt-about-st:has-text('Saved'), #lt-about-st:has-text('Not saved')", timeout=10000)
-            return me.inner_text("#lt-about-st")
+            me.wait_for_timeout(400)   # saved: the status says nothing (or Not saved)
+            me.wait_for_function("() => !/Saving/.test(document.querySelector('#lt-about-st').textContent)", timeout=10000)
+            return me.inner_text("#lt-about-st") or "Saved"
 
         load()
         assert describe("The first demo.") == "Saved"

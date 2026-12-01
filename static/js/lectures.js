@@ -189,7 +189,7 @@ export function lecturesPage(ctx, r) {
       try {
         st.dirty = false;
         st.sha = await Store.writeText(repo, path, JSON.stringify(st.data, null, 1) + "\n", "Activities", st.sha);
-        status("Saved");
+        status("");
       } catch (e) {
         st.dirty = true;
         status(e.conflict ? "Not saved: changed elsewhere" : "Not saved", true);

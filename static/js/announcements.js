@@ -88,7 +88,7 @@ export function announcementsPage(ctx, r) {
   async function save() {
     if (st.saving) { st.again = true; return; }
     st.saving = (async () => {
-      try { st.sha = await Store.writeText(repo, path, JSON.stringify(st.data, null, 1) + "\n", "Announcements", st.sha); status("Saved"); }
+      try { st.sha = await Store.writeText(repo, path, JSON.stringify(st.data, null, 1) + "\n", "Announcements", st.sha); status(""); }
       catch (e) { status("Not saved", true); toast(e.conflict ? "The announcements were changed somewhere else. Reload this page to see them; your last change wasn't saved." : `Couldn't save. ${e.message}`); }
       finally { st.saving = null; if (st.again) { st.again = false; save(); } }
     })();

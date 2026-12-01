@@ -212,7 +212,7 @@ export function groupPage(ctx, r) {
   async function save() {
     if (saving) { again = true; return; }
     saving = (async () => {
-      try { st.sha = await Store.writeText(repo, `${c}/${t}/groups.json`, JSON.stringify(st.data, null, 1) + "\n", "Sections", st.sha); status("Saved"); }
+      try { st.sha = await Store.writeText(repo, `${c}/${t}/groups.json`, JSON.stringify(st.data, null, 1) + "\n", "Sections", st.sha); status(""); }
       catch (e) { status("Not saved", true); toast(e.conflict ? "The sections were changed somewhere else. Reload this page to see them; your last change wasn't saved." : `Couldn't save. ${e.message}`); }
       finally { saving = null; if (again) { again = false; save(); } }
     })();

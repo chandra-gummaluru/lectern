@@ -262,10 +262,10 @@ def team_of(owner_id, course, term):
                 continue
             day = x.get("day")
             day = int(day) if isinstance(day, (int, str)) and str(day).isdigit() and 1 <= int(day) <= 7 else 0
-            times.append({"kind": x.get("kind") if x.get("kind") in TEAM_KINDS else "other", "section": _s(x.get("section"), 60), "day": day,
+            times.append({"id": _s(x.get("id"), 40), "kind": x.get("kind") if x.get("kind") in TEAM_KINDS else "other", "section": _s(x.get("section"), 60), "day": day,
                           "start": _s(x.get("start"), 5), "end": _s(x.get("end"), 5), "where": _s(x.get("where"), 200), **_map(x),
                           **({"sid": x["sid"]} if x.get("sid") else {})})
-        out.append({"name": _s(u["name"], 200), "role": role if role in ("coordinator", "ta", "staff") else "instructor", "email": _s(me.get("email"), 200) or (_s(u["email"], 200) if role == "owner" else ""),
+        out.append({"pid": str(u["id"]), "name": _s(u["name"], 200), "role": role if role in ("coordinator", "ta", "staff") else "instructor", "email": _s(me.get("email"), 200) or (_s(u["email"], 200) if role == "owner" else ""),
                     "office": _s(me.get("office"), 200), "times": times, "sections": runs, "lead": role in ("owner", "coordinator")})
     return out
 
@@ -306,6 +306,27 @@ def _kind_of(g, x):
     return k
 
 
+def calendar_of(owner_id, course, term):
+    """The offering's calendar changes (calendar.json, written in Lectern: static/js/calendar.js): a week's
+    meeting cancelled or moved, and one-off events. {changes: [...], events: [...]}."""
+    raw = Repo(owner_id, "priv").read(f"{course}/{term}/calendar.json")
+    try:
+        d = json.loads(raw.decode("utf-8")) if raw else {}
+    except (ValueError, UnicodeDecodeError):
+        d = {}
+    iso = lambda v: _s(v, 10) if re.match(r"^\d{4}-\d{2}-\d{2}$", str(v or "")) else ""
+    hm = lambda v: _s(v, 5) if re.match(r"^\d{1,2}:\d{2}$", str(v or "")) else ""
+    to = lambda t: {"date": iso(t.get("date")), "start": hm(t.get("start")), "end": hm(t.get("end")), "where": _s(t.get("where"), 200), "room": _s(t.get("room"), 100)} if isinstance(t, dict) else None
+    ch = [{"id": _s(x.get("id"), 40), "ref": _s(x.get("ref"), 100), "date": iso(x.get("date")), "kind": "move" if x.get("kind") == "move" else "cancel",
+           **({"to": to(x.get("to"))} if x.get("kind") == "move" and to(x.get("to")) else {})}
+          for x in _list(d.get("changes") if isinstance(d, dict) else None) if isinstance(x, dict) and iso(x.get("date"))]
+    ev = [{"id": _s(x.get("id"), 40), "kind": x.get("kind") if x.get("kind") in ("lecture", "tutorial", "lab", "office", "other") else "other",
+           "title": _s(x.get("title"), 200), "date": iso(x.get("date")), "start": hm(x.get("start")), "end": hm(x.get("end")),
+           "where": _s(x.get("where"), 200), "room": _s(x.get("room"), 100), "groups": _groups(x)}
+          for x in _list(d.get("events") if isinstance(d, dict) else None) if isinstance(x, dict) and iso(x.get("date"))]
+    return {"changes": ch, "events": ev}
+
+
 def groups_of(owner_id, course, term):
     """The sections (groups.json) as the course page shows them: each section (LEC0101…) with its type, its
     weekly meeting times and who runs it (by name). None for an offering without them (its team's times say)."""
@@ -333,8 +354,8 @@ def groups_of(owner_id, course, term):
                 continue
             day = x.get("day")
             day = int(day) if isinstance(day, (int, str)) and str(day).isdigit() and 1 <= int(day) <= 7 else 0
-            items.append({"kind": _kind_of(g, x), "day": day, "start": _s(x.get("start"), 5),
-                          "end": _s(x.get("end"), 5), "where": _s(x.get("where"), 200), **_map(x)})
+            items.append({"id": _s(x.get("id"), 40), "kind": _kind_of(g, x), "day": day, "start": _s(x.get("start"), 5),
+                          "end": _s(x.get("end"), 5), "where": _s(x.get("where"), 200), "room": _s(x.get("room"), 100), **_map(x)})
         who = [names[p] for p in names if runs_section(g, p)]
         out.append({"id": _s(g.get("id"), 40), "name": _s(g.get("name"), 100), "kind": section_kind(g), "items": items,
                     "who": who})
@@ -712,6 +733,7 @@ def hub_api(handle, course, term):
     all_b = buckets(page, year, gradebook_files(o["id"], course, term), lectures_of(o["id"], course, term), team_of(o["id"], course, term),
                     announcements_of(o["id"], course, term), about)
     all_b["about"]["groups"] = groups_of(o["id"], course, term)
+    all_b["about"]["calendar"] = calendar_of(o["id"], course, term)
     # Each evaluation's policy if it's missed, and its points: the gradebook's own, now.
     pol = gradebook_policies(o["id"], course, term)
     for unit in _list((all_b.get("evaluations") or {}).get("units")):   # (not u: that's who's looking)
@@ -763,6 +785,9 @@ def hub_api(handle, course, term):
             all_b["about"]["team"] = team
         for w in all_b["lectures"]["weeks"]:
             w["cards"] = [c for c in w["cards"] if ok(c)]
+        cal = all_b["about"].get("calendar")
+        if cal:   # a one-off for some sections: only for their students
+            cal["events"] = [e for e in cal.get("events") or [] if ok(e)]
         # A scheduled announcement (dated later than now) isn't on the course page until then.
         now = time.time()
         all_b["announcements"]["items"] = [a for a in all_b["announcements"]["items"] if ok(a) and not posts_later(a, now)]

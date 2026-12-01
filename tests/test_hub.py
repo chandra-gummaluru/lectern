@@ -340,3 +340,26 @@ def test_an_activitys_files_wait_for_their_release(client, user, anon):
     assert "example.edu/later.pdf" not in json.dumps(j)                  # not yet: no files anywhere
     assert cards["later"]["files"] == [] and cards["later"]["release"] == "2099-01-11" and cards["later"]["releaseTime"] == "08:00"
     assert cards["past"]["files"] and cards["none"]["files"]               # released, or never held back
+
+
+def test_the_calendars_changes_are_on_the_course_page(client, user, anon):
+    """calendar.json (Lectern's offering calendar): a week's meeting cancelled or moved, and one-offs; a one-off
+    for a section is only for its students."""
+    publish(user)
+    priv = store.Repo(user["id"], "priv")
+    groups = {"format": "lectern-groups/1", "groups": [{"id": "l1", "name": "LEC0101", "kind": "lecture", "people": [], "items": [{"id": "a", "day": 2, "start": "10:00", "end": "11:00", "where": "BA 1170"}]}]}
+    cal = {"format": "lectern-calendar/1",
+           "changes": [{"id": "x", "ref": "g:l1:a", "date": "2026-11-03", "kind": "move", "to": {"date": "2026-11-05", "start": "13:00", "end": "14:00", "where": "MP 103"}},
+                       {"id": "y", "ref": "g:l1:a", "date": "2026-11-10", "kind": "cancel"}, {"id": "z", "ref": "g:l1:a", "date": "not a date"}],
+           "events": [{"id": "e", "kind": "other", "title": "Review", "date": "2026-11-06", "start": "17:00", "end": "18:00"},
+                      {"id": "f", "kind": "lab", "title": "For TUT9", "date": "2026-11-06", "start": "9:00", "groups": ["t9"]}]}
+    priv.commit({"csc258/f26/groups.json": json.dumps(groups).encode(), "csc258/f26/calendar.json": json.dumps(cal).encode()}, "seed", priv.head())
+    j = client.get("/api/hub/chandra/csc258/f26").get_json()
+    c = j["data"]["about"]["calendar"]
+    assert [(x["id"], x["kind"]) for x in c["changes"]] == [("x", "move"), ("y", "cancel")]
+    assert c["changes"][0]["to"] == {"date": "2026-11-05", "start": "13:00", "end": "14:00", "where": "MP 103", "room": ""}
+    assert j["data"]["about"]["groups"][0]["items"][0]["id"] == "a"   # (a change names the meeting)
+    assert [e["id"] for e in c["events"]] == ["e"]   # (seen as a student: a section's own one-off is for its students)
+    v = anon.get("/api/hub/chandra/csc258/f26").get_json()
+    if v["data"].get("about"):
+        assert [e["id"] for e in v["data"]["about"]["calendar"]["events"]] == ["e"]   # a visitor: not a section's own

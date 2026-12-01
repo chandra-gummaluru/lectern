@@ -27,7 +27,8 @@ import * as Store from "./store.js";
 import { accountPage } from "./account.js";
 import { lecturesPage, lecturesUnsaved } from "./lectures.js";
 import { teamMemberPage } from "./team.js";
-import { announcementsPage } from "./announcements.js";
+import { announcementsPage, addAnnouncement } from "./announcements.js";
+import { mountOfferingCalendar } from "./calendar.js";
 import { mountAttendance, attendRows } from "./attendance.js";
 import * as Kit from "./kit.js";
 import { scansPage } from "./scans.js";
@@ -1058,6 +1059,11 @@ function offeringPage(c, t) {
         <span class="lt-tile-t">Course Page</span><span class="lt-tile-s">The course's own page, as students see it. Opens in a new tab.</span>
         <span class="lt-tile-m">${esc(new URL(hubURL(c, t), location.href).pathname.replace(/\/$/, ""))}</span></a>
     </div>
+    <section class="lt-part lt-wide lt-team lt-calsec" id="lt-cal">
+      <div class="lt-part-head">${ICON.lectures}<h2>Calendar</h2></div>
+      <div class="lt-team-body"><p class="lt-part-text">Every week's sections and times to chat${edit ? ". Click one to cancel or move it for a week, and announce it; Add an Event for a one-off" : ""}.</p>
+      <div class="lt-cal-body"></div></div>
+    </section>
     <div class="lt-blocks">
       <section class="lt-part lt-wide lt-team" id="lt-team">
         <div class="lt-part-head">${ICON.team}<h2>Teaching Team</h2></div>
@@ -1096,6 +1102,13 @@ function offeringPage(c, t) {
     [["accom", false], ["rmk", true]].forEach(([id, rm]) => { const n = d.requests.filter(x => (x.status === "pending" || x.unread) && (x.type === "remark") === rm).length;
       fact(id, n ? `${n} waiting for you` : "No requests waiting", n); }); }).catch(() => {});
   else { fact("accom", "No requests waiting"); fact("rmk", "No requests waiting"); }
+  mountOfferingCalendar($("#lt-cal .lt-cal-body"), { esc, toast, modal, confirmBox, Store, repo: area(Store.PRIV), c, t, edit, me: S.user.id,
+    groups: () => readGroups(Store, area(Store.PRIV), c, t).then(x => (x.made && x.data && x.data.groups) || []),   // (sections not made yet: their times aren't kept)
+    team: () => readPriv(`${c}/${t}/team.json`).then(x => (x ? JSON.parse(x) : {})),
+    names: () => teamPeople(c, t),
+    announce: ({ title, body, groups }) => addAnnouncement({ Store, repo: area(Store.PRIV), pub: area(Store.PUB), api: Auth.api, owner: curOwner() || S.user.handle, c, t, title, body, groups }),
+    openPerson: pid => go({ page: "team", c, t, p: pid }),
+    openSections: () => { const el = $("#lt-groups"); if (el) el.scrollIntoView({ behavior: "smooth", block: "start" }); } });
   if (edit) pageVis(c, t);
   const del = $("#lt-del-off"); if (del) del.onclick = () => deleteOfferingDialog(c, t);
   aboutPart(c, t, edit);

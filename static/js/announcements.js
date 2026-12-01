@@ -47,6 +47,25 @@ function fromCoursePage(page) {
   return { format: "lectern-announcements/1", items };
 }
 
+// A new announcement, posted now (the calendar's Announce It): added to the offering's announcements, then
+// emailed to the students it's for. Its id.
+export async function addAnnouncement({ Store, repo, pub, api, owner, c, t, title, body, groups }) {
+  const path = `${c}/${t}/announcements.json`, now = new Date(), x = { id: uid(), title, date: stampOf(now), at: now.getTime(), body, ...(groups && groups.length ? { groups } : {}) };
+  for (let k = 0; ; k++) {
+    const f = await Store.readFile(repo, path);
+    let d;
+    if (f) d = JSON.parse(f.text);
+    else { const pg = pub ? await Store.readText(pub, `${c}/${t}/course.json`).catch(() => null) : null; let page = null; try { page = pg ? JSON.parse(pg).page : null; } catch (_) {} d = fromCoursePage(page); }
+    if (!Array.isArray(d.items)) d.items = [];
+    d.items.push(x);
+    try { await Store.writeText(repo, path, JSON.stringify(d, null, 1) + "\n", "Announcements", f ? f.sha : null); break; }
+    catch (e) { if (!e.conflict || k) throw e; }
+  }
+  const mail = `/api/mail/${encodeURIComponent(owner)}/${encodeURIComponent(c)}/${encodeURIComponent(t)}/announcement`;
+  await api(mail, { id: x.id, title, body, groups: groups || [] }).catch(() => null);
+  return x.id;
+}
+
 export function announcementsPage(ctx, r) {
   const { $, esc, pageHTML, toast, confirmBox, go, Store, area, canEdit, ICON, renderPath, steps, markdown, api, owner } = ctx;
   const { c, t } = r, path = `${c}/${t}/announcements.json`, repo = area(Store.PRIV), edit = canEdit(c, t);

@@ -76,11 +76,11 @@ def main():
         print("2 title and description saved")
 
         v = b.new_context(viewport={"width": 1360, "height": 900}).new_page()
-        v.goto(srv.base + "c/chandra/csc258/f26/"); v.wait_for_selector(".kp")
-        links = v.eval_on_selector_all(".kp-t", "els => els.map(e => e.textContent.trim())")
-        assert links == ["Activities", "Evaluations", "Announcements", "About the Course"], links   # the course's parts, at the bottom
-        expect(v.locator(".hb-main")).to_contain_text("Midterm rooms posted")   # the newest announcement, in full
-        v.click(".kp-a:has-text('About the Course')")
+        v.goto(srv.base + "c/chandra/csc258/f26/"); v.wait_for_selector(".kh-tiles")
+        links = v.eval_on_selector_all(".kh-tn", "els => els.map(e => e.textContent.trim())")
+        assert links == ["Announcements", "Activities", "Evaluations"], links   # the course's parts, three cards
+        expect(v.locator(".hb-main")).to_contain_text("Midterm rooms posted")   # the newest announcement, under Latest
+        v.goto(srv.base + "c/chandra/csc258/f26/#about")
         expect(v.locator(".ab-desc")).to_contain_text("From transistors to processors.")   # on About the Course
         expect(v.locator(".hb-title")).to_have_text("CSC258: Computer Organization and Design")
         expect(v.locator(".hb-sub")).to_have_text("Fall 2026 · University of Toronto")

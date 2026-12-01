@@ -101,7 +101,7 @@ def main():
         code = re.search(r"\b(\d{8})\b", [m for m in mailer.sent if m["to"] == email and "code" in m["subject"]][-1]["body"]).group(1)
         stu.fill("#si-c", code); stu.click("#si-code button[type=submit]")
         stu.wait_for_selector(".kh-hi")
-        stu.click(".kp-a:has-text('Evaluations')")   # Evaluations: each one with your mark (My Marks is it now)
+        stu.click(".kh-tile:has-text('Evaluations')")   # Evaluations: each one with your mark (My Marks is it now)
         stu.wait_for_selector(".km-big")
         big = stu.locator(".km-big b").inner_text()
         assert re.match(r"^\d+(\.\d)?%$", big), big

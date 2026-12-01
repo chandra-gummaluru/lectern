@@ -24,7 +24,7 @@ DEMO = os.path.join(ROOT, "sample-data/demo-courses/csc258/f26")
 OLD = open(os.path.join(DEMO, "info.html"), encoding="utf-8").read()
 DATA = open(os.path.join(DEMO, "course.json"), encoding="utf-8").read()
 C = "[data-lt-tool='course'] "
-HOME = ["Activities", "Evaluations", "Announcements", "About the Course"]   # the home page's links to the course's parts
+HOME = ["Announcements", "Activities", "Evaluations"]   # the home page's cards: the course's parts
 TABS = ["This week", "Announcements", "Activities", "Evaluations", "About", "My requests"]   # the course page builder (Lectern) still has its tabs
 
 
@@ -77,11 +77,11 @@ def main():
         v.goto(srv.base + "p/chandra/csc258/f26/info.html")
         v.wait_for_selector(".kh-hi")
         assert v.url.endswith("/c/chandra/csc258/f26/"), v.url
-        links = v.eval_on_selector_all(".kp-a .kp-t", "els => els.map(e => e.textContent.trim())")
+        links = v.eval_on_selector_all(".kh-tile .kh-tn", "els => els.map(e => e.textContent.trim())")
         assert links == HOME, links
         assert v.inner_text(".kh-hi") == "Computer Organization" and v.query_selector(".kh-ask"), "the visitor's home: the course, and In the course? Sign In"
         v.wait_for_timeout(700); v.screenshot(path=f"{OUT}/164-hub-home-visitor.png", full_page=True)
-        assert v.query_selector(".kp-a:has-text('Activities') .kl-lock"), "Activities isn't locked on the home page"
+        assert v.query_selector(".kh-tile:has-text('Activities') .kl-lock"), "Activities isn't locked on the home page"
         v.goto(srv.base + "c/chandra/csc258/f26/#activities")
         expect(v.locator(".hb-locked h2")).to_have_text("Activities")
         assert "lec03.pdf" not in v.content()

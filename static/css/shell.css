@@ -2352,3 +2352,7 @@ button.link.at-open { font-weight: 600; color: var(--home-ink); }
 @media (max-width: 900px) { .lt-tiles.lt-tiles2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .lt-tile-out { margin-left: auto; color: var(--home-ink-3); display: flex; } .lt-tile-out svg { width: 15px; height: 15px; }
 #lt-view-page .lt-tile-m { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* The offering's calendar (calendar.js draws the week; its own styles) */
+.lt-cal-body { margin-top: 12px; }
+.lt-cal-body .cw-list .kit-count { flex-wrap: wrap; gap: 10px; }
+.lt-modal:has(> .cw-f) { width: min(560px, 100%); }

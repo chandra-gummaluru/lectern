@@ -35,9 +35,9 @@ def main():
         v.on("pageerror", lambda e: errors.append(f"course page: {e}"))
 
         # 1. The course page's Activities: the weeks, with their dates and topics, and the Reading Week between 6 and 7.
-        v.goto(srv.base + HUB + "#activities"); v.wait_for_selector(".kl-ghead")
+        v.goto(srv.base + HUB + "#activities"); v.wait_for_selector(".kh-wh")
         v.click("[data-more]")   # And N more weeks: all of them
-        weeks = v.eval_on_selector_all(".kl-ghead", "els => els.map(e => e.classList.contains('kl-break') ? '[' + e.textContent.trim() + ']' : e.querySelector('.kl-gt').textContent.trim())")
+        weeks = v.eval_on_selector_all(".kh-wh, .kh-break", "els => els.map(e => e.classList.contains('kh-break') ? '[' + e.textContent.trim() + ']' : e.querySelector('b').textContent.trim())")
         print("1 weeks:", weeks)
         k = weeks.index("[Reading Week]")   # newest first from this week: the break between weeks 6 and 7, wherever this week is
         assert sorted(weeks[k - 1:k + 2:2]) == ["Week 6", "Week 7"] and len([w for w in weeks if w.startswith("Week")]) >= 7, weeks
@@ -68,9 +68,9 @@ def main():
         me.click(".lt-modal [data-yes]"); me.wait_for_selector(".lx-break", state="detached"); me.wait_for_timeout(1500)
         saved = json.loads(srv.text("priv", "csc258/f26/lectures.json"))["weeks"]
         assert not any(w.get("isBreak") or w.get("break") or w.get("type") == "break" for w in saved), [w for w in saved if "label" not in w][:2]
-        v.goto(srv.base + HUB + "#activities"); v.reload(); v.wait_for_selector(".kl-ghead")
-        assert not v.query_selector(".kl-break"), "the break is off the course page"
-        print("   weeks now:", len(v.query_selector_all(".kl-ghead")), "| breaks:", len(v.query_selector_all(".kl-break")))
+        v.goto(srv.base + HUB + "#activities"); v.reload(); v.wait_for_selector(".kh-wh")
+        assert not v.query_selector(".kh-break"), "the break is off the course page"
+        print("   weeks now:", len(v.query_selector_all(".kh-wh")), "| breaks:", len(v.query_selector_all(".kh-break")))
         b.close()
     print("\n".join(errors) or "no page errors")
     assert not errors

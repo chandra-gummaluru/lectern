@@ -136,7 +136,7 @@ def main():
         stu.wait_for_timeout(2200); stu.reload(); stu.wait_for_selector(".kl-msg")
         expect(stu.locator(".kl-msg.new")).to_have_count(0)
         stu.click(".kh-tile:has-text('Activities')")
-        stu.wait_for_selector(".kl-ghead")
+        stu.wait_for_selector(".kh-wh")
         stu.screenshot(path=f"{OUT}/214-signed-in.png")
         me.locator("#lt-path button", has_text="csc258 / f26").click(); me.wait_for_selector(S + ".lt-st-list")
         expect(me.locator(S + ".lt-orow", has_text="Castillo, Maya")).to_contain_text("Signed in")

@@ -1397,3 +1397,29 @@ a.kl-more { text-decoration: none !important; }
 .kh-rule { display: flex; gap: 12px; padding: 14px 18px; background: var(--card); border: 1px solid var(--line-2); border-radius: 10px; }
 .kh-rule .kh-wic { height: auto; } .kh-rule b { font: 500 18px var(--font-serif); } .kh-rule .hs-body { font-size: 14.5px; }
 @media (max-width: 760px) { .kh-tiles { grid-template-columns: 1fr; } .kh-tile { min-height: 0; } .kh-hi { font-size: 44px; } }
+
+/* Activities, as Lectern's: weeks as tinted heads (a white number circle; this week's filled), activities indented under them */
+.kh-phead h1 { font-size: 56px; line-height: 1.05; }
+.kh-phead p { font-size: 15px; }
+.kh-wh .kh-wn { background: var(--card); border-color: #d9be6a; color: var(--ink); }
+.kh-wh.now .kh-wn { background: #efd98f; border-color: #c99a06; color: #5c4400; }
+.kh-wh[data-go] { cursor: pointer; } .kh-wh[data-go]:hover { background: #f5efdb; }
+.kh-acts .kl-count + .kh-wh, .kh-acts .kh-wi + .kh-wh, .kh-acts .kh-wnone + .kh-wh, .kh-acts .kh-break + .kh-wh, .kh-acts .kl-rest > .kh-wh { border-top: 1px solid var(--line); }
+.kh-acts .kh-wi { padding-left: 46px; gap: 20px; }
+.kh-wnone { padding: 12px 46px; border-top: 1px solid var(--line); font-size: 13.5px; color: var(--ink-3); }
+.kh-break { padding: 10px 18px; border-top: 1px solid var(--line); background: var(--strip); font-size: 14px; }
+.kh-break b { font-weight: 600; }
+@media (max-width: 760px) { .kh-acts .kh-wi { padding-left: 18px; gap: 14px; } .kh-phead h1 { font-size: 40px; } }
+
+/* Evaluations, as Lectern's: a plain head; a group a tinted head, its members indented under it */
+.kh-phead { display: flex; align-items: flex-end; gap: 24px; } .kh-phead > div { flex: 1; min-width: 0; } .kh-phead p { max-width: 720px; }
+.kh-evs .kl-row { gap: 16px; padding: 12px 18px; }
+.kh-evs .kl-row.in { padding-left: 44px; }
+.kh-evs .kl-ic svg { width: 15px; height: 15px; }
+.kh-evs .kl-t { font-size: 17px; }
+.kh-evs .kl-row:hover { background: #fcfbf8; }
+.kh-gh { display: flex; align-items: center; gap: 16px; padding: 14px 18px; border-top: 1px solid var(--line); background: #f8f4e6; color: var(--ink) !important; text-decoration: none !important; }
+.kh-gh:hover { background: #f5efdb; }
+.kh-gh .kh-wic { width: 18px; height: auto; } .kh-gh .kh-wic svg { width: 16px; height: 16px; }
+.kh-gh .kh-wb h3 { font-size: 19px; } .kh-gh .kh-ww { font-weight: 400; font-size: 13px; color: var(--ink-2); }
+@media (max-width: 760px) { .kh-phead { flex-wrap: wrap; align-items: flex-start; } .kh-evs .kl-row.in { padding-left: 30px; } }

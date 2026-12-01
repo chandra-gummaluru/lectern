@@ -91,9 +91,9 @@ def main():
 
         # The hub shows it, and the course page editor's Lectures tab: nothing to edit there.
         v = b.new_context().new_page()
-        v.goto(srv.base + "c/chandra/csc258/f26/#lectures"); v.wait_for_selector(".kl-ghead")
+        v.goto(srv.base + "c/chandra/csc258/f26/#lectures"); v.wait_for_selector(".kh-wh")
         seen = ""   # every week's page, opened from the list of weeks
-        for h in v.eval_on_selector_all(".kl-gt a", "els => els.map(e => e.getAttribute('href'))"):
+        for h in v.eval_on_selector_all(".kh-wh[data-go]", "els => els.map(e => e.dataset.go)"):
             v.evaluate(f"location.hash = '{h}'"); v.wait_for_selector(".wk-card"); seen += v.inner_text(".hb-main")
         assert "Adders and ALUs" in seen and "Course review" in seen, "the weeks' pages don't show the lectures"
         assert v.request.get(srv.base + "p/chandra/csc258/f26/lectures/lec13.pdf").status == 200

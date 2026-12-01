@@ -674,20 +674,26 @@ function calChanges(from, to) {
 const CLIP = svg('<path d="m21 11-8.6 8.6a5 5 0 0 1-7-7L14 4a3.3 3.3 0 0 1 4.7 4.7l-8.6 8.6a1.7 1.7 0 0 1-2.4-2.4L15.5 7"/>');
 const nFiles = c => { const n = (c.files || []).filter(f => href(f.url)).length; return n ? `<p class="kh-meta"><span class="kh-files">${CLIP}${n} file${n === 1 ? "" : "s"}</span></p>` : ""; };
 // This week: its head (its number in a circle), then each activity, what's due, and the calendar's changes, by day.
+// A week's activities and evaluations, as Lectern's Activities lists them: each its type's icon, its type small
+// above its title, when, a line of its description, and how many files. (Home's This Week, and Activities.)
+const actRow = c => { const kk = kindOf(c), D0 = datesOf(c);
+  return `<div class="kh-wi" ${c.id ? `data-go="#activity/${encodeURIComponent(c.id)}" role="link" tabindex="0"` : ""}><span class="kh-wic">${KIND_ICON[kk]}</span><div class="kh-wb"><p class="kh-wk">${esc(KIND_NAME[kk])}${c.contFrom ? ` · Continued from ${esc(c.contFrom)}` : ""}${groupTag(c.groups)}</p>
+    <h3>${esc(c.title || c.label || "Untitled")}</h3>${D0.length ? `<p class="kh-ww">${esc(D0.map(stampText).join(" · "))}</p>` : ""}${c.description ? `<p class="kh-clip">${esc(plainText(c.description))}</p>` : ""}${nFiles(c)}</div></div>`; };
+const evWeekRow = e => { const mine = D.viewer.role === "student" && !(D.viewer.marks || {})[e.id];
+  return `<a class="kh-wi${isDue(e) && mine ? " due" : ""}" href="#evaluation/${encodeURIComponent(e.id)}"><span class="kh-wic">${EV_ICON[evType(e)]}</span><div class="kh-wb"><p class="kh-wk">${isDue(e) ? "Due" : esc(EV_NAME[evType(e)] || "Evaluation")}</p>
+    <h3>${titleOf(e)}</h3><p class="kh-ww">${esc(evWhen1(e))}</p></div></a>`; };
+// A week's head: its number in a circle (this week's filled), its name, and its dates, topic and how many activities.
+const weekHead = (w, k, now, go) => `<div class="kh-wh${now ? " now" : ""}"${go ? ` data-go="${go}" role="link" tabindex="0"` : ""}><span class="kh-wn">${k || "·"}</span><div><b>${esc(w.label || `Week ${k}`)}</b><span>${esc([w.dates, w.topic, `${(w.cards || []).length} activit${(w.cards || []).length === 1 ? "y" : "ies"}`].filter(Boolean).join(" · "))}</span></div>${now ? KL.pill("This week", "gold") : ""}</div>`;
+// This week: its head, then each activity, what's due, and the calendar's changes, by day.
 function homeWeek(w) {
   const s = weekSpan(w); if (!s) return "";
   const R = realWeeks(), k = R.findIndex(x => x.i === w.i) + 1, now = w.i === thisWeek();
   const items = [];
-  cardsIn(w).forEach(c => { const kk = kindOf(c), D0 = datesOf(c);
-    items.push({ d: isoOfStamp(D0[0] || "") || s[1], t: timeOfStamp(D0[0] || ""), h: `<div class="kh-wi" ${c.id ? `data-go="#activity/${encodeURIComponent(c.id)}" role="link" tabindex="0"` : ""}><span class="kh-wic">${KIND_ICON[kk]}</span><div class="kh-wb"><p class="kh-wk">${esc(KIND_NAME[kk])}${c.contFrom ? " · Continued" : ""}${groupTag(c.groups)}</p>
-      <h3>${esc(c.title || c.label || "Untitled")}</h3>${D0.length ? `<p class="kh-ww">${esc(D0.map(stampText).join(" · "))}</p>` : ""}${c.description ? `<p class="kh-clip">${esc(plainText(c.description))}</p>` : ""}${nFiles(c)}</div></div>` }); });
-  if (open("evaluations")) evalsIn(w).filter(e => !e.makeupFor).forEach(e => { const mine = D.viewer.role === "student" && !(D.viewer.marks || {})[e.id];
-    items.push({ d: e.date, t: e.time || "", h: `<a class="kh-wi${isDue(e) && mine ? " due" : ""}" href="#evaluation/${encodeURIComponent(e.id)}"><span class="kh-wic">${EV_ICON[evType(e)]}</span><div class="kh-wb"><p class="kh-wk">${isDue(e) ? "Due" : esc(EV_NAME[evType(e)] || "Evaluation")}</p>
-      <h3>${titleOf(e)}</h3><p class="kh-ww">${esc(evWhen1(e))}</p></div></a>` }); });
+  cardsIn(w).forEach(c => { const D0 = datesOf(c); items.push({ d: isoOfStamp(D0[0] || "") || s[1], t: timeOfStamp(D0[0] || ""), h: actRow(c) }); });
+  if (open("evaluations")) evalsIn(w).filter(e => !e.makeupFor).forEach(e => items.push({ d: e.date, t: e.time || "", h: evWeekRow(e) }));
   calChanges(s[0], s[1]).forEach(x => items.push({ d: x.d, t: x.t || "", h: `<div class="kh-wi kh-ch"><span class="kh-wic">${x.ic}</span><div class="kh-wb"><p class="kh-wk">${esc(x.kick)}</p><h3>${esc(x.title)}</h3><p class="kh-ww">${esc(x.when)}</p></div></div>` }));
   items.sort((a, b) => `${a.d}${a.t || "99"}`.localeCompare(`${b.d}${b.t || "99"}`));
-  const headRow = `<div class="kh-wh"><span class="kh-wn">${k || "·"}</span><div><b>${esc(w.label || `Week ${k}`)}</b><span>${esc([w.dates, w.topic, `${(w.cards || []).length} activit${(w.cards || []).length === 1 ? "y" : "ies"}`].filter(Boolean).join(" · "))}</span></div>${now ? KL.pill("This week", "gold") : KL.pill("Next up")}</div>`;
-  return KL.list(`${now ? "This Week" : "Coming Up"}${R.length && k ? ` · Week ${k} of ${R.length}` : ""}`, KL.link("All Weeks", "#activities"), headRow + (items.map(x => x.h).join("") || `<div class="kl-empty">${w.noClass ? "No class this week." : "Nothing on this week."}</div>`));
+  return KL.list(`${now ? "This Week" : "Coming Up"}${R.length && k ? ` · Week ${k} of ${R.length}` : ""}`, KL.link("All Weeks", "#activities"), weekHead(w, k, now, "") + (items.map(x => x.h).join("") || `<div class="kl-empty">${w.noClass ? "No class this week." : "Nothing on this week."}</div>`));
 }
 // The course's parts, three cards (a lock: sign in to see it).
 function homeCards() {
@@ -756,6 +762,11 @@ function homePage() {
   return `<h1 class="kh-hi">${hello()}${firstOf() ? `, ${esc(firstOf())}` : ""}.</h1><p class="kh-lede">${line}</p>${rest}`;
 }
 
+// A group's head, as Lectern's: GROUP OF TESTS (its members' type), its name, and what it's worth.
+const PLURAL = { assignment: "Assignments", test: "Tests", exam: "Exams", project: "Projects", lab: "Labs", other: "Evaluations" };
+const groupHead = u => { const T = [...new Set((u.members || []).map(evType))], each = u.weight / Math.max(1, u.keep);
+  return `<a class="kh-gh" href="#evaluation/${encodeURIComponent(u.id)}"><span class="kh-wic">${EV_ICON.group}</span><div class="kh-wb"><p class="kh-wk">Group of ${esc(T.length === 1 ? PLURAL[T[0]] || "Evaluations" : "Evaluations")}</p><h3>${esc(u.name)}</h3>
+    <p class="kh-ww">Worth ${fmtW(u.weight)}% of your grade: the best ${u.keep} of ${u.count} count, ${fmtW(Math.round(each * 100) / 100)}% each.</p></div></a>`; };
 // Evaluations: every one, under its group's or type's head, with what it's worth; signed in, your mark on the right
 // (Released) or Pending. Each opens its page (its sessions, files, discussion and requests).
 const ST_WORD = { missed: "Not submitted", aiv: "Academic integrity issue", excused: "Excused", deferred: "Deferred" };
@@ -769,48 +780,45 @@ function evalsPage() {
     return me ? `<span class="km"><b class="none">—</b></span>` : ""; };
   const state = e => (!me ? "" : M[e.id] ? "Released" : "Pending");
   const row = (e, group, mk) => KL.row({ ic: EV_ICON[evType(e)], title: mk ? `${titleOf(e)}<span class="of"> · makeup for ${esc(mk.name)}</span>` : titleOf(e),
-    meta: esc([state(e), !M[e.id] ? evWhen1(e) : "", mk ? "" : worthText(e, group)].filter(Boolean).join(" · ")), right: `${mark(e)}${CHEV}`, href: `#evaluation/${encodeURIComponent(e.id)}`, cls: me ? `st-${M[e.id] ? "rel" : "pend"}` : "" });
+    meta: esc([state(e), !M[e.id] ? evWhen1(e) : "", mk ? "" : worthText(e, group)].filter(Boolean).join(" · ")), right: mark(e), href: `#evaluation/${encodeURIComponent(e.id)}`, cls: [me ? `st-${M[e.id] ? "rel" : "pend"}` : "", group ? "in" : ""].filter(Boolean).join(" ") });
   const one = (e, group) => row(e, group) + MK.filter(x => x.makeupFor === e.id).map(x => row(x, group, e)).join("");
   const rows = U.map(u => u.kind === "group"
-    ? KL.head(`<a href="#evaluation/${encodeURIComponent(u.id)}">${esc(u.name)}</a>`, esc(`Worth ${fmtW(u.weight)}% of your grade · the best ${u.keep} of ${u.count} count`)) + (u.members || []).map(m => one(m, u)).join("")
+    ? groupHead(u) + (u.members || []).map(m => one(m, u)).join("")
     : one(u)).join("");
   const seg = me ? `<span class="kl-seg" role="group" aria-label="Show">${[["all", "All"], ["rel", "Released"], ["pend", "Pending"]].map(([k, l], i) => `<button type="button" data-evf="${k}" aria-pressed="${i === 0}">${l}</button>`).join("")}</span>` : "";
   const SF = v.sofar, sofar = me && SF && SF.current != null ? `<div class="km-big"><b>${fmtW(Math.round(SF.current * 10) / 10)}%</b><small>${SF.final ? "Your course grade" : "Your grade so far"}</small></div>` : "";
   const n = allEvals().length;
-  return `${path([["Evaluations"]])}<article class="ec-card"><header class="ec-head"><span class="hs-ic ec-ic">${EV_ICON.assignment}</span><div class="ec-tt"><p class="hs-kick">Evaluations</p><h1>Evaluations</h1>
-      <p class="ec-subline">Every evaluation: when it is, what it's worth${me ? ", and your mark once it's released" : ""}. Open one for its sessions, files and discussion.</p></div>${sofar}</header>
-    ${KL.list(`${n} evaluation${n === 1 ? "" : "s"}`, seg, rows, "The marking scheme will appear here.")}</article>`;
+  return `${path([["Evaluations"]])}<header class="hs-head kh-phead"><div><h1>Evaluations</h1><p>When each one is and what it's worth${me ? ", with your mark once it's released" : ""}. A group, like Quizzes, counts its best few. Open one for its sessions, files and discussion.</p></div>${sofar}</header>
+    <div class="kh-evs">${KL.list(`${n} evaluation${n === 1 ? "" : "s"}`, seg, rows, "The marking scheme will appear here.")}</div>`;
 }
 document.addEventListener("click", e => {   // Evaluations' All / Released / Pending
   const b = e.target.closest("[data-evf]"); if (!b) return;
   const k = b.dataset.evf, box = b.closest(".kl");
   box.querySelectorAll("[data-evf]").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
   box.querySelectorAll(".kl-row").forEach(r => { r.hidden = k !== "all" && !r.classList.contains(`st-${k}`); });
-  box.querySelectorAll(".kl-ghead").forEach(h => { let x = h.nextElementSibling, any = false; while (x && !x.classList.contains("kl-ghead")) { if (!x.hidden && x.classList.contains("kl-row")) any = true; x = x.nextElementSibling; } h.hidden = !any; });
+  box.querySelectorAll(".kh-gh").forEach(h => { let x = h.nextElementSibling, any = false; while (x && x.classList.contains("in")) { if (!x.hidden && x.classList.contains("kl-row")) any = true; x = x.nextElementSibling; } h.hidden = !any; });
 });
 
-// Activities: the weeks, newest first from this one (this week marked), a tinted head each with its activities
-// under it, their files on the right; three at first, then And N more weeks.
+// Activities: as Lectern's: one list, each week a tinted head (its number in a circle) with its activities and
+// evaluations under it; a divider, a grey row. This week first, then the weeks before it, then the ones to come;
+// three at first, then And N more weeks.
 function activitiesPage() {
   if (!open("lectures")) return lockedPage("lectures", "Activities");
   const now = thisWeek(), R = realWeeks(), L = weeks(), k = Math.max(0, L.findIndex(w => w.i === now));
   const order = now == null ? L : [...L.slice(0, k + 1).reverse(), ...L.slice(k + 1)];   // (breaks too, where they fall)
   const week = w => {
-    if (w.isBreak) return `<div class="kl-ghead kl-break"><span class="kl-gs">${esc(w.label || "Break")}</span></div>`;
-    const cards = cardsIn(w), evs = open("evaluations") ? evalsIn(w) : [];
-    return KL.head(`<a href="#week/${w.i}">${esc(w.label || "Week")}</a>`, esc([w.dates, w.topic].filter(Boolean).join(" · ")), w.i === now ? KL.pill("This week", "gold") : "", w.i === now ? "now" : "")
-      + cards.map(c => { const kk = kindOf(c);
-        return KL.row({ ic: KIND_ICON[kk], title: esc(c.title || c.label || "Untitled"), meta: esc([KIND_NAME[kk], datesOf(c).map(stampText).join(" · "), c.contFrom ? `continued from ${c.contFrom}` : ""].filter(Boolean).join(" · ")) + groupTag(c.groups),
-          right: (filesHTML(c.files) || "").replace('class="hs-files"', 'class="hs-files kl-files"'), go: c.id ? `#activity/${encodeURIComponent(c.id)}` : "" }); }).join("")
-      + evs.map(e => KL.row({ ic: EV_ICON[evType(e)], title: titleOf(e), meta: esc(evWhen1(e)), right: CHEV, href: `#evaluation/${encodeURIComponent(e.id)}` })).join("")
-      + (!cards.length && !evs.length ? `<div class="kl-row kl-none"><span class="kl-m">${w.noClass ? "No class this week." : "Nothing yet."}</span></div>` : "");
+    if (w.isBreak) return `<div class="kh-break"><b>${esc(w.label || "Break")}</b></div>`;
+    const evs = open("evaluations") ? evalsIn(w).filter(e => !e.makeupFor) : [], cards = cardsIn(w);
+    return weekHead(w, R.findIndex(x => x.i === w.i) + 1, w.i === now, `#week/${w.i}`)
+      + cards.map(actRow).join("") + evs.map(evWeekRow).join("")
+      + (!cards.length && !evs.length ? `<div class="kh-wnone">${w.noClass ? "No class this week." : "Nothing yet."}</div>` : "");
   };
   let cut = 0, seen = 0; while (cut < order.length && seen < 3) { if (!order[cut].isBreak) seen++; cut++; }   // three weeks at first
   const shown = order.slice(0, cut).map(week).join(""), rest = order.slice(cut), nRest = rest.filter(w => !w.isBreak).length;
   const hiddenWeeks = rest.length ? `<div class="kl-rest" hidden>${rest.map(week).join("")}</div>${nRest ? KL.more(nRest, nRest === 1 ? "week" : "weeks", "weeks") : ""}` : "";
-  return `${path([["Activities"]])}<article class="ec-card"><header class="ec-head"><span class="hs-ic ec-ic">${KIND_ICON.lecture}</span><div class="ec-tt"><p class="hs-kick">Activities</p><h1>Activities</h1>
-      <p class="ec-subline">${R.length} week${R.length === 1 ? "" : "s"}: lectures, tutorials and labs, with their files. Open one for its discussion.</p></div></header>
-    ${KL.list(`${R.length} week${R.length === 1 ? "" : "s"}`, "", shown + hiddenWeeks, "The weeks will appear here.")}</article>`;
+  const n = R.reduce((a, w) => a + (w.cards || []).length, 0);
+  return `${path([["Activities"]])}<header class="hs-head kh-phead"><h1>Activities</h1><p>The term's weeks, and each week's lectures, tutorials and labs, with their files and links.</p></header>
+    <div class="kh-acts">${KL.list(`${R.length} week${R.length === 1 ? "" : "s"} · ${n} activit${n === 1 ? "y" : "ies"}`, "", shown + hiddenWeeks, "The weeks will appear here.")}</div>`;
 }
 document.addEventListener("click", e => {   // And N more weeks
   const b = e.target.closest("[data-more]"); if (!b) return;

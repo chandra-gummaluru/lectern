@@ -98,7 +98,7 @@ def main():
         # Sessions: Test 1's own date, for everyone (the demo has no others): its row has Download Scripts, numbered 1-1…
         n = len([s_ for s_ in json.loads(srv.text("priv", f"{off}/grades.json"))["students"] if not s_.get("dropped")])
         sits = me.locator(G + ".editor[data-eval='mt'] .ss-row")
-        assert sits.count() == 1 and sits.first.locator(".ss-n").inner_text().strip() == "1", sits.count()
+        assert sits.count() == 1 and sits.first.locator(".ss-n").inner_text().strip() == "Session 1", sits.count()
         assert f"{n} students" in sits.first.inner_text() and "Everyone" in sits.first.inner_text(), sits.first.inner_text()
         assert "Sessions" in [x.strip().title() for x in me.locator(G + ".editor[data-eval='mt'] h3.ed-sec").all_inner_texts()]
         me.wait_for_selector(G + ".ss-row .ss-dlb", timeout=15000)

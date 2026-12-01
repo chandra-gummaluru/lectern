@@ -128,9 +128,9 @@ body.gb-limited #view button.add:disabled, body.gb-limited #view [data-ed=mkadd]
 /* Sessions (and Due dates): a row each, numbered, its when, where and who. */
 .ss-box { margin: 4px 0 8px; }
 .ss-box > .ss-row { border-top: 1px solid var(--home-line, #e6e5e1); }
-.ss-row { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 14px; align-items: start; padding: 14px 14px 12px; }
+.ss-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px; align-items: start; padding: 14px 18px 14px; }
 .ss-row + .ss-row { border-top: 1px solid var(--line); }
-.ss-n { width: 34px; height: 34px; box-sizing: border-box; border-radius: 50%; border: 1.5px solid #c99a06; display: grid; place-items: center; font: 500 19px/1 "EB Garamond", Georgia, serif; color: #8a6800; margin-top: 2px; }
+.ss-n { margin: 0 0 10px; font: 500 19px/1.2 var(--font-serif, "EB Garamond", Georgia, serif); color: var(--ink, #1f2329); }   /* "Session 1": the row's title */
 .ss-body { min-width: 0; }
 .ss-line { display: grid; grid-template-columns: minmax(170px, 232px) minmax(170px, 240px) auto; gap: 8px 10px; align-items: center; }
 .ss-line.wh { grid-template-columns: minmax(170px, 232px) minmax(0, 1fr); }
@@ -2389,6 +2389,9 @@ const E_TYPES = [["assignment", "Assignment"], ["project", "Project"], ["test", 
 // Written at a set time and place (a test or an exam): a date, its Where, alternate sittings, attendance and an exam script.
 const sat = e => !!e && (e.type === "test" || e.type === "exam");
 const TYPE_NAME = Object.fromEntries(E_TYPES);
+// The types offered: an assignment (done in their own time), a test (in person, timed, in sessions), a lab (some of
+// each). Project, Exam and Other still work for evaluations that have them (each shows its own, until it's changed).
+const PICK_TYPES = ["assignment", "test", "lab"];
 const isDue = e => e.type === "assignment" || e.type === "project";   // an assignment is released, then due; a test, a lab or another is on a date
 function typeLabel(e) {
   // Every evaluation has a label (its name is the label and its number): none, its type's name. A title that
@@ -3548,7 +3551,7 @@ function drawEvalEditor() {
   $("#ed-in", m).innerHTML = `<div class="ed-head" style="--c:${colorOf(e)}">${evIcon(e, true)}${edTitle(e)}<span class="ed-acts"><button type="button" class="ic trash" data-ed="delete" title="Delete evaluation" aria-label="Delete evaluation">${svg("trash")}</button></span></div>
     <h3 class="ed-sec ed-first">General</h3>
     <div class="ed-grid what">
-      <div class="pf"><span>Type</span><div class="seg ed-seg" role="group" aria-label="Type">${E_TYPES.map(([v, l]) => `<button type="button" data-ed="etype" data-v="${v}" aria-pressed="${e.type === v}">${l}</button>`).join("")}</div></div>
+      <div class="pf"><span>Type</span><div class="seg ed-seg" role="group" aria-label="Type">${E_TYPES.filter(([v]) => PICK_TYPES.includes(v) || e.type === v).map(([v, l]) => `<button type="button" data-ed="etype" data-v="${v}" aria-pressed="${e.type === v}">${l}</button>`).join("")}</div></div>
       ${fld("label", "Label", e.label, "text", ` data-sug="labels" placeholder="${esc(TYPE_NAME[e.type] || "Assignment")}" autocomplete="off"`)}
       ${fld("title", "Title", e.title, "text", ' placeholder="e.g. Midterm" autocomplete="off"')}
 </div>
@@ -3658,8 +3661,7 @@ function sessionsHTML(e) {
     const dl = !rel && folder ? `<span class="ss-dl" data-dl-slot="${n}" data-dl-folder="${esc(folder)}"></span>` : "", at = att ? `<span class="ss-at"></span>` : "";
     const label = `Session ${n} · ${whenLabel(w)}${[pl.where, pl.room].filter(Boolean).length ? ` · ${[pl.where, pl.room].filter(Boolean).join(", ")}` : ""}`;
     return `<div class="ss-row" data-k="${k}"${i != null ? ` data-i="${i}"` : ""}${att ? ` data-at-slot="${esc(slot)}" data-at-label="${esc(label)}"` : ""}>
-      <span class="ss-n" aria-label="${rel ? "Due date" : "Session"} ${n}">${n}</span>
-      <div class="ss-body"><div class="ss-line${wh ? " wh" : ""}${rel ? " rel" : ""}">${whenHTML}${wh ? `<div class="ss-where sd-where"><div data-${whereKey}></div></div>` : ""}<div class="ss-who">${whoHTML}</div><p class="ss-count"${num != null ? ` data-n="${num}"` : ""}>${cnt}</p></div>${at || dl ? `<div class="ss-btns">${at}${dl}</div>` : ""}</div>
+      <div class="ss-body"><p class="ss-n">${rel ? "Due Date" : "Session"} ${n}</p><div class="ss-line${wh ? " wh" : ""}${rel ? " rel" : ""}">${whenHTML}${wh ? `<div class="ss-where sd-where"><div data-${whereKey}></div></div>` : ""}<div class="ss-who">${whoHTML}</div><p class="ss-count"${num != null ? ` data-n="${num}"` : ""}>${cnt}</p></div>${at || dl ? `<div class="ss-btns">${at}${dl}</div>` : ""}</div>
       <div class="ss-acts">${del || `<span class="ss-gap" aria-hidden="true"></span>`}</div></div>`; };
   const range = (relW, dueW, ar, ad, i) => rel ? `<div class="ss-when two">${when(relW, ar, i)}<span class="ss-to">to</span>${when(dueW, ad, i)}</div>` : `<div class="ss-when">${when(dueW, ad, i)}</div>`;
   const trash = (act, i, what) => `<button type="button" class="ic trash sd-del" data-ed="${act}" data-i="${i}" title="Remove this ${what}" aria-label="Remove this ${what}">${svg("trash")}</button>`;

@@ -2264,8 +2264,9 @@ body.stm-dragging .stm-g .stm-subs { min-height: 44px; }
 .tm-run-menu small { font-size: 12px; color: var(--home-ink-3); }
 .tm-run-menu p { margin: 8px 10px; font-size: 13px; color: var(--home-ink-3); }
 
-/* An offering's page: its course icon drawn large in the window's corner, behind everything (as the home page's term). */
-.lt-page:has(.lt-off-bg) { isolation: isolate; }
-.lt-off-bg { position: fixed; z-index: -1; right: max(8px, 2vw); bottom: 0; transform: translateY(14%) rotate(-6deg); width: clamp(280px, 38vw, 600px); height: clamp(280px, 38vw, 600px); color: var(--home-line); pointer-events: none; user-select: none; }
+/* An offering's page: its course icon drawn large at the foot of the page, behind everything: it comes into view
+   as you scroll to the bottom (it scrolls with the page, and is cut off by its bottom edge). */
+.lt-page:has(.lt-off-bg) { isolation: isolate; position: relative; overflow: clip; }
+.lt-off-bg { position: absolute; z-index: -1; right: max(8px, 2vw); bottom: 0; transform: translateY(14%) rotate(-6deg); width: clamp(280px, 38vw, 600px); height: clamp(280px, 38vw, 600px); color: var(--home-line); pointer-events: none; user-select: none; }
 .lt-off-bg svg { width: 100%; height: 100%; stroke-width: .5; }
 @media print { .lt-off-bg { display: none; } }

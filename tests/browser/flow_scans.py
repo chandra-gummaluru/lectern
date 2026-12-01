@@ -101,12 +101,14 @@ def main():
         assert sits.count() == 1 and sits.first.locator(".ss-n").inner_text().strip() == "Session 1", sits.count()
         assert f"{n} students" in sits.first.inner_text() and "Everyone" in sits.first.inner_text(), sits.first.inner_text()
         assert "Sessions" in [x.strip().title() for x in me.locator(G + ".editor[data-eval='mt'] h3.ed-sec").all_inner_texts()]
-        me.wait_for_selector(G + ".ss-row .ss-dlb", timeout=15000)
-        assert me.locator(G + ".ss-row .ss-acts .ss-dlb").count(), "Download Scripts isn't beside the bin"
-        me.locator(G + ".ss-row").first.locator("xpath=..").screenshot(path=f"{OUT}/scan-00b-session-row.png")
-        r = me.evaluate("""(g) => [...document.querySelectorAll(g + ' .ss-row')].map(r => { const d = r.querySelector('.ss-dlb'); return d ? Math.round(r.getBoundingClientRect().right - d.getBoundingClientRect().right) : null; }).filter(x => x != null)""", G.strip())
-        assert len(set(r)) == 1 and r[0] <= 16, f"Download Scripts isn't at the right, the same in each session: {r}"
-        sits.first.locator(".ss-dlb").click()
+        # A session's numbered booklets: the Student Copy's Download (One copy, or a session's booklets), not a button on each session's row.
+        SC = G + ".editor[data-eval='mt'] [data-ddoc='student']"
+        me.wait_for_selector(SC, timeout=15000)
+        assert not me.locator(G + ".ss-row .ss-dlb").count(), "a session's row still has Download Scripts"
+        me.click(SC); me.wait_for_selector(".sc-ddpop [data-sit='1']")
+        assert "ONE COPY" in me.inner_text(".sc-ddpop").upper() and "Session 1" in me.inner_text(".sc-ddpop"), me.inner_text(".sc-ddpop")
+        me.locator(".sc-ddpop").screenshot(path=f"{OUT}/scan-00b-student-copy-menu.png")
+        me.click(".sc-ddpop [data-sit='1']")
         me.wait_for_selector(".sc-bk #sc-bk-n")
         assert "SESSION 1" in me.inner_text(".sc-bk-kick").upper() and int(me.input_value("#sc-bk-n")) > n and me.input_value("#sc-bk-f") == "1"
         me.fill("#sc-bk-n", "2"); assert "1-1 to 1-2" in me.inner_text("#sc-bk-get"), me.inner_text("#sc-bk-get")
@@ -115,12 +117,15 @@ def main():
         nb = ctx.request.get(srv.base.rstrip("/") + url); assert nb.ok and nb.body()[:4] == b"%PDF"
         me.keyboard.press("Escape")
         me.evaluate("location.reload()"); me.wait_for_selector(G + ".erow[data-id='mt']", timeout=20000); me.click(G + ".erow[data-id='mt']")
-        me.wait_for_selector(G + ".ss-row .ss-dlb", timeout=15000); me.click(G + ".ss-row .ss-dlb")
+        me.wait_for_selector(SC, timeout=15000); me.click(SC); me.click(".sc-ddpop [data-sit='1']")
         me.wait_for_selector(".sc-bk #sc-bk-f"); assert me.input_value("#sc-bk-f") == "3", "carries on from the last batch"
         me.keyboard.press("Escape")
 
         # 2. The student copy (kept as printed), written on by two students, scanned and uploaded.
-        opened = [me.get_attribute(G + f".ef-list a[title*='{w}']", "href") for w in ("Student Copy", "Answer Key", "Marking Guide")]
+        # The Student Copy's single copy is the first item of its Download menu.
+        me.click(SC); me.wait_for_selector(".sc-ddpop a")
+        sc1 = me.get_attribute(".sc-ddpop a", "href"); me.keyboard.press("Escape"); me.click("body", position={"x": 5, "y": 5})
+        opened = [sc1] + [me.get_attribute(G + f".ef-list a[title*='{w}']", "href") for w in ("Answer Key", "Marking Guide")]
         assert all("/api/scans/pdf" in u and "exam=midterm" in u for u in opened), opened
         me.screenshot(path=f"{OUT}/scan-1-page.png", full_page=True)
         assert "print=1" in opened[0] and "print=1" not in opened[1], opened

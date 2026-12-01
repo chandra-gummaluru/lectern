@@ -71,9 +71,10 @@ body { background: var(--bg); color: var(--ink); font-family: var(--font-ui); }
 .tb button:hover, .modal button:hover { border-color: var(--ink-3); }
 .tb button:focus-visible, .tb select:focus-visible, .modal :focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .tb button:disabled { opacity: .4; cursor: default; }
-.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; padding: 2px; background: var(--bg); }
-.seg button { border: 0; height: 30px; background: transparent; color: var(--ink-2); font-weight: 600; }
-.seg button[aria-pressed="true"] { background: var(--field); color: var(--ink); box-shadow: 0 1px 2px rgb(0 0 0 / .12); }
+/* One segmented control everywhere: the Kit's (.kit-seg), a light strip with the chosen one a white raised pill. */
+.seg { display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--home-line); border-radius: 9px; background: var(--home-strip); }
+.seg button { height: 28px; padding: 0 11px; border: 0; border-radius: 7px; background: transparent; font: 600 13px var(--font-ui); color: var(--home-ink-3); cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--home-card); color: var(--home-ink); box-shadow: 0 1px 2px rgb(0 0 0 / .08); }
 .tb .primary { background: var(--ink); color: var(--bar); border-color: var(--ink); font-weight: 600; }
 .tb .primary:hover { opacity: .9; }
 .spacer { flex: 1; }
@@ -1064,7 +1065,7 @@ button.ec-btn2:hover:not(:disabled) { border-color: #c99a06; color: #7d5c00; }
 button.ic.trash { display: inline-grid; place-items: center; width: var(--ctl-h); height: var(--ctl-h); padding: 0; border: 1px solid var(--line); border-radius: var(--ctl-r); background: var(--field); color: var(--ink-3); cursor: pointer; }
 button.ic.trash.sm { width: var(--ctl-h-sm); height: var(--ctl-h-sm); }
 button.ic.trash svg { width: 16px; height: 16px; }
-button.ic.trash:hover, button.c.icon[data-act="del"]:hover { border-color: var(--danger) !important; background: var(--danger-bg) !important; color: var(--danger) !important; }
+button.ic.trash:hover, button.c.icon[data-act="del"]:hover { background: var(--accent-bg) !important; border-color: var(--accent) !important; color: var(--ink) !important; }   /* bins: the yellow every button has on hover */
 
 /* Add something: dashed gold, as the Course Page Builder's "+ Add week" */
 button.c.add, button.add-mk { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px; border: 1.5px dashed #d9b544; border-radius: var(--ctl-r); background: transparent; color: #7d5c00; font: 600 13.5px var(--font-ui); cursor: pointer; }
@@ -1150,7 +1151,7 @@ button.btn.main:hover:not(:disabled), button.btn.primary:hover:not(:disabled), b
 button.c.add, button.add-mk, button.e-addlec, button.e-addcard {
   background: transparent !important; border: 1.5px dashed var(--accent) !important; color: var(--accent) !important; }
 button.c.add:hover, button.add-mk:hover, button.e-addlec:hover, button.e-addcard:hover { background: var(--accent-bg) !important; border-style: solid !important; }
-button.ic.trash:hover:not(:disabled), button.ic.x:hover:not(:disabled), button.c.x:hover:not(:disabled) { background: var(--danger-bg) !important; border-color: var(--danger-line, var(--danger)) !important; color: var(--danger) !important; }
+button.ic.trash:hover:not(:disabled), button.ic.x:hover:not(:disabled), button.c.x:hover:not(:disabled) { background: var(--accent-bg) !important; border-color: var(--accent) !important; color: var(--ink) !important; }
 
 /* Over the page, top right: Fit to Window (after zooming) and the settings gear */
 .float { position: sticky; top: calc(var(--tbh, 57px) + 47px); z-index: 44; height: 0; }

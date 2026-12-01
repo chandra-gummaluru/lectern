@@ -199,7 +199,10 @@ export function scansPage({ $, esc, pageHTML, toast, confirmBox, go, api, render
       // The script and its PDFs; Mark it from scans; then, ticked, a row per sitting (Download… its booklets) and
       // Upload Scans. On an evaluation's page, the script and its PDFs are rows of Files and Links (filesInto).
       const dlIcon = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5"/><path d="M4 15v3.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V15"/></svg>`;
-      const docBtn = (doc, label, text = label) => N > 1
+      // The Student Copy, marking from scans, for those who print: a menu (one copy, or a session's numbered booklets:
+      // 1-1, 1-2…), in place of a Download on each session's row.
+      const sits = X.scan && can.print ? (S.sittings || []) : [];
+      const docBtn = (doc, label, text = label) => N > 1 || (doc === "student" && sits.length)
         ? `<span class="sc-dd"><button type="button" class="lt-btn" data-ddoc="${doc}" aria-haspopup="true" title="Download the ${label} (PDF)">${dlIcon}${text}</button></span>`
         : `<a class="lt-btn" href="${pdfURL(doc, S.copies[0] && S.copies[0].version, doc === "student" && can.print && X.scan)}&download=1" data-print title="Download the ${label} (PDF)">${dlIcon}${text}</a>`;
       const head = `<div class="lx-adds sc-top"><button type="button" class="lt-btn" id="sc-edit" title="Its questions, answers and marking scheme, in the Exam Builder">${DOC}Edit Script</button>
@@ -208,9 +211,9 @@ export function scansPage({ $, esc, pageHTML, toast, confirmBox, go, api, render
       const tick = what === "handout" ? "" : `<label class="sc-tick${can.print ? "" : " off"}"><input type="checkbox" id="sc-scan"${X.scan ? " checked" : ""}${can.print && !running ? "" : " disabled"}>
           <b>Mark it from scans</b><span>Every page of the student copy gets corner squares and a QR code; each session above gets Download Scripts, numbered for it. Turning it off doesn't delete scans already in.</span></label>
         ${X.scan && S.scanReady === false ? `<p class="lt-note stm-note">${WARN}<span>This ${what} was last saved before it could be marked from scans: <button type="button" class="lt-link" data-open>open it in the Exam Builder</button> and save it once.</span></p>` : ""}`;
-      const sits = "";   // each session's Download Scripts is on its row, in Sessions (fillDl)
+      const noSits = "";   // (a session's numbered booklets: the Student Copy's Download)
       const upload = X.scan && can.upload ? `<div class="lx-adds"><label class="lt-btn add${running ? " sc-dis" : ""}">${PLUS}Upload Scans<input type="file" id="sc-file" accept=".pdf,.png,.jpg,.jpeg,.tif,.tiff,application/pdf,image/*" multiple hidden${running ? " disabled" : ""}></label></div>` : "";
-      const meter = `${head}${tick}${sits}${upload}
+      const meter = `${head}${tick}${noSits}${upload}
         ${ui.differ && ui.differ.length ? `<ul class="sc-looks"><li>${pl(ui.differ.length, "student already has", "students already have")} a different mark in the gradebook: <button type="button" class="lt-link" id="sc-replace">use the scanned ${ui.differ.length === 1 ? "mark" : "marks"}</button></li></ul>` : ""}
         ${job.state === "failed" ? `<p class="lt-note err">${esc(job.error || "The marking stopped.")} <button type="button" class="lt-link" data-scans>See the scans</button></p>` : ""}`;
       const sentLine = !res ? "" : [res.sent ? `Marks last put in the gradebook ${esc(when(res.sent.at)).replace(/\.$/, "")}.` : "",
@@ -306,12 +309,16 @@ export function scansPage({ $, esc, pageHTML, toast, confirmBox, go, api, render
       sc.disabled = true;
       try { await api("/api/scans/scan", body({ on: sc.checked })); load(); }
       catch (e) { sc.checked = !sc.checked; sc.disabled = false; toast(e.message); } };
-    box.querySelectorAll("[data-ddoc]").forEach(b => { b.onclick = e => {
+    [box, filesInto].filter(Boolean).flatMap(h => [...h.querySelectorAll("[data-ddoc]")]).forEach(b => { b.onclick = e => {
       e.stopPropagation();
-      const was = box.querySelector(".sc-ddpop"); if (was) { was.remove(); if (was.dataset.for === b.dataset.ddoc) return; }
+      const was = b.closest(".sc-dd").parentNode.querySelector(".sc-ddpop") || box.querySelector(".sc-ddpop"); if (was) { was.remove(); if (was.dataset.for === b.dataset.ddoc) return; }
       const doc = b.dataset.ddoc, pop = document.createElement("div");
       pop.className = "sc-ddpop"; pop.dataset.for = doc; pop.setAttribute("role", "menu");
-      pop.innerHTML = S.copies.map(c => `<a role="menuitem" href="/api/scans/pdf?${params({ doc, v: c.version, ...(doc === "student" && S.can.print && X.scan ? { print: 1 } : {}) })}&download=1">Version ${esc(c.version)}</a>`).join("");
+      const sits = doc === "student" && X.scan && S.can.print ? (S.sittings || []) : [];
+      pop.innerHTML = (sits.length ? `<p class="sc-ddh">One copy</p>` : "")
+        + S.copies.map(c => `<a role="menuitem" href="/api/scans/pdf?${params({ doc, v: c.version, ...(doc === "student" && S.can.print && X.scan ? { print: 1 } : {}) })}&download=1">${S.copies.length > 1 ? `Version ${esc(c.version)}` : "The Student Copy"}</a>`).join("")
+        + (sits.length ? `<p class="sc-ddh">Numbered booklets, for a session</p>${sits.map(x => `<button type="button" role="menuitem" data-sit="${esc(x.n)}"><b>Session ${esc(x.n)}</b><span>${esc(x.text || "")}${x.students != null ? ` · ${x.students} student${x.students === 1 ? "" : "s"}` : ""}</span></button>`).join("")}` : "");
+      pop.querySelectorAll("[data-sit]").forEach(o => { o.onclick = () => { pop.remove(); bookletsDialog(S.sittings.find(x => String(x.n) === o.dataset.sit)); }; });
       b.parentNode.append(pop);
       const off = ev => { if (!pop.contains(ev.target)) { pop.remove(); document.removeEventListener("click", off); } };
       setTimeout(() => document.addEventListener("click", off));
@@ -1075,7 +1082,10 @@ export function scansPage({ $, esc, pageHTML, toast, confirmBox, go, api, render
   load();
   // Download Scripts on each session's row (the evaluation's Sessions, drawn by the gradebook: data-dl-slot is its
   // number, data-dl-folder this exam): with marking from scans on, for those who can print.
-  function fillDl() {
+  function fillDl() {   // (no longer: the Student Copy's Download has the sessions' booklets)
+    document.querySelectorAll(`[data-dl-folder="${CSS.escape(r.e)}"]`).forEach(h => { h.innerHTML = ""; });
+    return;
+    // eslint-disable-next-line no-unreachable
     const X = S && S.exam, folder = r.e;
     document.querySelectorAll(`[data-dl-folder="${CSS.escape(folder)}"]`).forEach(h => {
       const x = (S && S.sittings || []).find(y => String(y.n) === h.dataset.dlSlot);

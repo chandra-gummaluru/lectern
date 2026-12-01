@@ -170,6 +170,7 @@ body.gb-limited #view button.add:disabled, body.gb-limited #view [data-ed=mkadd]
 .ss-row:has(.ss-dl:not(:empty)) { position: relative; grid-template-columns: 34px minmax(0, 1fr); }
 .ss-row:has(.ss-dl:not(:empty)) .ss-acts { position: absolute; top: 12px; right: 14px; }
 .ss-gap { width: 36px; }
+.ss-acts .ss-dlb, .ss-acts .ic { height: 36px; box-sizing: border-box; }   /* Download Scripts and the bin: one height */
 .ss-dl:empty { display: none; }
 
 /* If a student misses it: a radio list (Grade Zero, Shift Weight, Makeup); the chosen one opens its control. */
@@ -201,8 +202,7 @@ body.gb-limited #view button.add:disabled, body.gb-limited #view [data-ed=mkadd]
 .miss-menu button:hover { background: var(--home-strip, #f4f3ef); } .miss-menu button svg { width: 15px; height: 15px; flex: none; color: var(--ink-2); }
 .miss-menu .of { color: var(--ink-3); } .miss-menu p { margin: 6px 10px; font-size: 13px; color: var(--ink-3); }
 .miss-shares .kit-row-r .ic.miss-rm { margin-left: 4px; }
-.miss-shares .rw-tot { font-size: 13.5px; font-weight: 600; color: var(--ink-2); text-align: right; }
-.miss-shares .rw-binw { width: 36px; margin-left: 4px; flex: none; }   /* where a row's bin is: Together's numbers line up with theirs */   /* (not a deletion: taken off the list, nothing asked) */
+.notice.miss-warn { margin: 10px 0 0; } .notice.miss-warn[hidden] { display: none; }
 .miss-shares .kit-row { padding: 8px 14px; }
 .miss-shares .kit-row.rw-row.on:not(.rw-stay) { background: var(--home-card, #fff); }
 .miss-shares .kit-row-t .of { color: var(--ink-3, #7a7f87); }
@@ -270,9 +270,10 @@ body { background: var(--bg); color: var(--ink); font-family: var(--font-ui); }
 .tb button:hover, .modal button:hover { border-color: var(--ink-3); }
 .tb button:focus-visible, .tb select:focus-visible, .modal :focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .tb button:disabled { opacity: .4; cursor: default; }
-.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; padding: 2px; background: var(--bg); }
-.seg button { border: 0; height: 30px; background: transparent; color: var(--ink-2); font-weight: 600; }
-.seg button[aria-pressed="true"] { background: var(--field); color: var(--ink); box-shadow: 0 1px 2px rgb(0 0 0 / .12); }
+/* One segmented control everywhere: the Kit's (.kit-seg), a light strip with the chosen one a white raised pill. */
+.seg { display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--home-line); border-radius: 9px; background: var(--home-strip); }
+.seg button { height: 28px; padding: 0 11px; border: 0; border-radius: 7px; background: transparent; font: 600 13px var(--font-ui); color: var(--home-ink-3); cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--home-card); color: var(--home-ink); box-shadow: 0 1px 2px rgb(0 0 0 / .08); }
 .tb .primary { background: var(--ink); color: var(--bar); border-color: var(--ink); font-weight: 600; }
 .tb .primary:hover { opacity: .9; }
 .spacer { flex: 1; }
@@ -981,7 +982,7 @@ body.dock-open .gshell { padding-bottom: calc(34vh + 80px); }
 .wp-foot .done { background: var(--ink); color: var(--bar); }
 .ed-grid .pf span small { font-weight: 400; color: var(--ink-3); }
 .ed-seg { height: 36px; box-sizing: border-box; }
-.ed-seg button { height: 30px; padding: 0 12px; }
+.ed-seg button { padding: 0 12px; }
 .editor.on-page input[type=date], .editor.on-page input[type=time] { height: var(--ctl-h, 36px); padding: 0 8px; border-radius: 7px; border: 1px solid var(--line); background: var(--field); color: var(--ink); font: 14px var(--font-ui); box-sizing: border-box; width: 100%; }
 .editor.on-page input[type=date]:focus, .editor.on-page input[type=time]:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgb(201 154 6 / .14); }
 #name-help { margin: 2px 0 14px; }
@@ -1251,7 +1252,7 @@ body.dock-open .gshell { padding-bottom: calc(34vh + 80px); }
 .modal .ic.trash, .ic.trash { display: inline-grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 1px solid var(--line); border-radius: 9px; background: var(--field); color: var(--ink-3); cursor: pointer; }
 .modal .ed-mk .ic.trash { width: 32px; height: 32px; border-color: transparent; background: transparent; }
 .ic.trash svg { width: 17px; height: 17px; }
-.modal .ic.trash:hover, .ic.trash:hover { border-color: var(--danger); background: var(--danger-bg); color: var(--danger); }
+.modal .ic.trash:hover, .ic.trash:hover { border-color: var(--accent); background: var(--accent-bg); color: var(--ink); }
 /* Add marks, beside Edit; and how much is marked */
 .ec-acts { display: flex; align-items: center; gap: 8px; margin-top: auto; }
 .ec-acts .ec-btn { margin-top: 0; }
@@ -1369,7 +1370,7 @@ body.dock-open .gshell { padding-bottom: calc(34vh + 80px); }
 .s-st { font: 600 15px var(--font-ui); color: var(--ok); }
 .srow.dropped .s-st { color: #7a7f87; }
 .s-drop { justify-self: start; height: 30px; padding: 0 14px; border-radius: 8px; border: 1px solid #b4b6ba; background: #fff; color: #4a4f57; font: 600 13px var(--font-ui); cursor: pointer; }
-.s-drop:hover { border-color: var(--danger); color: var(--danger); background: var(--danger-bg); }
+.s-drop:hover { border-color: var(--accent); color: var(--ink); background: var(--accent-bg); }
 .srow.dropped .s-drop:hover { border-color: var(--ok); color: var(--ok); background: rgb(47 125 79 / .08); }
 .srow.dropped .s-sec { opacity: .5; }
 @media (max-width: 900px) { .srow { grid-template-columns: 38px 1fr 90px 92px; } }
@@ -1424,7 +1425,7 @@ body.dock-open .gshell { padding-bottom: calc(34vh + 80px); }
 .editor.on-page .pf { display: grid; gap: 4px; font: 600 12.5px var(--font-ui); color: var(--ink-2); }
 .editor.on-page .st-notes { height: 96px; }
 .editor.on-page .ic.trash { display: inline-grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 1px solid var(--line); border-radius: 9px; background: var(--field); color: var(--ink-3); cursor: pointer; }
-.editor.on-page .ic.trash:hover { border-color: var(--danger); background: var(--danger-bg); color: var(--danger); }
+.editor.on-page .ic.trash:hover { border-color: var(--accent); background: var(--accent-bg); color: var(--ink); }
 .editor.on-page .primary { height: 36px; padding: 0 22px; border-radius: 8px; border: 1px solid var(--ink); background: var(--ink); color: var(--bar); font: 600 14px var(--font-ui); cursor: pointer; }
 .editor.on-page .ec-btn2 { height: 32px; }
 .editor.on-page input[type=checkbox] { appearance: none; -webkit-appearance: none; display: inline-grid; place-content: center; width: 18px; height: 18px; margin: 0; cursor: pointer; border-radius: 5px; border: 1.5px solid var(--box-line); background: var(--field); }
@@ -1773,7 +1774,7 @@ button.ec-btn2:hover:not(:disabled) { border-color: #c99a06; color: #7d5c00; }
 button.ic.trash { display: inline-grid; place-items: center; width: var(--ctl-h); height: var(--ctl-h); padding: 0; border: 1px solid var(--line); border-radius: var(--ctl-r); background: var(--field); color: var(--ink-3); cursor: pointer; }
 button.ic.trash.sm { width: var(--ctl-h-sm); height: var(--ctl-h-sm); }
 button.ic.trash svg { width: 16px; height: 16px; }
-button.ic.trash:hover, button.c.icon[data-act="del"]:hover { border-color: var(--danger) !important; background: var(--danger-bg) !important; color: var(--danger) !important; }
+button.ic.trash:hover, button.c.icon[data-act="del"]:hover { background: var(--accent-bg) !important; border-color: var(--accent) !important; color: var(--ink) !important; }   /* bins: the yellow every button has on hover */
 
 /* Add something: dashed gold, as the Course Page Builder's "+ Add week" */
 button.c.add, button.add-mk { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px; border: 1.5px dashed #d9b544; border-radius: var(--ctl-r); background: transparent; color: #7d5c00; font: 600 13.5px var(--font-ui); cursor: pointer; }
@@ -1868,7 +1869,7 @@ button.btn.main:hover:not(:disabled), button.btn.primary:hover:not(:disabled), b
 button.c.add, button.btn.add, button.add-mk, button.e-addlec, button.e-addcard {
   background: transparent !important; border: 1.5px dashed var(--accent) !important; color: var(--accent) !important; }
 button.c.add:hover, button.add-mk:hover, button.e-addlec:hover, button.e-addcard:hover { background: var(--accent-bg) !important; border-style: solid !important; }
-button.ic.trash:hover:not(:disabled), button.ic.x:hover:not(:disabled), button.c.x:hover:not(:disabled) { background: var(--danger-bg) !important; border-color: var(--danger-line, var(--danger)) !important; color: var(--danger) !important; }
+button.ic.trash:hover:not(:disabled), button.ic.x:hover:not(:disabled), button.c.x:hover:not(:disabled) { background: var(--accent-bg) !important; border-color: var(--accent) !important; color: var(--ink) !important; }
 
 /* Percentages and marks shown on their own: always the serif */
 .gp, td.fx-pct, .fx-pct span, .fx-facts b, .acc-score b:not(.ns), .keep-row b, .wseg i, .eb-v, .sum-l + b, .fx-avg b, .sum-big, .fg-val { font-family: var(--font-serif) !important; font-weight: 500 !important; font-variant-numeric: lining-nums tabular-nums; letter-spacing: 0 !important; }
@@ -3704,7 +3705,7 @@ function sessionsHTML(e) {
     return `<div class="ss-row" data-k="${k}"${i != null ? ` data-i="${i}"` : ""}${att ? ` data-at-slot="${esc(slot)}" data-at-label="${esc(label)}"` : ""}>
       <span class="ss-c" aria-hidden="true">${n}</span>
       <div class="ss-body"><p class="ss-n">${rel ? "Due Date" : "Session"} ${n}</p><p class="ss-count"${num != null ? ` data-n="${num}"` : ""}>${cnt}</p><div class="ss-line${wh ? " wh" : ""}${rel ? " rel" : ""}">${whenHTML}${wh ? `<div class="ss-where sd-where"><div data-${whereKey}></div></div>` : ""}<div class="ss-who">${whoHTML}</div></div>${at ? `<div class="ss-btns">${at}</div>` : ""}</div>
-      <div class="ss-acts">${dl ? `${del || ""}${dl}` : del || `<span class="ss-gap" aria-hidden="true"></span>`}</div></div>`; };   // (Download Scripts at the right, its bin beside it)
+      <div class="ss-acts">${dl}${del || `<span class="ss-gap" aria-hidden="true"></span>`}</div></div>`; };   // (the bin at the right; Download Scripts beside it, in the same place in each row)
   const range = (relW, dueW, ar, ad, i) => rel ? `<div class="ss-when two">${when(relW, ar, i)}<span class="ss-to">to</span>${when(dueW, ad, i)}</div>` : `<div class="ss-when">${when(dueW, ad, i)}</div>`;
   const trash = (act, i, what) => `<button type="button" class="ic trash sd-del" data-ed="${act}" data-i="${i}" title="Remove this ${what}" aria-label="Remove this ${what}">${svg("trash")}</button>`;
   const everyone = `<div class="pk pk1"><button type="button" class="pk-btn pk1-btn" disabled><span class="pk1-cur"><span class="pk1-ic">${PEOPLE_IC}</span><span class="pk1-t"><b>Everyone</b></span></span></button></div>`;
@@ -3930,6 +3931,13 @@ function nameHelp(e) {
 // If a student misses it: Grade Zero, Shift Weight (to one or more evaluations: with more than one, how much each
 // takes) or Makeup (one of its own makeups, or Add a Makeup). The chosen one opens its control (mountPolicy).
 const missKind = p => (p.mode !== "reweight" ? "zero" : (p.makeups || []).length || p.as === "makeup" ? "makeup" : "shift");
+// Under the list of where a missed evaluation's weight goes: a warning when what they take isn't all of its weight
+// (always there, empty when it is, so typing a share can update it).
+function missWarn(e, p, w) {
+  const T = shareParts(p, e).total, r2 = x => fmtNum(Math.round(x * 100) / 100), off = (p.to || []).length + (p.makeups || []).length && Math.abs(T - 1) > 1e-6;
+  // (the editor's own warnings' style: notice)
+  return `<div class="notice miss-warn" role="note"${off ? "" : " hidden"}>${WARN_ICON}<div>${!off ? "" : T < 1 ? `They take ${r2(w * T)}% of its ${r2(w)}%: the other ${r2(w * (1 - T))}% counts as zero.` : `They take ${r2(w * T)}%, more than its ${r2(w)}%: each is scaled back.`}</div></div>`;
+}
 function missHTML(e, p, w, acc = false) {   // acc: a student's own policy (their page), not the course's
   const k = missKind(p), W = `${fmtNum(w)}%`, parts = shareParts(p, e), r2 = x => fmtNum(Math.round(x * 100) / 100);
   // With more than one taking its weight: how much each takes (a makeup's own weight; another evaluation's, added to it).
@@ -3944,11 +3952,7 @@ function missHTML(e, p, w, acc = false) {   // acc: a student's own policy (thei
         ${mk ? "" : `<span class="rw-was">${fmtNum(c.weight)}%</span>${ARROW()}<span class="rw-now">${r2(num(c.weight) + w * f)}%</span>`}
         <button type="button" class="ic miss-rm" data-miss-rm="${mk ? "makeups" : "to"}|${esc(t.id)}" title="Take it off this list" aria-label="Take ${esc(c.name)} off this list">${svg("trash")}</button></div></div>`; }).join("");
     return `<div class="kit-list miss-shares"><div class="kit-count"><span>${n ? `${n} ${n === 1 ? noun[0] : noun[1]}` : `None yet: add ${noun[2]}`}</span><div class="kit-tools">${adds}</div></div>
-      ${rows}${n ? togetherRow() : ""}</div>`; };
-  // Together: what they take in all, on the right, under their percentages (its icon under theirs).
-  const togetherRow = () => { const T = parts.total, ok = Math.abs(T - 1) < 1e-6;
-    return `<div class="kit-row rw-row rw-stay${ok ? " ok" : " over"}" style="--c:${colorOf(e)}">${evIcon(e)}<div class="kit-row-main"><div class="kit-row-t">Together</div></div>
-      <div class="kit-row-r"><span class="rw-tot">${ok ? `${r2(w)}%: all of it` : T < 1 ? `${r2(w * T)}% of ${r2(w)}%: the other ${r2(w * (1 - T))}% counts as zero` : `${r2(w * T)}%, more than its ${r2(w)}%: each is scaled back`}</span><span class="rw-binw" aria-hidden="true"></span></div></div>`; };
+      ${rows}</div>${missWarn(e, p, w)}`; };
   const addBtn = (key, label) => `<span class="miss-addw"><button type="button" class="lt-btn add" data-miss-add="${key}">${svg("plus")}${label}</button></span>`;
   // (The option's control is outside its label: a click in the list, on a bin or an add, isn't a click on the option.)
   const opt = (v, title, sub, ctl) => `<div class="miss-opt${k === v ? " on" : ""}"><label class="miss-h"><input type="radio" name="miss-${acc ? "acc-" : ""}${esc(e.id)}" data-ed="${acc ? "acc-miss" : "miss"}" data-v="${v}"${k === v ? " checked" : ""}>
@@ -4082,6 +4086,7 @@ document.addEventListener("input", ev => {
     const parts = shareParts(p, e);
     $$(".rw-row.on", m).forEach(r => { const cb = $("input[type=checkbox]", r), id = r.dataset.v || (cb && cb.dataset.v), x = [...parts.mk, ...parts.to].find(q => q.id === id), now = $(".rw-now", r); if (now && x) now.textContent = `${fmtNum(Math.round(((parts.mk.includes(x) ? 0 : num(evalById(id).weight)) + w * x.f) * 100) / 100)}%`; });
     const st = $(".rw-stay", m); if (st) st.outerHTML = stayRowHTML(e, p, w);
+    const mw = $(".miss-warn", m); if (mw) mw.outerHTML = missWarn(e, p, w);
     unsaved = true; refreshSoon(); return;
   }
   if (t.dataset.ed === "fg-grade") {   // the course grade typed over: a number, a special grade's code, or nothing (back to the calculated one)

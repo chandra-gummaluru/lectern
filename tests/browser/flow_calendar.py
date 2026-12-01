@@ -67,7 +67,7 @@ def main():
         cal.locator("button.cw-b:has-text('TUT0101')").click()
         me.click("[data-pick=cancel]")
         me.uncheck("#cw-ann"); expect(me.locator("#cw-go")).to_have_text("Cancel It")
-        me.click("#cw-go")
+        me.click("#cw-go"); me.wait_for_selector("#lt-cal .cw-side", state="detached")   # (saved: the panel closes)
         expect(cal.locator(".cw-b.cancel")).to_have_count(1)
         cal.locator("button.cw-b.cancel").click(); expect(me.locator(".cw-opt[data-opt=cancel]")).to_have_class(re.compile("on"))
         me.click("[data-back]")

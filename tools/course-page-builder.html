@@ -82,9 +82,10 @@ body { background: var(--bg); color: var(--ink); font-family: var(--font-ui); }
 .tb button:hover, .modal button:hover { border-color: var(--ink-3); }
 .tb button:focus-visible, .tb select:focus-visible, .modal :focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .tb button:disabled { opacity: .4; cursor: default; }
-.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; padding: 2px; background: var(--bg); }
-.seg button { border: 0; height: 30px; background: transparent; color: var(--ink-2); font-weight: 600; }
-.seg button[aria-pressed="true"] { background: var(--field); color: var(--ink); box-shadow: 0 1px 2px rgb(0 0 0 / .12); }
+/* One segmented control everywhere: the Kit's (.kit-seg), a light strip with the chosen one a white raised pill. */
+.seg { display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--home-line); border-radius: 9px; background: var(--home-strip); }
+.seg button { height: 28px; padding: 0 11px; border: 0; border-radius: 7px; background: transparent; font: 600 13px var(--font-ui); color: var(--home-ink-3); cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--home-card); color: var(--home-ink); box-shadow: 0 1px 2px rgb(0 0 0 / .08); }
 .tb .primary { background: var(--ink); color: var(--bar); border-color: var(--ink); font-weight: 600; }
 .tb .primary:hover { opacity: .9; }
 .spacer { flex: 1; }
@@ -620,7 +621,7 @@ button.c > svg { width: 15px; height: 15px; flex: none; }
 .e-tbar button.c { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; font: 600 13px var(--font-ui); }
 .e-tbar button.c svg { width: 15px; height: 15px; }
 .e-tbar button.c:disabled { opacity: .45; cursor: default; }
-.e-tbar button.c.e-tdel:hover:not(:disabled) { background: var(--danger-bg, #fdf0ee) !important; border-color: var(--danger-line, #f1b8b0) !important; color: var(--danger, #b42318) !important; }
+.e-tbar button.c.e-tdel:hover:not(:disabled) { background: var(--accent-bg) !important; border-color: var(--accent) !important; color: var(--ink) !important; }
 .e-twhere { margin-left: 4px; font: 12.5px var(--font-ui); color: #7a7f87; }
 td.e-tsel, th.e-tsel { box-shadow: inset 0 0 0 2px #e3c977; }
 .e-addsec > span { font: 600 12px var(--font-ui); letter-spacing: .08em; text-transform: uppercase; color: #7a7f87; margin-right: 6px; }
@@ -746,7 +747,7 @@ button.ec-btn2:hover:not(:disabled) { border-color: #c99a06; color: #7d5c00; }
 button.ic.trash { display: inline-grid; place-items: center; width: var(--ctl-h); height: var(--ctl-h); padding: 0; border: 1px solid var(--line); border-radius: var(--ctl-r); background: var(--field); color: var(--ink-3); cursor: pointer; }
 button.ic.trash.sm { width: var(--ctl-h-sm); height: var(--ctl-h-sm); }
 button.ic.trash svg { width: 16px; height: 16px; }
-button.ic.trash:hover, button.c.icon[data-act="del"]:hover { border-color: var(--danger) !important; background: var(--danger-bg) !important; color: var(--danger) !important; }
+button.ic.trash:hover, button.c.icon[data-act="del"]:hover { background: var(--accent-bg) !important; border-color: var(--accent) !important; color: var(--ink) !important; }   /* bins: the yellow every button has on hover */
 
 /* Add something: dashed gold, as the Course Page Builder's "+ Add Week" */
 button.c.add, button.add-mk { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px; border: 1.5px dashed #d9b544; border-radius: var(--ctl-r); background: transparent; color: #7d5c00; font: 600 13.5px var(--font-ui); cursor: pointer; }
@@ -2729,7 +2730,7 @@ button.btn.main:hover:not(:disabled), button.btn.primary:hover:not(:disabled), b
 button.c.add, button.add-mk, button.e-addlec, button.e-addcard {
   background: transparent !important; border: 1.5px dashed var(--accent) !important; color: var(--accent) !important; }
 button.c.add:hover, button.add-mk:hover, button.e-addlec:hover, button.e-addcard:hover { background: var(--accent-bg) !important; border-style: solid !important; }
-button.ic.trash:hover:not(:disabled), button.ic.x:hover:not(:disabled), button.c.x:hover:not(:disabled) { background: var(--danger-bg) !important; border-color: var(--danger-line, var(--danger)) !important; color: var(--danger) !important; }
+button.ic.trash:hover:not(:disabled), button.ic.x:hover:not(:disabled), button.c.x:hover:not(:disabled) { background: var(--accent-bg) !important; border-color: var(--accent) !important; color: var(--ink) !important; }
 </style>
 </head>
 <body style="margin: 0;">

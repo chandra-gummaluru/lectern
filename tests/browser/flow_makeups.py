@@ -44,7 +44,7 @@ def main():
         page.click(G + "[data-miss-add='to']"); page.locator(".miss-menu button", has_text="Final Exam").first.click(); page.wait_for_timeout(500)   # Add an Evaluation: a menu
         page.fill(G + "input[data-ed='share'][data-v='fe']", "5"); page.wait_for_timeout(400)
         page.screenshot(path=f"{OUT}/151-midterm-policy.png", full_page=True)
-        print("together:", page.inner_text(G + ".rw-stay").replace("\n", " "))
+        assert page.locator(G + ".miss-warn").is_hidden(), "a warning, though they take all of its weight"   # (15% + 5% of its 20%)
         page.locator("#lt-path button.lt-step", has_text="Evaluations").click(); page.wait_for_timeout(500)
         print("midterm says:", page.locator(G + ".erow", has_text="Midterm").first.locator(".kit-row-m").inner_text())
         # Maya: A1 10/10*30, makeup 15/20 for 15%, MT's 5% to the final (10/10 for 55%): 30 + 11.25 + 55 = 96.25

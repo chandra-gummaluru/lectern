@@ -1,5 +1,5 @@
-"""The Gradebook's one-evaluation view: the course grade looks like any evaluation, no course column beside
-an evaluation, and filters (leave out not submitted, and so on) for the table and the statistics.
+"""The Gradebook: one table (every evaluation a column, then the course grade), no picker for one evaluation,
+and its Filter (leave out IPR/INC and so on).
 Run: python tests/browser/flow_fx.py"""
 import json, os, sys
 sys.path.insert(0, os.path.dirname(__file__))
@@ -30,26 +30,15 @@ def main():
         bk = page.eval_on_selector_all(G + ".bk-grid thead th", "e => e.map(x => x.innerText.replace(/\\n/g, ' ').trim())")
         print("book heads:", bk); assert bk[0].startswith("STUDENT") and bk[-1].startswith("COURSE GRADE"), bk
         page.screenshot(path=f"{OUT}/209-gradebook.png")
-        page.click(G + "[data-act='fx-menu']"); page.wait_for_timeout(300); page.click(".dd-pop [data-pick='grade']"); page.wait_for_timeout(500)
-        heads = lambda: page.eval_on_selector_all(G + ".fx-grid thead th", "e => e.map(x => x.innerText.replace(/\\n/g, ' ').trim())")
-        rows = lambda: page.eval_on_selector_all(G + ".fx-grid tbody tr[data-s]", "e => e.map(r => r.querySelector('.c-name b').textContent + ': ' + [...r.querySelectorAll('td')].slice(1).map(t => (t.querySelector('input') ? t.querySelector('input').value : t.innerText).trim()).join(' | '))")
-        avg = lambda: page.inner_text(G + ".fx-avg").replace("\n", " ")
-        print("grade heads:", heads()); print("grade rows:", rows()); print("grade avg:", avg())
-        page.screenshot(path=f"{OUT}/210-fx-grade.png")
+        assert page.locator(G + "[data-act='fx-menu']").count() == 0, "no All Evaluations picker"
+        rows = lambda: page.eval_on_selector_all(G + ".bk-grid tbody tr[data-s]", "e => e.map(r => r.querySelector('.c-name b').textContent)")
+        print("rows:", rows())
         page.click(G + "[data-act='fx-filter']"); page.wait_for_timeout(300); page.screenshot(path=f"{OUT}/211-fx-filter.png")
-        page.check(".fx-fpop [data-fxf='codes']"); page.wait_for_timeout(300); page.check(".fx-fpop [data-fxf='notfinal']"); page.wait_for_timeout(300)
-        print("filtered rows:", rows(), "| btn:", page.inner_text(G + ".fx-filt"), "| note:", page.inner_text(G + ".fx-fnote").replace("\n", " "))
-        page.mouse.click(5, 300); page.wait_for_timeout(200)
-        # an evaluation: no course column; leave out not submitted
-        page.click(G + "[data-act='fx-menu']"); page.wait_for_timeout(300); page.click(".dd-pop [data-pick='a1']"); page.wait_for_timeout(500)
-        print("a1 heads:", heads()); print("a1 rows:", rows()); print("a1 avg:", avg())
-        page.click(G + "[data-act='fx-filter']"); page.wait_for_timeout(300); page.check(".fx-fpop [data-fxf='missed']"); page.wait_for_timeout(300)
-        print("a1 no missed:", rows(), "|", avg())
-        page.check(".fx-fpop [data-fxf='unmarked']"); page.wait_for_timeout(300); page.check(".fx-fpop [data-fxf='status']"); page.wait_for_timeout(300)
-        print("a1 marked only:", rows(), "|", avg())
-        page.screenshot(path=f"{OUT}/212-fx-a1.png")
+        page.check(".fx-fpop [data-fxf='codes']"); page.wait_for_timeout(300)
+        print("filtered rows:", rows(), "| btn:", page.inner_text(G + ".fx-filt"))
+        assert len(rows()) < 6, rows()
         page.click(".fx-fpop [data-fxclear]"); page.wait_for_timeout(300)
-        print("cleared:", len(rows()))
+        print("cleared:", len(rows())); assert len(rows()) == 6
         b.close()
     print("\n".join(errors) or "no page errors")
 

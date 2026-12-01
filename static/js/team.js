@@ -76,7 +76,9 @@ export function teamMemberPage(ctx, r) {
     const opt = (list, v) => list.map(([k, n]) => `<option value="${k}"${String(v) === String(k) ? " selected" : ""}>${esc(n)}</option>`).join("");
     const days = DAYS.slice(1).map((d, k) => [String(k + 1), d]);
     const ini = String(who.name || who.email || "").split(/[\s,]+/).filter(Boolean).map(w => w[0]).slice(0, 2).join("").toUpperCase() || "?";
-    const runsHTML = list => list.length ? `<div class="lt-olist tm-runs">${list.map(g => `<div class="lt-orow lt-user lt-sec-row"><button type="button" class="lt-user-who lt-user-open" data-group="${esc(g.id)}"><span class="lt-sec-ic" aria-hidden="true">${SECTION_ICON[sectionKind(g)]}</span><span class="lt-sec-t"><small>${esc(SECTION_NAME[sectionKind(g)])}</small><b>${esc(sectionLabel(g))}</b><span>${esc(sectionLine(g))}</span></span></button></div>`).join("")}</div>` : "";
+    // The sections they run: rows of one list (the Kit's), under its count row (which holds the picker).
+    const runsHTML = list => list.map(g => `<div class="kit-row lt-sec-row" data-group="${esc(g.id)}" role="button" tabindex="0"><span class="kit-row-ic">${SECTION_ICON[sectionKind(g)]}</span><div class="kit-row-main"><div class="kit-row-t">${esc(sectionLabel(g))}</div><div class="kit-row-m">${esc([SECTION_NAME[sectionKind(g)], sectionLine(g)].filter(Boolean).join(" · "))}</div></div>${canChange ? `<div class="kit-row-r"><button type="button" class="kit-ic" data-unrun="${esc(g.id)}" title="They don't run ${esc(sectionLabel(g))}" aria-label="Take ${esc(sectionLabel(g))} off">${ICON.trash}</button></div>` : ""}</div>`).join("") || `<div class="kit-empty">None yet.</div>`;
+    const runsN = n => `${n} section${n === 1 ? "" : "s"}`;
     teamMemberPage.runsHTML = runsHTML;
     pageHTML(`<div class="lt-in tm-page"><div class="lx ed">
       ${canChange ? "" : `<p class="lt-note lx-note">An instructor sets these.</p>`}
@@ -93,7 +95,7 @@ export function teamMemberPage(ctx, r) {
         <p class="lx-help">The email students see. Blank: ${who.role === "owner" ? esc(who.email) : "no email shown"}.</p>
         <h3 class="lx-sec">Sections They Run</h3>
         ${G.length ? `<p class="lx-help">The lecture, tutorial and lab sections they teach. Instructors and TAs see and change things for their sections' students.</p>
-          <div class="lx-f tm-run-pick"><div id="tm-runs-pick"></div></div><div id="tm-runs-box">${runsHTML(run)}</div>`
+          <div class="kit-list tm-runlist"><div class="kit-count"><span id="tm-runs-n">${runsN(run.length)}</span>${canChange ? `<div class="kit-tools tm-run-pick" id="tm-runs-pick"><button type="button" class="lt-btn add" id="tm-runs">${ICON.plus}Add a Section</button></div>` : ""}</div><div id="tm-runs-box">${runsHTML(run)}</div></div>`
           : `<p class="lx-help">The offering has no sections yet: add them in Sections, on the offering's page.</p>`}
         <h3 class="lx-sec">Office Hours</h3>
         <p class="lx-help">Every week of the term. The course page shows them with their details, and on their days.</p>
@@ -132,19 +134,32 @@ export function teamMemberPage(ctx, r) {
       const x = times[+h.dataset.plcI]; if (!x) return;
       placeField(h, { ...placeOf(x), disabled: !canChange, onChange: v => { const y = st.data.people[id].times[+h.dataset.plcI]; if (v.place) y.place = v.place; else delete y.place; y.room = v.room; y.where = v.where; changed(); } });
     });
-    const pick = $("#tm-runs-pick");
-    let runsQ = Promise.resolve();
-    if (pick) pickMany(pick, { options: G.map(g => ({ value: g.id, label: sectionLabel(g), kick: SECTION_NAME[sectionKind(g)], icon: SECTION_ICON[sectionKind(g)] })), value: run.map(g => g.id),
-      empty: "None", emptyHint: "They don't run a section", emptyIcon: SECTION_ICON.none, allowEmpty: true, label: "Sections they run", id: "tm-runs", disabled: !canChange,
-      // One save at a time: ticking two sections quickly saves them in turn (else the second loses the race).
-      onChange: v => { runsQ = runsQ.then(() => saveRuns(v)); } });
+    // Add a Section: a menu of the sections they don't run yet; each of theirs has a bin to take it off.
+    let runsQ = Promise.resolve(), cur = run.map(g => g.id);
+    const queue = v => { cur = v; runsQ = runsQ.then(() => saveRuns(v)); };
+    const wireRuns = () => document.querySelectorAll("#tm-runs-box [data-unrun]").forEach(b => { b.onclick = e => { e.stopPropagation(); queue(cur.filter(x => x !== b.dataset.unrun)); }; });
+    wireRuns();
+    const addBtn = $("#tm-runs");
+    if (addBtn) addBtn.onclick = e => {
+      e.stopPropagation();
+      const old = document.querySelector(".tm-run-menu"); if (old) { old.remove(); return; }
+      const left = sortSections(G).filter(g => !cur.includes(g.id));
+      const menu = document.createElement("div"); menu.className = "tm-run-menu"; menu.setAttribute("role", "menu");
+      menu.innerHTML = left.map(g => `<button type="button" role="menuitem" data-run="${esc(g.id)}"><span class="kit-row-ic">${SECTION_ICON[sectionKind(g)]}</span><span><b>${esc(sectionLabel(g))}</b><small>${esc(SECTION_NAME[sectionKind(g)])}</small></span></button>`).join("") || `<p>They run every section.</p>`;
+      addBtn.parentElement.appendChild(menu);
+      menu.querySelectorAll("[data-run]").forEach(x => { x.onclick = () => { menu.remove(); queue([...cur, x.dataset.run]); }; });
+      setTimeout(() => document.addEventListener("click", function off(ev) { if (!menu.contains(ev.target)) { menu.remove(); document.removeEventListener("click", off); } }), 0);
+    };
     async function saveRuns(v) {
         if (!$("#tm-runs-pick")) return;
         status("Saving…");
         try {
           const { data } = await changeGroups(Store, repo, c, t, d => { d.groups.forEach(g => { const on = v.includes(g.id), was = runnersOf(g); g.people = on ? [...new Set([...was, id])] : was.filter(p => p !== id); }); }, "Sections: who runs them");
           st.groups = data.groups; status("");
-          const box2 = $("#tm-runs-box"); if (box2) box2.innerHTML = teamMemberPage.runsHTML(sortSections(data.groups).filter(g => runsSection(g, id)));
+          const mine = sortSections(data.groups).filter(g => runsSection(g, id));
+          const box2 = $("#tm-runs-box"); if (box2) box2.innerHTML = teamMemberPage.runsHTML(mine);
+          const n2 = $("#tm-runs-n"); if (n2) n2.textContent = runsN(mine.length);
+          wireRuns();
           document.querySelectorAll(".tm-page [data-group]").forEach(b => { b.onclick = () => go({ page: "groups", c, t, g: b.dataset.group }); });
         } catch (e) { status("Not saved", true); toast(`Couldn't save who runs the sections. ${e.message}`); }
     }

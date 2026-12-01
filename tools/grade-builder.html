@@ -1944,8 +1944,13 @@ button.btn.add.add:hover:not(:disabled) { background: var(--accent-bg) !importan
 .bk-list .kit-count .dd-btn, .bk-list .kit-count .btn, .bk-list .kit-count .gfind, .bk-list .bk-sec { height: 34px; }
 .bk-list .gfind { width: 190px; margin: 0; }
 .bk-list .gdrop { margin: 0; font-size: 13px; }
-.bk-list .bk-scroll { border: 0; border-radius: 0; background: var(--home-card, #fff); max-height: none; }
-.bk-list.open .bk-scroll { max-height: calc(100vh - 260px); }
+/* The table scrolls inside the card, both ways, and never runs past the window: its sideways scrollbar is
+   always on screen, the heads stay at the top and the students' names at the left. */
+.bk-list .bk-scroll { border: 0; border-radius: 0; background: var(--home-card, #fff); max-height: calc(100vh - 300px) !important; overflow: auto; scrollbar-width: auto; scrollbar-color: #b4b6ba transparent; }
+.bk-list .bk-scroll::-webkit-scrollbar { height: 12px; width: 12px; }
+.bk-list .bk-scroll::-webkit-scrollbar-thumb { background: #c9cace; border-radius: 6px; border: 3px solid var(--home-card, #fff); }
+.bk-list .kit-count { flex-wrap: wrap; row-gap: 8px; }
+.bk-list .kit-count .kit-tools { flex-wrap: wrap; justify-content: flex-end; row-gap: 8px; }
 .bk-grid { width: 100%; }
 .bk-grid th, .bk-grid td { border-right: 0; }
 .bk-grid thead th { background: var(--home-card, #fff); font: 600 10.5px/1.3 var(--font-ui, Inter, sans-serif); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3, #7a7f87); padding: 10px 12px; border-top: 0 !important; }
@@ -1993,9 +1998,13 @@ button.btn.add.add:hover:not(:disabled) { background: var(--accent-bg) !importan
 .nt-thread .nt-del { margin-left: auto; opacity: 0; }
 .nt-thread .kit-msg:hover .nt-del { opacity: 1; }
 .nt-thread .kit-msg-h { display: flex; align-items: center; gap: 8px; }
+.nt-thread .kit-msg.nt-item { display: flex; gap: 12px; padding: 14px 18px; border: 0; border-radius: 0; background: none; }
+.nt-thread .kit-msg.nt-item p { margin: 2px 0 0; }
 .nt-thread .nt-md p { margin: 2px 0 0; }
+.nt-thread .kit-msg + .kit-msg, .nt-thread .kit-count + .kit-msg { border-top: 1px solid var(--line); }
 .nt-thread .nt-new { padding: 12px 18px 16px; background: #fbfaf7; border-top: 1px solid var(--line); }
-.nt-thread .nt-foot { display: flex; align-items: center; justify-content: space-between; margin-top: 8px; font-size: 12.5px; color: var(--ink-3, #7a7f87); }
+.nt-thread .nt-foot { display: flex; align-items: center; gap: 8px; margin-top: 10px; } .nt-thread .nt-foot .spacer { flex: 1; }
+.nt-thread .kit-count + .nt-new { border-top: 0; border-bottom: 1px solid var(--line); }
 
 /* A group's evaluations: one list, a tick box on each (the ones not in it greyed). */
 .mem-cards.kit-list { display: block; }
@@ -3143,6 +3152,12 @@ function fxKeep(st, f) {
   if (on("low") && !((typeof v === "number" && v < 50) || v === "missed")) return false;
   return true;
 }
+// The Gradebook's heads: the mouse wheel over them scrolls the table sideways (to the later evaluations).
+document.addEventListener("wheel", e => {
+  const h = e.target.closest && e.target.closest(".bk-grid thead"), sc = h && h.closest(".bk-scroll");
+  if (!sc || sc.scrollWidth <= sc.clientWidth || Math.abs(e.deltaX) >= Math.abs(e.deltaY)) return;
+  e.preventDefault(); sc.scrollLeft += e.deltaY;
+}, { passive: false });
 function focusHTML() {
   const evs = model.evals;
   if (!evalById(ui.focus) && ui.focus !== "grade") ui.focus = "all";
@@ -3212,7 +3227,7 @@ function bookHTML() {
     ${su.n ? `<p class="bk-lede">Class average ${r1(su.mean)}% · Median ${r1(su.med)}%${su.low ? ` · ${su.low} under 50%` : ""}</p>` : ""}
     ${emailNoticeHTML()}
     <div class="kit-list bk-list${ui.bookAll ? " open" : ""}"><div class="kit-count"><span>${list.length} student${list.length === 1 ? "" : "s"}</span><div class="kit-tools">
-      ${fxPicker(null)}${nfBtn}
+      ${nfBtn}
       ${sections.length > 1 ? `<select class="bk-sec" data-bk-sec aria-label="Which ${esc(filterField().label.toLowerCase())}"><option value="">All ${esc(filterField().label.toLowerCase())}s</option>${sections.map(x => `<option${ui.section === x ? " selected" : ""}>${esc(x)}</option>`).join("")}</select>` : ""}
       <input class="gfind" id="gfind" type="search" placeholder="Find a student" value="${esc(ui.find)}" aria-label="Find a student">
       ${nDrop ? `<label class="tb-check gdrop"><input type="checkbox" id="gdrop"${ui.showDropped ? " checked" : ""}> Dropped (${nDrop})</label>` : ""}
@@ -4126,9 +4141,15 @@ document.addEventListener("click", ev => {
     };
     return inp.click();
   }
+  if (a === "nt-open" || a === "nt-cancel") {   // open (or close) the box to write a note
+    ui.ntOpen = a === "nt-open" ? m.dataset.student : "";
+    if (m.classList.contains("on-page")) render(); else drawStudentEditor();
+    const f = a === "nt-open" && ($(".nt-new .rt-ed", m) || $('[data-ed="nt-text"]', m)); if (f) f.focus();
+    return;
+  }
   if (a === "nt-add" || a === "nt-del") {   // the student's notes: add one (dated now), or delete one
     const s = model.students.find(x => x.num === m.dataset.student), ns = noteList(s.notes);
-    if (a === "nt-add") { const rt = $("[data-nt-rt]", m), ta = $('[data-ed="nt-text"]', m), v = (rt && rt.__rt ? rt.__rt.get() : ta ? ta.value : "").trim(); if (!v) return (rt ? $(".rt-ed", rt) : ta).focus(); const me = HOSTED && window.Lectern.me ? window.Lectern.me() : null; ns.push({ at: noteStamp(), text: v, ...(me && me.name ? { by: me.name, role: me.role } : {}) }); }
+    if (a === "nt-add") { const rt = $("[data-nt-rt]", m), ta = $('[data-ed="nt-text"]', m), v = (rt && rt.__rt ? rt.__rt.get() : ta ? ta.value : "").trim(); if (!v) return (rt ? $(".rt-ed", rt) : ta).focus(); const me = HOSTED && window.Lectern.me ? window.Lectern.me() : null; ns.push({ at: noteStamp(), text: v, ...(me && me.name ? { by: me.name, role: me.role } : {}) }); ui.ntOpen = ""; }
     else ns.splice(+b.dataset.v, 1);
     change(() => { if (ns.length) s.notes = ns; else delete s.notes; });
     return m.classList.contains("on-page") ? render() : drawStudentEditor();
@@ -4588,14 +4609,15 @@ function mountNoteBox(m) {
 // says), then a box to write one, dated when it's added. Only the teaching team sees them.
 function notesHTML(s) {
   const ns = noteList(s.notes), ini = n => String(n || "?").split(/\s+/).filter(Boolean).map(w => w[0]).slice(0, 2).join("").toUpperCase();
-  return `<div class="kit-list nt-thread"><div class="kit-count"><span>${ns.length} note${ns.length === 1 ? "" : "s"}</span></div>
+  const open = ui.ntOpen === s.num;
+  return `<div class="kit-list nt-thread"><div class="kit-count"><span>${ns.length} note${ns.length === 1 ? "" : "s"}</span>${open ? "" : `<div class="kit-tools"><button type="button" class="lt-btn add" data-ed="nt-open">${svg("plus")}Add a Note</button></div>`}</div>
+    ${open ? `<div class="kit-reply nt-new">${RICH() ? `<div class="nt-rt" data-nt-rt></div>` : `<textarea class="st-notes" data-ed="nt-text" rows="2" placeholder="${esc(NOTE_PH)}"></textarea>`}
+      <div class="nt-foot"><span class="spacer"></span><button type="button" class="lt-btn" data-ed="nt-cancel">Cancel</button><button type="button" class="lt-btn primary" data-ed="nt-add">Add Note</button></div></div>` : ""}
     ${ns.map((x, k) => { const ta = /^(TA|Staff)$/.test(x.role || "");
       return `<div class="kit-msg nt-item"><span class="kit-av${x.by && !ta ? " team" : ""}" aria-hidden="true">${esc(x.by ? ini(x.by) : "·")}</span><div class="kit-msg-b">
         <div class="kit-msg-h"><b${x.by && !ta ? ' class="team"' : ""}>${esc(x.by || "A note")}</b><time>${esc(noteWhen(x.at))}</time>${x.role ? `<span class="kit-pill${ta ? " grey" : " yes"}">${esc(x.role)}</span>` : ""}
           <button type="button" class="ic trash nt-del" data-ed="nt-del" data-v="${k}" title="Delete this note" aria-label="Delete this note">${svg("trash")}</button></div>
-        ${noteBody(x.text)}</div></div>`; }).join("")}
-    <div class="kit-reply nt-new">${RICH() ? `<div class="nt-rt" data-nt-rt></div>` : `<textarea class="st-notes" data-ed="nt-text" rows="2" placeholder="${esc(NOTE_PH)}"></textarea>`}
-      <div class="nt-foot"><span>Dated when you add it</span><button type="button" class="btn" data-ed="nt-add">${PIC.edit}Add Note</button></div></div></div>`;
+        ${noteBody(x.text)}</div></div>`; }).join("") || (open ? "" : `<div class="kit-empty">No notes yet.</div>`)}</div>`;
 }
 // Their mark for it, at the top of their accommodation page, as the course grade is on their page:
 // a big number you click to change (points, or a status typed as in the gradebook's cell), what it
@@ -4837,7 +4859,7 @@ function act(b) {
     case "go-evals": return goPage(() => { ui.view = "evals"; ui.evalEd = ui.groupEd = ""; });   // Lectern follows to Evaluations
     case "fx-unit": ui.fxPct = b.dataset.v === "pct"; return render();
     case "fx-filter": {   // what to leave out of the table and the statistics
-      const f = ui.focus, list = FX_FILTERS[f === "grade" ? "grade" : "ev"];
+      const f = ui.focus, list = FX_FILTERS[f === "grade" || f === "all" ? "grade" : "ev"];
       return popover(b, `<div class="fx-fpop"><b>Filter</b>${list.map(([k, l, h]) => `<label class="check"><input type="checkbox" data-fxf="${k}"${ui.fxOff[k] ? " checked" : ""}><span>${esc(l)}${h ? `<small>${esc(h)}</small>` : ""}</span></label>`).join("")}
         <button type="button" class="link" data-fxclear${list.some(([k]) => ui.fxOff[k]) ? "" : " hidden"}>Clear Filters</button></div>`,
         pop => { pop.addEventListener("change", ev => { const k = ev.target.dataset.fxf; if (!k) return; if (ev.target.checked) ui.fxOff[k] = true; else delete ui.fxOff[k]; pop.querySelector("[data-fxclear]").hidden = !list.some(([x]) => ui.fxOff[x]);

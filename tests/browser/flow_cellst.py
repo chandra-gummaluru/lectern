@@ -1,4 +1,4 @@
-"""Gradebook: no edit bar; a mark's status comes from the little menu in its cell.
+"""Gradebook: a mark typed in place; the table scrolls sideways (the wheel over its heads too).
 Run: python tests/browser/flow_cellst.py"""
 import os, sys
 sys.path.insert(0, os.path.dirname(__file__))
@@ -24,18 +24,15 @@ def main():
         page.evaluate("""() => { sessionStorage.setItem('lectern.github', JSON.stringify({access_token:'tok', refresh_token:'r', expires_at: Date.now()+8*3600e3})); localStorage.setItem('lectern.repos', JSON.stringify({priv:'chandra-gummaluru/courses-private', pub:'chandra-gummaluru/courses'})); }""")
         G = "[data-lt-tool='grades'] "
         page.goto(BASE + "#/csc258/f26/gradebook"); page.reload(); page.wait_for_timeout(2500)
-        page.click(G + "[data-act='fx-menu']"); page.wait_for_timeout(300); page.click(".dd-pop [data-pick='a1']"); page.wait_for_timeout(500)
-        print("edit bar shown:", page.is_visible(G + "#ctx"))
-        page.click(G + "input.mk[data-s='1']"); page.wait_for_timeout(200)
-        page.screenshot(path=f"{OUT}/230-cell-focus.png")
-        page.click(G + ".mk-st[data-s='1']"); page.wait_for_timeout(300)
-        print("menu:", page.eval_on_selector_all(".dd-pop button", "e => e.map(x => x.innerText.trim())"))
-        page.screenshot(path=f"{OUT}/231-cell-menu.png")
-        page.click(".dd-pop [data-st='excused']"); page.wait_for_timeout(400)
-        print("maya:", page.evaluate("document.querySelector(\"[data-lt-tool='grades'] td.c-cell input[data-s='1']\").closest('td').className"))
-        page.hover(G + "td.c-cell >> nth=1"); page.click(G + ".mk-st[data-s='2']"); page.wait_for_timeout(300); page.click(".dd-pop [data-st='']"); page.wait_for_timeout(400)
-        print("ken:", page.evaluate("document.querySelector(\"[data-lt-tool='grades'] td.c-cell input[data-s='2']\").closest('td').className"))
-        page.screenshot(path=f"{OUT}/232-cell-after.png")
+        # a mark typed in place; the wheel over the heads scrolls the table sideways
+        page.fill(G + "input.mk[data-s='2'][data-e='fe']", "6"); page.keyboard.press("Tab"); page.wait_for_timeout(300)
+        assert page.input_value(G + "input.mk[data-s='2'][data-e='fe']") == "6"
+        page.set_viewport_size({"width": 480, "height": 700}); page.wait_for_timeout(300)
+        sc = G + ".bk-scroll"
+        print("scroll:", page.evaluate(f"(() => {{ const s = document.querySelector(\"{sc}\"); return [s.scrollWidth, s.clientWidth, getComputedStyle(s).overflowX]; }})()"))
+        page.hover(G + ".bk-grid thead th.c-grade"); page.mouse.wheel(0, 300); page.wait_for_timeout(300)
+        left = page.evaluate(f"document.querySelector(\"{sc}\").scrollLeft"); print("scrollLeft after wheel:", left); assert left > 0
+        page.screenshot(path=f"{OUT}/230-book-scrolled.png")
         b.close()
     print("\n".join(errors) or "no page errors")
 

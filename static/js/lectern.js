@@ -1028,6 +1028,7 @@ function offeringPage(c, t) {
       <span class="lt-tile-top"><span class="lt-tile-ic">${icon}</span>${part && edit ? `<span class="lt-tile-vis" data-vis-part="${part}"></span>` : ""}</span>
       <span class="lt-tile-t">${esc(title)}</span><span class="lt-tile-s">${esc(sub)}</span><span class="lt-tile-m" data-fact="${id}"></span></a>`;
   pageHTML(`<div class="lt-in">
+    <span class="lt-off-bg" id="lt-off-bg" aria-hidden="true">${courseIcon(guessIcon(c))}</span>
     <div class="lt-off-head">
       <div class="lt-off-id"><h1 class="lt-off-h1"><span>${esc(c.toUpperCase())}</span><span id="lt-h1-title"></span></h1>
         <p class="lt-term-line">${esc(termName(t))}</p>
@@ -1115,6 +1116,7 @@ async function aboutPart(c, t, edit) {
   try { v = await readAbout(c, t, o); } catch (e) { if (here()) box.innerHTML = `<p class="lt-note err">Couldn't read the title and description. ${esc(e.message)}</p>`; return; }
   if (!here()) return;
   const d = v.data;
+  { const bg = $("#lt-off-bg"); if (bg && isIcon(d.icon)) bg.innerHTML = courseIcon(d.icon); }   // the course's icon, drawn large behind the page
   if (!edit) {
     if (d.title) $("#lt-h1-title").innerHTML = `<span class="lt-h1-colon">:</span> ${esc(d.title)}`;
     $(".lt-off-h1").title = $(".lt-off-h1").textContent;

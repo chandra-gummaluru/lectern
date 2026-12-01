@@ -79,17 +79,20 @@ def main():
         # 2. Their page: the sections they run (a dropdown), their office and office hours.
         me.locator("#lt-path button", has_text="csc258 / f26").click()
         me.wait_for_selector("#lt-groups .lt-groups")
-        expect(me.locator("#lt-groups .lt-sec-t span").first).to_have_text("Mon, Wed · 10:00–11:00 · BA 1170, Bahen Centre for Information Technology")
+        expect(me.locator("#lt-groups .lt-sec-row .kit-row-m").first).to_have_text("Lecture Section · Mon, Wed · 10:00–11:00 · BA 1170, Bahen Centre for Information Technology")
         me.locator("#lt-groups").screenshot(path=f"{OUT}/190d-sections.png")
         me.click("[data-person]")
         me.wait_for_selector("#tm-office")
-        me.click("#tm-runs")
-        me.locator("#tm-runs-pick .pk-chk", has_text="LEC0101").locator("input").check()
-        me.locator("#tm-runs-pick .pk-chk", has_text="TUT0101").locator("input").check()
-        me.wait_for_timeout(300); me.screenshot(path=f"{OUT}/190b-run-by.png"); me.keyboard.press("Escape")
+        me.click("#tm-runs"); me.locator(".tm-run-menu [data-run]", has_text="LEC0101").click()   # Add a Section: pick one
+        me.wait_for_selector("#tm-runs-box [data-unrun]")
+        me.click("#tm-runs"); me.wait_for_timeout(300); me.screenshot(path=f"{OUT}/190b-run-by.png")
+        me.locator(".tm-run-menu [data-run]", has_text="TUT0101").click()
         me.wait_for_timeout(1500)
-        expect(me.locator(".tm-runs")).to_contain_text("LEC0101")
-        expect(me.locator(".tm-runs")).to_contain_text("Thu · 15:00–16:00 · BA 2135")
+        expect(me.locator(".tm-runlist")).to_contain_text("LEC0101")
+        expect(me.locator(".tm-runlist")).to_contain_text("Thu · 15:00–16:00 · BA 2135")
+        me.click("#tm-runs-box [data-unrun]:right-of(:text('TUT0101'))") if False else me.locator("#tm-runs-box .lt-sec-row", has_text="TUT0101").locator("[data-unrun]").click()   # its bin: they don't run it
+        expect(me.locator(".tm-runlist")).not_to_contain_text("TUT0101"); expect(me.locator("#tm-runs-n")).to_have_text("1 section")
+        me.click("#tm-runs"); me.locator(".tm-run-menu [data-run]", has_text="TUT0101").click(); expect(me.locator("#tm-runs-n")).to_have_text("2 sections")
         g = json.loads(srv.text("priv", "csc258/f26/groups.json"))["groups"]
         assert all(len(x["people"]) == 1 for x in g), g
         me.fill("#tm-office", "BA 4010")

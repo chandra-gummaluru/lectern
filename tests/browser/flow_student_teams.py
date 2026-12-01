@@ -60,8 +60,8 @@ def main():
         # An evaluation in the group says its teams are the group's.
         page.click(".lt-step:has-text('Evaluations')"); page.wait_for_selector(G + ".erow[data-id='l3']")
         page.click(G + ".erow[data-id='l3']"); page.wait_for_selector(G + "[data-tm-slot] .ed-help")
+        expect(page.locator(G + "[data-tm-slot]")).to_contain_text("Decided by its evaluation group, Labs", timeout=5000)
         print("Lab 3:", page.inner_text(G + "[data-tm-slot]"))
-        assert "Decided by its evaluation group, Labs" in page.inner_text(G + "[data-tm-slot]")
         assert not page.query_selector(G + "[data-tm-slot] button"), "no Open button: the group's teams are on its page"
         page.goto(srv.base + "#/csc258/f26/evaluations"); page.reload(); page.wait_for_selector(G + ".erow[data-act='ed-group'][data-id='glab']")
         page.click(G + ".erow[data-act='ed-group'][data-id='glab']"); page.wait_for_selector(G + "[data-tm-slot] .stm-list")   # Labs: its teams, right there
@@ -133,35 +133,8 @@ def main():
         page.select_option(L + f"[data-put='{two}']", "new"); page.wait_for_selector(L + f"[data-put='{two}']", state="detached")
         assert len(sets()[0]["teams"]) == nteams + 1
 
-        # 4. The Gradebook: Lab 1, By Team; a team's mark goes to each of its students, tagged with the team.
-        page.goto(srv.base + "#/csc258/f26/gradebook")
-        page.wait_for_selector(G + "[data-act='fx-menu']")
-        page.click(G + "[data-act='fx-menu']"); page.click(".dd-pop [data-pick='l1']"); page.wait_for_selector(G + ".fx-byteam")
-        page.wait_for_selector(G + ".mk-team")
-        first = page.locator(G + ".mk-team").first
-        tid = first.get_attribute("data-team")
-        first.fill("8"); page.wait_for_timeout(300)
-        shot(page, "407-gradebook-by-team")
-        page.keyboard.press("Control+s"); page.wait_for_timeout(2500)
-        marks = json.loads(srv.text("priv", "csc258/f26/grades.json"))["marks"]
-        tagged = {n: m["l1"] for n, m in marks.items() if isinstance(m.get("l1"), dict) and m["l1"].get("team") == tid}
-        print("tagged marks:", tagged)
-        assert len(tagged) >= 1 and all(m["pts"] == 8 for m in tagged.values())
-        # By Student: one of them changed by hand is their own (the team's row says so).
-        who = next(iter(tagged))
-        page.click(G + "[data-act='fx-team'][data-v='0']"); page.wait_for_selector(G + f".mk[data-s='{who}'][data-e='l1']")
-        page.fill(G + f".mk[data-s='{who}'][data-e='l1']", "9"); page.wait_for_timeout(300)
-        page.click(G + "[data-act='fx-team'][data-v='1']"); page.wait_for_selector(G + ".tm-own")
-        print("own mark:", page.inner_text(G + f".tm-row[data-team='{tid}'] small"))
-        shot(page, "408-gradebook-own-mark")
-        page.locator(G + f".mk-team[data-team='{tid}']").fill("7"); page.wait_for_timeout(300)
-        page.keyboard.press("Control+s"); page.wait_for_timeout(2500)
-        marks = json.loads(srv.text("priv", "csc258/f26/grades.json"))["marks"]
-        assert marks[who]["l1"]["pts"] == 9 and marks[who]["l1"]["own"] is True and "team" not in marks[who]["l1"], marks[who]   # their own, kept
-        assert all(marks[n]["l1"]["pts"] == 7 for n in tagged if n != who)
-
         # 5. Assignment 1, done in teams the teaching team makes: students see theirs but can't change it.
-        page.goto(srv.base + "#/csc258/f26/evaluations"); page.wait_for_selector(G + ".erow[data-id='a1']")
+        page.goto(srv.base + "#/csc258/f26/evaluations"); page.reload(); page.wait_for_selector(G + ".erow[data-id='a1']")
         page.click(G + ".erow[data-id='a1']"); page.wait_for_selector(G + "[data-tm-slot] [data-tm='on']")
         page.check(G + "[data-tm-slot] [data-tm='on']"); page.wait_for_selector(G + "[data-tm-slot] [data-mode='staff']")
         page.click(G + "[data-tm-slot] [data-mode='staff']"); page.wait_for_timeout(1200)

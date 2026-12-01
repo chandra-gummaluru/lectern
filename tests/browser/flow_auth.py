@@ -80,8 +80,7 @@ def main():
         expect(page.locator("#splash-status")).to_contain_text("isn't right")
         db.run("UPDATE users SET totp_step = 0"); page.fill("#sp2-code", security.totp_now(secret)); page.click("#sp2-go")
         page.wait_for_selector("#app:not([hidden])"); page.wait_for_timeout(800); shot("a07-home")
-        print("home:", page.inner_text(".lt-src"))
-        assert "/p/chandra/" in page.inner_text(".lt-src")
+        assert not page.query_selector(".lt-src"), "the home page still says where the course pages are"   # (Your Account does)
 
         # 5. A course page (course.json, the hub), saved to the server.
         page.evaluate("location.hash = '#/csc258/f26/course'"); page.wait_for_timeout(2500); shot("a08-course")

@@ -670,6 +670,9 @@ function calChanges(from, to) {
       when: `${dayLong(e.date)} · ${e.start}${e.end ? ` to ${e.end}` : ""}${e.where ? ` · ${[e.where, e.room].filter(Boolean).join(", ")}` : ""}` }); });
   return out;
 }
+// An activity's files, as Lectern's week says it: how many (a paperclip), not each one (they're on its page).
+const CLIP = svg('<path d="m21 11-8.6 8.6a5 5 0 0 1-7-7L14 4a3.3 3.3 0 0 1 4.7 4.7l-8.6 8.6a1.7 1.7 0 0 1-2.4-2.4L15.5 7"/>');
+const nFiles = c => { const n = (c.files || []).filter(f => href(f.url)).length; return n ? `<p class="kh-meta"><span class="kh-files">${CLIP}${n} file${n === 1 ? "" : "s"}</span></p>` : ""; };
 // This week: its head (its number in a circle), then each activity, what's due, and the calendar's changes, by day.
 function homeWeek(w) {
   const s = weekSpan(w); if (!s) return "";
@@ -677,13 +680,13 @@ function homeWeek(w) {
   const items = [];
   cardsIn(w).forEach(c => { const kk = kindOf(c), D0 = datesOf(c);
     items.push({ d: isoOfStamp(D0[0] || "") || s[1], t: timeOfStamp(D0[0] || ""), h: `<div class="kh-wi" ${c.id ? `data-go="#activity/${encodeURIComponent(c.id)}" role="link" tabindex="0"` : ""}><span class="kh-wic">${KIND_ICON[kk]}</span><div class="kh-wb"><p class="kh-wk">${esc(KIND_NAME[kk])}${c.contFrom ? " · Continued" : ""}${groupTag(c.groups)}</p>
-      <h3>${esc(c.title || c.label || "Untitled")}</h3>${D0.length ? `<p class="kh-ww">${esc(D0.map(stampText).join(" · "))}</p>` : ""}${c.description ? `<p class="kh-clip">${esc(plainText(c.description))}</p>` : ""}${filesHTML(c.files) || (c.release ? soonOf(c) : "")}</div></div>` }); });
+      <h3>${esc(c.title || c.label || "Untitled")}</h3>${D0.length ? `<p class="kh-ww">${esc(D0.map(stampText).join(" · "))}</p>` : ""}${c.description ? `<p class="kh-clip">${esc(plainText(c.description))}</p>` : ""}${nFiles(c)}</div></div>` }); });
   if (open("evaluations")) evalsIn(w).filter(e => !e.makeupFor).forEach(e => { const mine = D.viewer.role === "student" && !(D.viewer.marks || {})[e.id];
     items.push({ d: e.date, t: e.time || "", h: `<a class="kh-wi${isDue(e) && mine ? " due" : ""}" href="#evaluation/${encodeURIComponent(e.id)}"><span class="kh-wic">${EV_ICON[evType(e)]}</span><div class="kh-wb"><p class="kh-wk">${isDue(e) ? "Due" : esc(EV_NAME[evType(e)] || "Evaluation")}</p>
-      <h3>${titleOf(e)}</h3><p class="kh-ww">${esc(evWhen1(e))}</p></div>${CHEV}</a>` }); });
+      <h3>${titleOf(e)}</h3><p class="kh-ww">${esc(evWhen1(e))}</p></div></a>` }); });
   calChanges(s[0], s[1]).forEach(x => items.push({ d: x.d, t: x.t || "", h: `<div class="kh-wi kh-ch"><span class="kh-wic">${x.ic}</span><div class="kh-wb"><p class="kh-wk">${esc(x.kick)}</p><h3>${esc(x.title)}</h3><p class="kh-ww">${esc(x.when)}</p></div></div>` }));
   items.sort((a, b) => `${a.d}${a.t || "99"}`.localeCompare(`${b.d}${b.t || "99"}`));
-  const headRow = `<div class="kh-wh"><span class="kh-wn">${k || "·"}</span><div><b>${esc(w.label || `Week ${k}`)}</b><span>${esc([w.dates, w.topic].filter(Boolean).join(" · "))}</span></div>${now ? KL.pill("This week", "gold") : KL.pill("Next up")}</div>`;
+  const headRow = `<div class="kh-wh"><span class="kh-wn">${k || "·"}</span><div><b>${esc(w.label || `Week ${k}`)}</b><span>${esc([w.dates, w.topic, `${(w.cards || []).length} activit${(w.cards || []).length === 1 ? "y" : "ies"}`].filter(Boolean).join(" · "))}</span></div>${now ? KL.pill("This week", "gold") : KL.pill("Next up")}</div>`;
   return KL.list(`${now ? "This Week" : "Coming Up"}${R.length && k ? ` · Week ${k} of ${R.length}` : ""}`, KL.link("All Weeks", "#activities"), headRow + (items.map(x => x.h).join("") || `<div class="kl-empty">${w.noClass ? "No class this week." : "Nothing on this week."}</div>`));
 }
 // The course's parts, three cards (a lock: sign in to see it).
@@ -704,23 +707,18 @@ function homeAbout() {
   const a = data("about") || {}, G = a.groups || [], T = a.team || [], signed = D.viewer.signedIn;
   const ROLE = { coordinator: "Coordinator", instructor: "Instructor", ta: "TA", staff: "Staff" };
   const ini = n => String(n || "").split(/\s+/).filter(Boolean).map(w => w[0]).slice(0, 2).join("").toUpperCase() || "?";
-  const days = I => { const L = []; I.slice().sort((x, y) => (x.day || 9) - (y.day || 9)).forEach(x => { const k = `${x.start}|${x.end}|${x.where || ""}`, l = L.find(y => y.k === k); if (l) l.d.push(DAY3[x.day]); else L.push({ k, d: [DAY3[x.day]].filter(Boolean), x }); });
-    return L.map(l => [l.d.join(", "), [l.x.start, l.x.end].filter(Boolean).join(" to "), l.x.where].filter(Boolean).join(" · ")).join("; "); };
   const h = (t, help) => `<h3 class="kh-ah">${esc(t)}</h3>${help ? `<p class="kh-ahelp">${esc(help)}</p>` : ""}`;
   const team = T.map(p => { const sec = (p.sections || []).map(id => (G.find(g => g.id === id) || {}).name).filter(Boolean), chat = (p.times || []).filter(x => x.kind === "office" && x.day);
     const chatLine = chat.length ? `<span class="kh-chat">${CLOCK_IC}Available to chat ${esc(chat.map(x => `${DAY3[x.day]} ${x.start}${x.where || p.office ? ` · ${x.where || p.office}` : ""}`).join("; "))}</span>` : "";
     return KL.row({ ic: `<span class="kh-av${p.mine ? " mine" : ""}">${esc(ini(p.name))}</span>`, title: esc(p.name), meta: esc([p.email, sec.join(", ")].filter(Boolean).join(" · ")) + chatLine,
       right: `${KL.pill(ROLE[p.role] || "", p.lead ? "gold" : "")}${p.email ? `<a class="kh-mail" href="mailto:${esc(p.email)}" aria-label="Email ${esc(p.name)}" title="Email ${esc(p.name)}">${MAIL_IC}</a>` : ""}` }); }).join("");
-  const SEC = { lecture: "Lecture Section", tutorial: "Tutorial Section", lab: "Lab Section" }, ORD = ["lecture", "tutorial", "lab"];
-  const secs = G.slice().sort((x, y) => (y.mine ? 1 : 0) - (x.mine ? 1 : 0) || ORD.indexOf(x.kind) - ORD.indexOf(y.kind) || String(x.name).localeCompare(String(y.name), undefined, { numeric: true }))
-    .map(g => KL.row({ ic: KIND_ICON[g.kind] || KIND_ICON.other, title: esc(g.name || "Section"), meta: esc([SEC[g.kind] || "Section", days(g.items || []), (g.who || []).join(", ")].filter(Boolean).join(" · ")), right: g.mine ? KL.pill("Yours", "gold") : "" })).join("");
   const RULE = svg('<path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.2 7.5 9.5 4.3-1.3 7.5-4.9 7.5-9.5V6z"/><path d="m9 12 2.2 2.2L15.5 10"/>');
   const rules = (a.rules || []).filter(r => r.title || r.text).map(r => `<div class="kh-rule"><span class="kh-wic">${RULE}</span><div>${r.title ? `<b>${esc(r.title)}</b>` : ""}${r.text ? `<div class="hs-body">${markdown(r.text)}</div>` : ""}</div></div>`).join("");
   const anyCal = G.some(g => (g.items || []).length) || T.some(p => (p.times || []).some(x => x.kind === "office"));
   if (anyCal) setTimeout(homeCal, 0);
   return `<div class="kh-about">
     ${T.length ? `${h("Teaching Team")}${KL.list(`${T.length} ${T.length === 1 ? "person" : "people"}`, "", team)}` : ""}
-    ${G.length || anyCal ? `${h("Sections and Times", `Every week of the term.${signed && G.some(g => g.mine) ? " Yours first." : ""}`)}${G.length ? KL.list(`${G.length} section${G.length === 1 ? "" : "s"}`, "", secs) : ""}${anyCal ? `<div class="kl kh-cal"><div class="kl-count"><span>${signed && G.some(g => g.mine) ? "Your week" : "The week"}</span><div class="kl-tools"><span class="kh-key">${signed && G.some(g => g.mine) ? "<span><i></i>Yours</span>" : ""}${(a.calendar || {}).changes && a.calendar.changes.length ? '<span><i class="x"></i>Cancelled</span>' : ""}</span></div></div><div id="kh-cal"></div></div>` : ""}` : ""}
+    ${anyCal ? `${h("Course Calendar", `Every week of the term: the sections and when the teaching team is available to chat.${signed && G.some(g => g.mine) ? " Yours are in yellow." : ""}`)}${`<div class="kl kh-cal"><div id="kh-cal"></div></div>`}` : ""}
     ${rules ? `${h("Course Rules")}<div class="kh-rules">${rules}</div>` : ""}
     ${a.description && D.viewer.signedIn ? `${h("About the Course")}<div class="hs-body kh-desc">${markdown(a.description)}</div>` : ""}</div>`;
 }

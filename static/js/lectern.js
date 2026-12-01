@@ -716,11 +716,6 @@ function renderPage() {
   if (r.page === "account") { renderPath([HOME_STEP, { label: "Your Account" }]); return accountPage(ctx); }
 }
 
-function sourceBar() {
-  return `<div class="lt-src">${ICON.globe}<div><b>Public at <a href="${esc(siteURL())}" target="_blank" rel="noopener"><code>${esc(siteURL())}</code></a></b>
-      <span>Grades, exams and accommodation requests are private: only you and your teams see them.</span></div></div>`;
-}
-
 let homeTerm = "";   // the term picked on the home page; this term until someone picks another
 function homePage() {
   const all = S.offerings ? [...S.offerings.values()].sort((a, b) => termOrder(a.t, b.t) || a.c.localeCompare(b.c)) : null;
@@ -734,8 +729,6 @@ function homePage() {
   pageHTML(`<div class="lt-in">
     <h1>Your Courses</h1>
     <p class="lt-lede">Each course offering is a course in one term, like <code>csc258/f26</code>, with a course page for students, its evaluations, a gradebook and a teaching team. Offerings you're on someone else's team for are here too.</p>
-    <h3 class="lt-blk-h">Course Pages</h3>
-    ${sourceBar()}
     <div class="lt-sec"><h2>Course Offerings</h2>${terms.length ? `<select class="lt-filter lt-term-pick" id="lt-term" aria-label="Term">${termGroups.map(([h, ts]) => `<optgroup label="${h}">${ts.map(termOpt).join("")}</optgroup>`).join("")}</select>` : ""}
       <button type="button" class="lt-btn" id="lt-imp"${all ? "" : " disabled"} title="Bring in a course offering exported from Lectern">${ICON.upload}Import</button>
       <button type="button" class="lt-btn add" id="lt-new"${all ? "" : " disabled"}>${ICON.plus}Add a Course Offering</button></div>

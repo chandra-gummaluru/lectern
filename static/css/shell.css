@@ -146,7 +146,7 @@ html.lt-has-session #splash { display: none; }
 .lt-kicker { font: 600 11.5px/1 var(--font-ui); letter-spacing: .12em; text-transform: uppercase; color: var(--home-ink-3); margin: 0 0 14px; }
 .lt-page h1 { font: 500 clamp(36px, 5vw, 52px)/1.04 var(--font-serif); letter-spacing: -0.02em; margin: 0 0 12px; color: var(--home-ink); }
 .lt-lede { margin: 0; max-width: 600px; font-size: 15.5px; line-height: 1.6; color: var(--home-ink-2); }
-.lt-lede code, .lt-src code, .lt-note code { font: 12.5px var(--font-mono); color: var(--home-ink-2); }
+.lt-lede code, .lt-note code { font: 12.5px var(--font-mono); color: var(--home-ink-2); }
 
 .lt-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 38px; padding: 0 15px; border-radius: 9px; border: 1px solid var(--home-line-2); background: var(--home-card); color: var(--home-ink); font: 600 14px var(--font-ui); cursor: pointer; text-decoration: none; white-space: nowrap; box-sizing: border-box; }
 .lt-btn:hover:not(:disabled) { border-color: var(--home-ink-3); }
@@ -161,11 +161,6 @@ html.lt-has-session #splash { display: none; }
 .lt-link { border: 0; background: none; padding: 0; font: inherit; color: var(--home-ink-2); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
 .lt-link:hover { color: var(--home-ink); }
 
-.lt-src { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin: 28px 0 0; padding: 16px 18px; border: 1px solid var(--home-line-2); border-radius: 14px; background: var(--home-card); }
-.lt-src > svg { width: 26px; height: 26px; flex: none; color: var(--home-ink-2); }
-.lt-src > div { flex: 1; min-width: 220px; }
-.lt-src b { display: block; font-size: 15px; font-weight: 600; color: var(--home-ink); }
-.lt-src span { display: block; margin-top: 2px; font-size: 13px; line-height: 1.5; color: var(--home-ink-3); }
 
 .lt-sec { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 40px 0 16px; }
 .lt-sec h2 { margin: 0; font: 600 11.5px/1 var(--font-ui); letter-spacing: .1em; text-transform: uppercase; color: var(--home-ink-3); }
@@ -411,7 +406,6 @@ blockquote.lt-req-body { padding: 10px 14px; border-radius: 8px; background: var
 .lt-linkbox { display: flex; gap: 8px; margin-top: 8px; }
 .lt-linkbox input { flex: 1; min-width: 0; height: 36px; padding: 0 10px; border-radius: 7px; border: 1px solid var(--line); background: var(--field); color: var(--ink); font: 12.5px var(--font-mono); }
 .lt-menu-sub { font-size: 12px; color: var(--ink-3); }
-.lt-src a { color: inherit; }
 
 /* A course offering's teaching team */
 .lt-team-line { margin: 8px 0 0; font-size: 13.5px; color: var(--home-ink-2); }
@@ -2099,8 +2093,6 @@ body.stm-dragging .stm-g .stm-subs { min-height: 44px; }
 .lt-blocks .lt-st-list.open { max-height: 70vh; overflow-y: auto; }
 .lt-blocks > .lt-part > .lt-part-text { padding: 0; margin: 0 0 10px; }
 /* Home: the Course Pages heading, right above the line saying where they're public. */
-.lt-blk-h + .lt-src { margin-top: 0; }
-.lt-src + .lt-sec { margin-top: 30px; }
 /* Your Account: a profile card (initials, name, how many offerings), then lists. */
 .lt-blk-help { margin: -4px 0 10px; font: 13px/1.5 var(--font-ui); color: var(--home-ink-3); }
 .ac-card { display: flex; gap: 20px; align-items: center; margin-top: 26px; padding: 22px 24px; background: var(--home-card); border: 1px solid var(--home-line-2); border-radius: 12px; }

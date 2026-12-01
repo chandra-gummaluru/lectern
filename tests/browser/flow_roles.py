@@ -85,6 +85,7 @@ def main():
         tp = browser("ta@utoronto.ca")
         tp.evaluate("location.hash = '#/~chandra/csc258/f26/gradebook'")
         tp.wait_for_selector("[data-lt-tool=grades] .nm-tag")
+        if tp.locator("[data-lt-tool=grades] [data-act='bk-more']").count(): tp.click("[data-lt-tool=grades] [data-act='bk-more']"); tp.wait_for_timeout(400)   # And N more: every student
         n = tp.locator("[data-lt-tool=grades] .nm-tag").count()
         assert n == len([s for s in BOOK["students"] if s["groups"] == ["g2"]]), n
         tp.screenshot(path=f"{OUT}/r02-ta-gradebook.png")

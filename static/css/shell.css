@@ -2227,3 +2227,24 @@ body.stm-dragging .stm-g .stm-subs { min-height: 44px; }
 .xm-main .sc-q.judged .sc-pic { max-height: 420px; object-fit: contain; }
 @media (max-width: 1100px) { .xm-main .sc-q.judged { display: block; } }
 .xm-head .xm-of { color: var(--home-ink-3); }
+/* An item's discussion in Lectern (under an activity, an evaluation or an announcement): one list. */
+.lt-dc .dc-klist { margin-top: 6px; }
+.lt-dc .dc-klist .dc-krow { cursor: pointer; }
+.lt-dc .dc-klist .dc-krow:hover { background: #fcfbf8; }
+.lt-dc .dc-klist .dc-krow.gone { opacity: .6; }
+.lt-dc .dc-klist .kit-row-t { font: 500 17px/1.25 var(--font-serif); color: var(--home-ink); }
+.lt-dc .dc-klist .kit-row-m { font: 13px var(--font-ui); color: var(--home-ink-3); }
+.lt-dc .dc-klist .kit-row-r { display: flex; gap: 6px; align-items: center; }
+.lt-dc .dc-klist .dc-kwrite { padding: 12px 18px 16px; background: #fbfaf7; border-top: 1px solid var(--home-line); }
+.lt-dc .dc-klist .dc-kwrite .dc-box { margin: 0; background: var(--home-card); }
+.lt-dc .dc-klist .lt-btn.add { height: 34px; }
+/* An activity's files and links: a list; each one's button text and address typed in place. */
+.lx-flist { margin-top: 6px; }
+.lx-flist .lx-ffields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: 8px; }
+.lx-flist .lx-ffields input { height: 36px; }
+.lx-flist .lx-ffields input:first-child { font: 500 16px var(--font-serif); }
+.lx-wklist .lx-subs .lx-row, .lx-wklist .lx-evs .lx-row { padding-left: 20px; }
+.tm-ohlist .gr-items { display: block; gap: 0; margin: 0; }
+.tm-ohlist .gr-item { border: 0; border-top: 1px solid var(--home-line); border-radius: 0; margin: 0; box-shadow: none; }
+.gr-klist .gr-items { display: block; gap: 0; margin: 0; }
+.gr-klist .gr-item { border: 0; border-top: 1px solid var(--home-line); border-radius: 0; margin: 0; box-shadow: none; }

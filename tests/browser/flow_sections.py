@@ -35,7 +35,7 @@ def main():
         page.click("#lt-title"); page.keyboard.type("Computer Organization"); page.keyboard.press("Enter")
         desc = page.locator("#lt-desc [contenteditable]").first
         desc.click(); page.keyboard.type("How a computer works, from transistors to a processor running your code.")
-        expect(page.locator("#lt-about-st")).to_have_text("Saved", timeout=8000)
+        page.wait_for_timeout(1500); expect(page.locator("#lt-about-st")).to_have_text("", timeout=8000)   # saved: it says nothing
         page.screenshot(path=f"{OUT}/170-title-description.png")
         a = about()
         print("about.json:", a)

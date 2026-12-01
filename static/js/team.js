@@ -97,7 +97,7 @@ export function teamMemberPage(ctx, r) {
           : `<p class="lx-help">The offering has no sections yet: add them in Sections, on the offering's page.</p>`}
         <h3 class="lx-sec">Office Hours</h3>
         <p class="lx-help">Every week of the term. The course page shows them with their details, and on their days.</p>
-        <div class="gr-items tm-times">${office.map(([x, i]) => `<div class="gr-item tm-oh-row" data-i="${i}">
+        <div class="kit-list tm-ohlist"><div class="kit-count"><span>${office.length} time${office.length === 1 ? "" : "s"}</span>${canChange ? `<div class="kit-tools"><button type="button" class="lt-btn add" data-add="office">${ICON.plus}Add Office Hours</button></div>` : ""}</div><div class="gr-items tm-times">${office.map(([x, i]) => `<div class="gr-item tm-oh-row" data-i="${i}">
           <span class="lx-kicon" aria-hidden="true">${CLOCK}</span>
           <div class="gr-item-b"><div class="gr-grid gr-grid4">
             <label class="lx-f">Day<select data-k="day"${dis}>${opt(days, x.day)}</select></label>
@@ -105,8 +105,8 @@ export function teamMemberPage(ctx, r) {
             <label class="lx-f">Ends<input type="text" data-k="end" value="${esc(x.end || "")}" placeholder="e.g. 3 pm" autocomplete="off"${dis}></label>
             <div class="lx-f gr-where">Where<div class="tm-where" data-plc-i="${i}"></div></div>
           </div></div>
-          ${canChange ? `<button type="button" class="lx-ic quiet" data-del="${i}" title="Remove these office hours" aria-label="Remove these office hours">${ICON.trash}</button>` : ""}</div>`).join("") || `<p class="lx-none gr-none">No office hours yet.</p>`}</div>
-        ${canChange ? `<div class="lx-adds"><button type="button" class="lx-btn add" data-add="office">${ICON.plus}Add Office Hours</button></div>` : ""}
+          ${canChange ? `<button type="button" class="lx-ic quiet" data-del="${i}" title="Remove these office hours" aria-label="Remove these office hours">${ICON.trash}</button>` : ""}</div>`).join("") || `<div class="kit-empty">No office hours yet.</div>`}</div></div>
+
       </div>
     </div></div>`);
     document.querySelectorAll(".tm-page [data-group]").forEach(b => { b.onclick = () => go({ page: "groups", c, t, g: b.dataset.group }); });

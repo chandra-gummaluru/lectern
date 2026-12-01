@@ -251,8 +251,8 @@ export function groupPage(ctx, r) {
         <div class="lx-f gr-run">Run By<p class="lx-help">${who.length ? `${who.map(p => `<button type="button" class="lt-link" data-person="${esc(p.id)}">${esc(p.name || p.email)}</button>`).join(", ")}. ` : "No one yet. "}Who runs each section is set on their page: Teaching Team, on the offering's page.</p></div>
         <h3 class="lx-sec">Meeting Times</h3>
         <p class="lx-help">Every week of the term. The course page shows the section with its times.</p>
-        <div class="gr-items">${items.map(row).join("") || `<p class="lx-none gr-none">No meeting times yet.</p>`}</div>
-        ${edit ? `<div class="lx-adds"><button type="button" class="lx-btn add" id="gr-add">${ICON.plus}Add a Time</button></div>` : ""}
+        <div class="kit-list gr-klist"><div class="kit-count"><span>${items.length} meeting time${items.length === 1 ? "" : "s"}</span>${edit ? `<div class="kit-tools"><button type="button" class="lt-btn add" id="gr-add">${ICON.plus}Add a Time</button></div>` : ""}</div>
+        <div class="gr-items">${items.map(row).join("") || `<div class="kit-empty">No meeting times yet.</div>`}</div></div>
       </div>
     </div></div>`);
     document.querySelectorAll(".lx-editor [data-person]").forEach(b => { b.onclick = () => go({ page: "team", c, t, p: b.dataset.person }); });

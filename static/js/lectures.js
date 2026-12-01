@@ -433,8 +433,8 @@ export function lecturesPage(ctx, r) {
         <p class="lx-help">Its class days, e.g. Monday to Friday. On the course page, This week runs to the Sunday after.</p>
         <h3 class="lx-sec">Activities</h3>
         <p class="lx-help">Its activities, in order.${edit ? " Drag one to move it; on the list of weeks, drag it to another week." : ""}</p>
-        ${contHTML(w, true)}${subsHTML(w)}${contHTML(w, false)}${evsHTML(w)}
-        ${mayAdd() ? `<div class="lx-adds"><button type="button" class="lx-btn add" data-add-activity>${ICON.plus}Add an Activity</button></div>` : ""}
+        <div class="kit-list lx-klist lx-wklist"><div class="kit-count"><span>${(w.cards || []).length} activit${(w.cards || []).length === 1 ? "y" : "ies"}${weekEvals(w).length ? ` · ${weekEvals(w).length} evaluation${weekEvals(w).length === 1 ? "" : "s"}` : ""}</span>${mayAdd() ? `<div class="kit-tools"><button type="button" class="lt-btn add" data-add-activity>${ICON.plus}Add an Activity</button></div>` : ""}</div>
+        ${contHTML(w, true)}${subsHTML(w)}${contHTML(w, false)}${evsHTML(w)}</div>
       </div>
     </div></div>`);
     const root = $(".lx");
@@ -486,8 +486,9 @@ export function lecturesPage(ctx, r) {
         <div id="lw-desc"></div>
         <h3 class="lx-sec">Files and Links</h3>
         <p class="lx-help">Each one is a button students click on the course page, with this activity. With none, it says Coming soon.</p>
-        <div id="lw-files">${files.map((f, i) => `<div class="lx-frow"><input type="text" data-fl="${i}" value="${esc(f.label)}" placeholder="Button text, e.g. Slides" aria-label="Button text"${dis}><input type="url" data-fu="${i}" value="${esc(f.url)}" placeholder="https://…" aria-label="Link"${dis}>${edit ? `<button type="button" class="lx-ic quiet" data-fdel="${i}" aria-label="Remove it">${ICON.trash}</button>` : ""}</div>`).join("") || (edit ? "" : `<p class="lx-help">None.</p>`)}</div>
-        ${edit ? `<div class="lx-fbtns"><button type="button" class="lx-btn add" id="lw-up">${ICON.plus}Upload a File</button><input type="file" id="lw-file" hidden><button type="button" class="lx-btn add" id="lw-link">${ICON.plus}Add a Link</button></div>` : ""}
+        <div class="kit-list lx-flist" id="lw-files"><div class="kit-count"><span>${files.length} file${files.length === 1 ? "" : "s"} and link${files.length === 1 ? "" : "s"}</span>${edit ? `<div class="kit-tools"><button type="button" class="lt-btn add" id="lw-up">${ICON.plus}Upload a File</button><input type="file" id="lw-file" hidden><button type="button" class="lt-btn add" id="lw-link">${ICON.plus}Add a Link</button></div>` : ""}</div>
+          ${files.map((f, i) => `<div class="kit-row lx-frow"><span class="kit-row-ic">${/\/(lectures|evaluations|files)\//.test(f.url || "") ? ICON.doc || "" : ICON.link || ""}</span><div class="kit-row-main lx-ffields"><input type="text" data-fl="${i}" value="${esc(f.label)}" placeholder="Button text, e.g. Slides" aria-label="Button text"${dis}><input type="url" data-fu="${i}" value="${esc(f.url)}" placeholder="https://…" aria-label="Link"${dis}></div>${edit ? `<div class="kit-row-r"><button type="button" class="kit-ic" data-fdel="${i}" title="Remove it" aria-label="Remove it">${ICON.trash}</button></div>` : ""}</div>`).join("")}
+          ${files.length ? "" : `<div class="kit-empty">None yet: the course page says Coming soon.</div>`}</div>
         <div class="lx-grid one"><div class="lx-f">Show Files From<div id="lw-rel-f"></div></div></div>
         <p class="lx-help">Students see its files and links on the course page from then; until then, it says when. Not set: as soon as they're added. (An uploaded file's own address still works for anyone who has it.)</p>
         <h3 class="lx-sec">Discussion</h3>

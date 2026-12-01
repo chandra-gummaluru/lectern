@@ -145,6 +145,21 @@ export function mount(host, { api, target, signIn, post = null, onPost = null, a
       if (!p) { host.innerHTML = `<p class="dc-none">This post isn't here any more.</p>`; return; }
     } else if (S.open && !p) S.open = null;
     const F = found(L);
+    if (app && !post && !p) {   // in Lectern, under an item: one list (the Kit's): its count row holds the search, Top / New and Add a Post
+      const F2 = sorted(F), ini2 = n => String(n || "?").replace(/,/g, "").split(/\s+/).filter(Boolean).map(x => x[0]).slice(0, 2).join("").toUpperCase();
+      host.innerHTML = `<div class="kit-list dc-klist"><div class="kit-count"><span>${L.length} post${L.length === 1 ? "" : "s"}</span><div class="kit-tools">
+          <label class="kit-find dc-search">${I.search}<input type="search" placeholder="Search posts" aria-label="Search posts" value="${esc(S.q)}"></label>
+          <div class="kit-seg dc-sort" role="tablist"><button data-sort="top" aria-pressed="${S.sort === "top"}">Top</button><button data-sort="new" aria-pressed="${S.sort === "new"}">New</button></div>
+          ${S.writing || ro() ? "" : `<button class="lt-btn add dc-new" data-new>${I.plus}Add a Post</button>`}</div></div>
+        ${S.writing ? `<div class="kit-reply dc-kwrite">${composer("post")}</div>` : ""}
+        ${F2.map(x => { const w = x.who, n = count(x.id);
+          return `<div class="kit-row dc-krow${x.removed || x.deleted ? " gone" : ""}" data-open="${x.id}" role="button" tabindex="0"><span class="kit-av${w && w.team ? " team" : ""}" aria-hidden="true">${w ? esc(ini2(w.name)) : "–"}</span>
+            <div class="kit-row-main"><div class="kit-row-t">${esc(x.title || "(removed)")}</div><div class="kit-row-m">${esc([w ? w.name + (w.real ? ` (${w.real})` : "") : "", ago(x.at), `${n} repl${n === 1 ? "y" : "ies"}`, x.votes ? `${x.votes} vote${x.votes === 1 ? "" : "s"}` : ""].filter(Boolean).join(" · "))}</div></div>
+            <div class="kit-row-r">${marks(x)}${flags(x)}</div></div>`; }).join("") || `<div class="kit-empty">${L.length ? "No posts match your search." : "No posts yet."}</div>`}</div>`;
+      host.querySelectorAll(".dc-rt").forEach(el => { el._rt = richText(el, { placeholder: el.dataset.ph, label: el.dataset.label }); });
+      const f0 = S.writing && host.querySelector(".dc-title-in"); if (f0) f0.focus();
+      return;
+    }
     host.innerHTML = `${head(L.length)}${!p && S.writing ? composer("post") : ""}${p ? threadHTML(p) : `<div class="dc-threads">${sorted(F).map(rowHTML).join("") || `<p class="dc-none">${L.length ? "No posts match your search." : "No posts yet. Ask the first question."}</p>`}</div>`}`;
     host.querySelectorAll(".dc-rt").forEach(el => { el._rt = richText(el, { placeholder: el.dataset.ph, label: el.dataset.label }); });
     const f = host.querySelector(".dc-box.sm .rt-ed") || (S.writing && !p && host.querySelector(".dc-title-in")); if (f) f.focus();
@@ -197,7 +212,7 @@ export function mount(host, { api, target, signIn, post = null, onPost = null, a
   host.addEventListener("change", e => { if (e.target.matches("[data-anon]")) S.anon = e.target.checked; });
   host.addEventListener("focusout", () => setTimeout(() => { if (!(document.activeElement && document.activeElement.matches && document.activeElement.matches(".dc-box .rt-ed"))) closePop(); }, 150));
   host.addEventListener("click", e => {
-    const b = e.target.closest("button"); if (!b || !S.data) return;
+    const b = e.target.closest("button, .dc-krow"); if (!b || !S.data) return;
     const fail = err => { S.err = err.message; draw(); };
     if (b.dataset.sort) { S.sort = b.dataset.sort; return draw(); }
     if (b.hasAttribute("data-new")) { S.writing = true; S.err = ""; return draw(); }

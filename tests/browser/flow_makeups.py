@@ -41,7 +41,7 @@ def main():
         print("rows:", page.eval_on_selector_all(G + ".miss-shares .rw-row", "e => e.map(x => x.innerText.replace(/\\n/g,' ').replace(/\\s+/g,' '))"))
         # makeup 15%, and the other 5% to the Final ("What it doesn't take moves to")
         page.fill(G + "input[data-ed='share'][data-v='mm']", "15"); page.wait_for_timeout(300)
-        page.locator(G + "[data-miss='to'] button").first.click(); page.locator(".pk1-opt", has_text="Final Exam").first.click(); page.keyboard.press("Escape"); page.wait_for_timeout(500)
+        page.click(G + "[data-miss-add='to']"); page.locator(".miss-menu button", has_text="Final Exam").first.click(); page.wait_for_timeout(500)   # Add an Evaluation: a menu
         page.fill(G + "input[data-ed='share'][data-v='fe']", "5"); page.wait_for_timeout(400)
         page.screenshot(path=f"{OUT}/151-midterm-policy.png", full_page=True)
         print("together:", page.inner_text(G + ".rw-stay").replace("\n", " "))
@@ -55,7 +55,7 @@ def main():
         page.evaluate("location.hash = '#/csc258/f26/evaluations'"); page.wait_for_timeout(1200)
         page.locator(G + ".erow", has_text="Assignment").first.click(); page.wait_for_timeout(400)
         page.click(G + "input[data-ed='miss'][data-v='makeup']"); page.wait_for_timeout(300)
-        page.click(G + "[data-ed='mkadd']"); page.wait_for_timeout(500)
+        page.click(G + "[data-miss-add='makeups']"); page.locator(".miss-menu button", has_text="A New Makeup").click(); page.wait_for_timeout(500)   # Add a Makeup: a new one
         print("a1 rows:", page.eval_on_selector_all(G + ".miss-shares .rw-row", "e => e.map(x => x.innerText.replace(/\\n/g,' ').replace(/\\s+/g,' '))"))
         page.locator("#lt-path button.lt-step", has_text="Evaluations").click(); page.wait_for_timeout(500)
         print("list now:", page.eval_on_selector_all(G + ".erow", "e => e.map(x => x.querySelector('.kit-row-t').textContent + (x.classList.contains('mkrow') ? ' [makeup]' : ''))"))

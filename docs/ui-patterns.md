@@ -16,7 +16,7 @@ One way to do each thing, on every page (agreed on the "Lectern: every page, mad
 - **Status pills.** Waiting (or unanswered) is white, approved (or answered) yellow, rejected grey.
 - **Avatars.** Initials in a circle: yellow for the owner, coordinators and instructors; grey for TAs and students.
 - **Threads** (`message`). A request and its decisions, a discussion post and its replies, a student's notes: a list box whose rows are messages (avatar, name, time, an optional role tag, the text, no bubble), then one reply box at the bottom. A request's reply box has Approve / Reject / Just Reply in its footer.
-- **Controls.** Tick boxes for on/off (bold label, grey line). Segmented pills for 2–4 short choices. A radio list in a box, with serif titles, when the chosen option opens its own control (Grade Zero / Shift Weight / Makeup).
+- **Controls.** Tick boxes for on/off (bold label, grey line). Segmented pills for 2–4 short choices. A radio list, not in a box, when the chosen option opens its own control (Grade Zero / Shift Weight / Makeup): it looks and lines up like the tick boxes (the same box line and ink fill, round; a bold label and a grey line).
 
 ## Item Head
 

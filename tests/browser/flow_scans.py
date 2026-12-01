@@ -102,6 +102,10 @@ def main():
         assert f"{n} students" in sits.first.inner_text() and "Everyone" in sits.first.inner_text(), sits.first.inner_text()
         assert "Sessions" in [x.strip().title() for x in me.locator(G + ".editor[data-eval='mt'] h3.ed-sec").all_inner_texts()]
         me.wait_for_selector(G + ".ss-row .ss-dlb", timeout=15000)
+        assert me.locator(G + ".ss-row .ss-acts .ss-dlb").count(), "Download Scripts isn't beside the bin"
+        me.locator(G + ".ss-row").first.locator("xpath=..").screenshot(path=f"{OUT}/scan-00b-session-row.png")
+        r = me.evaluate("""(g) => [...document.querySelectorAll(g + ' .ss-row')].map(r => { const d = r.querySelector('.ss-dlb'); return d ? Math.round(r.getBoundingClientRect().right - d.getBoundingClientRect().right) : null; }).filter(x => x != null)""", G.strip())
+        assert len(set(r)) == 1 and r[0] <= 16, f"Download Scripts isn't at the right, the same in each session: {r}"
         sits.first.locator(".ss-dlb").click()
         me.wait_for_selector(".sc-bk #sc-bk-n")
         assert "SESSION 1" in me.inner_text(".sc-bk-kick").upper() and int(me.input_value("#sc-bk-n")) > n and me.input_value("#sc-bk-f") == "1"

@@ -165,24 +165,44 @@ body.gb-limited #view button.add:disabled, body.gb-limited #view [data-ed=mkadd]
 .ss-count { margin: 1px 0 0; font-size: 13px; color: var(--ink-3, #80848b); }   /* under the title: "N students" (and how many are in) */
 .ss-line { margin-top: 12px; }
 .ss-count:empty { display: none; }
-.ss-acts { display: flex; align-items: center; gap: 4px; padding-top: 2px; }
+.ss-acts { display: flex; align-items: center; gap: 6px; padding-top: 2px; }
+/* Its buttons (Download Scripts, the bin) on the title's line, top right: the row's fields keep the full width */
+.ss-row:has(.ss-dl:not(:empty)) { position: relative; grid-template-columns: 34px minmax(0, 1fr); }
+.ss-row:has(.ss-dl:not(:empty)) .ss-acts { position: absolute; top: 12px; right: 14px; }
 .ss-gap { width: 36px; }
 .ss-dl:empty { display: none; }
 
 /* If a student misses it: a radio list (Grade Zero, Shift Weight, Makeup); the chosen one opens its control. */
 .miss { margin-top: 4px; overflow: visible !important; }
 .miss-opt:first-child { border-radius: 10px 10px 0 0; } .miss-opt:last-child { border-radius: 0 0 10px 10px; }
+/* No box: the options in a list, as the tick boxes above them (each radio where a tick box would be) */
+.miss.kit-list { border: 0 !important; background: none !important; border-radius: 0; margin-top: 6px; }
+.miss.kit-list > .miss-opt { border: 0 !important; padding: 0 !important; margin: 0 0 12px !important; gap: 10px; border-radius: 0 !important; box-shadow: none !important; }
+.miss .miss-opt { display: block; cursor: default; }
+.miss-h { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; }
+.miss-h > input { margin: 1px 0 0; }
+.miss-c { margin-left: 28px; }
+.miss .miss-opt.on { background: none; }
 .miss-opt { display: flex; gap: 12px; align-items: flex-start; padding: 12px 16px; border-top: 1px solid var(--home-line, #e6e5e1); cursor: pointer; }
 .miss-opt:first-child { border-top: 0; }
 .miss-opt.on { background: #fcfbf8; }
-.miss-opt > input { margin: 4px 0 0; accent-color: var(--ink, #1f2329); width: 16px; height: 16px; flex: none; }
+.miss-opt > input { margin: 1px 0 0; }
 .miss-b { flex: 1; min-width: 0; display: grid; gap: 2px; }
-.miss-t { font: 500 18px/1.2 var(--font-serif, "EB Garamond", Georgia, serif); color: var(--ink, #1f2329); }
+.miss-t { font: 600 14px/1.35 var(--font-ui); color: var(--ink, #1f2329); }   /* as a tick box's label (.acm-tick b) */
 .miss-s { font-size: 13px; color: var(--ink-3, #7a7f87); }
 .miss-ctl { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 8px; }
 .miss-ctl > div { min-width: 260px; }
 .miss-l { font-size: 13px; color: var(--ink-2, #4a4f57); }
-.miss-shares { margin-top: 10px; }
+.miss-shares { margin-top: 10px; overflow: visible !important; }
+.miss-shares .kit-count { border-radius: 9px 9px 0 0; }
+.miss-addw { position: relative; display: inline-flex; }
+.miss-menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 30; min-width: 260px; max-height: 300px; overflow: auto; padding: 6px; background: var(--home-card, #fff); border: 1px solid var(--home-line-2, #d4d5d8); border-radius: 10px; box-shadow: 0 10px 30px rgb(0 0 0 / .14); }
+.miss-menu button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; border: 0; border-radius: 7px; background: none; text-align: left; font: 14px var(--font-ui); color: var(--ink); cursor: pointer; }
+.miss-menu button:hover { background: var(--home-strip, #f4f3ef); } .miss-menu button svg { width: 15px; height: 15px; flex: none; color: var(--ink-2); }
+.miss-menu .of { color: var(--ink-3); } .miss-menu p { margin: 6px 10px; font-size: 13px; color: var(--ink-3); }
+.miss-shares .kit-row-r .ic.miss-rm { margin-left: 4px; }
+.miss-shares .rw-tot { font-size: 13.5px; font-weight: 600; color: var(--ink-2); text-align: right; }
+.miss-shares .rw-binw { width: 36px; margin-left: 4px; flex: none; }   /* where a row's bin is: Together's numbers line up with theirs */   /* (not a deletion: taken off the list, nothing asked) */
 .miss-shares .kit-row { padding: 8px 14px; }
 .miss-shares .kit-row.rw-row.on:not(.rw-stay) { background: var(--home-card, #fff); }
 .miss-shares .kit-row-t .of { color: var(--ink-3, #7a7f87); }
@@ -1784,6 +1804,15 @@ input[type=checkbox]:not(.raw):checked { background: var(--ink) !important; bord
 input[type=checkbox]:not(.raw):checked::after { transform: scale(1); }
 input[type=checkbox]:not(.raw):hover:not(:checked) { border-color: var(--ink-2); }
 input[type=checkbox]:not(.raw):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* Radio buttons, as the checkboxes: the same size and line, round; filled with ink when chosen, a white dot in it */
+input[type=radio]:not(.raw) {
+  appearance: none; -webkit-appearance: none; flex: none; width: 18px; height: 18px; margin: 0; cursor: pointer;
+  border: 1.5px solid var(--ink-3); border-radius: 50%; background: var(--field) !important; display: inline-grid; place-content: center; transition: background-color .12s, border-color .12s; }
+input[type=radio]:not(.raw)::after { content: ""; width: 6px; height: 6px; border-radius: 50%; transform: scale(0); transition: transform .12s; background: var(--bar) !important; }
+input[type=radio]:not(.raw):checked { background: var(--ink) !important; border-color: var(--ink) !important; }
+input[type=radio]:not(.raw):checked::after { transform: scale(1); }
+input[type=radio]:not(.raw):hover:not(:checked) { border-color: var(--ink-2); }
+input[type=radio]:not(.raw):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 /* Menus: one pop-up; items size to their text */
 .fpop { border-radius: var(--pop-r); }
@@ -3674,8 +3703,8 @@ function sessionsHTML(e) {
     const label = `Session ${n} · ${whenLabel(w)}${[pl.where, pl.room].filter(Boolean).length ? ` · ${[pl.where, pl.room].filter(Boolean).join(", ")}` : ""}`;
     return `<div class="ss-row" data-k="${k}"${i != null ? ` data-i="${i}"` : ""}${att ? ` data-at-slot="${esc(slot)}" data-at-label="${esc(label)}"` : ""}>
       <span class="ss-c" aria-hidden="true">${n}</span>
-      <div class="ss-body"><p class="ss-n">${rel ? "Due Date" : "Session"} ${n}</p><p class="ss-count"${num != null ? ` data-n="${num}"` : ""}>${cnt}</p><div class="ss-line${wh ? " wh" : ""}${rel ? " rel" : ""}">${whenHTML}${wh ? `<div class="ss-where sd-where"><div data-${whereKey}></div></div>` : ""}<div class="ss-who">${whoHTML}</div></div>${at || dl ? `<div class="ss-btns">${at}${dl}</div>` : ""}</div>
-      <div class="ss-acts">${del || `<span class="ss-gap" aria-hidden="true"></span>`}</div></div>`; };
+      <div class="ss-body"><p class="ss-n">${rel ? "Due Date" : "Session"} ${n}</p><p class="ss-count"${num != null ? ` data-n="${num}"` : ""}>${cnt}</p><div class="ss-line${wh ? " wh" : ""}${rel ? " rel" : ""}">${whenHTML}${wh ? `<div class="ss-where sd-where"><div data-${whereKey}></div></div>` : ""}<div class="ss-who">${whoHTML}</div></div>${at ? `<div class="ss-btns">${at}</div>` : ""}</div>
+      <div class="ss-acts">${dl ? `${del || ""}${dl}` : del || `<span class="ss-gap" aria-hidden="true"></span>`}</div></div>`; };   // (Download Scripts at the right, its bin beside it)
   const range = (relW, dueW, ar, ad, i) => rel ? `<div class="ss-when two">${when(relW, ar, i)}<span class="ss-to">to</span>${when(dueW, ad, i)}</div>` : `<div class="ss-when">${when(dueW, ad, i)}</div>`;
   const trash = (act, i, what) => `<button type="button" class="ic trash sd-del" data-ed="${act}" data-i="${i}" title="Remove this ${what}" aria-label="Remove this ${what}">${svg("trash")}</button>`;
   const everyone = `<div class="pk pk1"><button type="button" class="pk-btn pk1-btn" disabled><span class="pk1-cur"><span class="pk1-ic">${PEOPLE_IC}</span><span class="pk1-t"><b>Everyone</b></span></span></button></div>`;
@@ -3904,25 +3933,40 @@ const missKind = p => (p.mode !== "reweight" ? "zero" : (p.makeups || []).length
 function missHTML(e, p, w, acc = false) {   // acc: a student's own policy (their page), not the course's
   const k = missKind(p), W = `${fmtNum(w)}%`, parts = shareParts(p, e), r2 = x => fmtNum(Math.round(x * 100) / 100);
   // With more than one taking its weight: how much each takes (a makeup's own weight; another evaluation's, added to it).
-  const shareRows = (list, min = 2) => list.length >= min ? `<div class="kit-list miss-shares">${list.map(([t, mk]) => { const c = evalById(t.id); if (!c) return "";
+  // Where its weight goes: a list (as the other lists are), each evaluation taking part of it a row (how much it
+  // takes, in % of the course; what it then counts for; a bin), then Together; Add an Evaluation (or a Makeup) at the
+  // top. One evaluation shows the same as several, so adding a second doesn't change the look (mountPolicy wires it).
+  const shareRows = (list, adds, noun) => { const n = list.length;
+    const rows = list.map(([t, mk]) => { const c = evalById(t.id); if (!c) return "";
       const f = ((mk ? parts.mk : parts.to).find(x => x.id === t.id) || { f: 0 }).f;
-      return `<div class="kit-row rw-row on" data-v="${esc(t.id)}">${evIcon(c)}<div class="kit-row-main"><div class="kit-row-t">${esc(c.name)}${c.title ? `<span class="of"> / ${esc(c.title)}</span>` : ""}</div></div>
+      return `<div class="kit-row rw-row on" data-v="${esc(t.id)}">${evIcon(c)}<div class="kit-row-main"><div class="kit-row-t">${esc(c.name)}${c.title ? `<span class="of"> / ${esc(c.title)}</span>` : ""}</div>${mk ? `<div class="kit-row-m">Makeup</div>` : ""}</div>
         <div class="kit-row-r"><span class="rw-share"><input type="number" class="num xs" min="0" step="any" data-ed="${acc ? "acc-share" : "share"}" data-v="${esc(t.id)}" value="${esc(r2(w * num(t.share) / 100))}" placeholder="0">%</span>
-        ${mk ? "" : `<span class="rw-was">${fmtNum(c.weight)}%</span>${ARROW()}<span class="rw-now">${r2(num(c.weight) + w * f)}%</span>`}</div></div>`; }).join("")}${stayRowHTML(e, p, w).replace('class="rw-row rw-stay', 'class="kit-row rw-row rw-stay')}</div>` : "";
-  const opt = (v, title, sub, ctl) => `<label class="miss-opt${k === v ? " on" : ""}"><input type="radio" name="miss-${acc ? "acc-" : ""}${esc(e.id)}" data-ed="${acc ? "acc-miss" : "miss"}" data-v="${v}"${k === v ? " checked" : ""}>
-      <div class="miss-b"><div class="miss-t">${title}</div><div class="miss-s">${sub}</div>${k === v ? ctl : ""}</div></label>`;
+        ${mk ? "" : `<span class="rw-was">${fmtNum(c.weight)}%</span>${ARROW()}<span class="rw-now">${r2(num(c.weight) + w * f)}%</span>`}
+        <button type="button" class="ic miss-rm" data-miss-rm="${mk ? "makeups" : "to"}|${esc(t.id)}" title="Take it off this list" aria-label="Take ${esc(c.name)} off this list">${svg("trash")}</button></div></div>`; }).join("");
+    return `<div class="kit-list miss-shares"><div class="kit-count"><span>${n ? `${n} ${n === 1 ? noun[0] : noun[1]}` : `None yet: add ${noun[2]}`}</span><div class="kit-tools">${adds}</div></div>
+      ${rows}${n ? togetherRow() : ""}</div>`; };
+  // Together: what they take in all, on the right, under their percentages (its icon under theirs).
+  const togetherRow = () => { const T = parts.total, ok = Math.abs(T - 1) < 1e-6;
+    return `<div class="kit-row rw-row rw-stay${ok ? " ok" : " over"}" style="--c:${colorOf(e)}">${evIcon(e)}<div class="kit-row-main"><div class="kit-row-t">Together</div></div>
+      <div class="kit-row-r"><span class="rw-tot">${ok ? `${r2(w)}%: all of it` : T < 1 ? `${r2(w * T)}% of ${r2(w)}%: the other ${r2(w * (1 - T))}% counts as zero` : `${r2(w * T)}%, more than its ${r2(w)}%: each is scaled back`}</span><span class="rw-binw" aria-hidden="true"></span></div></div>`; };
+  const addBtn = (key, label) => `<span class="miss-addw"><button type="button" class="lt-btn add" data-miss-add="${key}">${svg("plus")}${label}</button></span>`;
+  // (The option's control is outside its label: a click in the list, on a bin or an add, isn't a click on the option.)
+  const opt = (v, title, sub, ctl) => `<div class="miss-opt${k === v ? " on" : ""}"><label class="miss-h"><input type="radio" name="miss-${acc ? "acc-" : ""}${esc(e.id)}" data-ed="${acc ? "acc-miss" : "miss"}" data-v="${v}"${k === v ? " checked" : ""}>
+      <div class="miss-b"><div class="miss-t">${title}</div><div class="miss-s">${sub}</div></div></label>${k === v && ctl ? `<div class="miss-c">${ctl}</div>` : ""}</div>`;
   const mine = model.evals.filter(x => x.makeupFor === e.id);
   return `<div class="kit-list miss">
     ${opt("zero", "Grade Zero", `The ${W} stays, with a mark of 0.`, "")}
-    ${opt("shift", "Shift Weight", `Its ${W} moves to other evaluations, so they count for more.`, `<div class="miss-ctl"><div data-miss="to"></div></div>${shareRows((p.to || []).map(t => [t, false]))}`)}
-    ${opt("makeup", "Makeup", "A separate evaluation, for the students who missed it.", `<div class="miss-ctl">${mine.length ? `<div data-miss="mk"></div>` : acc ? `<span class="miss-l">It has no makeup yet: add one on its page, in Evaluations.</span>` : ""}${acc ? "" : `<button type="button" class="lt-btn add" data-ed="mkadd">${svg("plus")}Add a Makeup</button>`}</div>
-      ${(p.makeups || []).length ? `<div class="miss-ctl"><span class="miss-l">What it doesn't take moves to</span><div data-miss="to"></div></div>` : ""}
-      ${shareRows([...(p.makeups || []).map(t => [t, true]), ...(p.to || []).map(t => [t, false])], 1)}`)}
+    ${opt("shift", "Shift Weight", `Its ${W} moves to other evaluations, so they count for more.`, shareRows((p.to || []).map(t => [t, false]), addBtn("to", "Add an Evaluation"), ["evaluation", "evaluations", "the evaluations it moves to"]))}
+    ${opt("makeup", "Makeup", "A separate evaluation, for the students who missed it.", shareRows([...(p.makeups || []).map(t => [t, true]), ...(p.to || []).map(t => [t, false])],
+      `${(p.makeups || []).length ? addBtn("to", "Add an Evaluation") : ""}${addBtn("makeups", "Add a Makeup")}`, ["evaluation", "evaluations", "its makeup"]))}
   </div>`;
 }
-function mountPolicy(m, e, acc = false) {
-  const L = window.Lectern; if (!L || !L.pickMany) return;
-  const p = acc ? accPolicy({ num: m.dataset.student }, e).p : e.missed, opt = x => ({ value: x.id, label: x.name + (x.title ? ` / ${x.title}` : ""), kick: `${fmtNum(x.weight)}%` });
+function mountPolicy() {}   // (its list's Add and bins: missClick, below, for whichever editor they're in)
+// Where a missed evaluation's weight goes (missHTML's list): its editor (an evaluation's, or a student's own), what
+// it's set to, and how to set it.
+function missOps(m) {
+  const acc = !!m.dataset.acc && !!m.dataset.student, e = evalById(acc ? m.dataset.acc : m.dataset.eval); if (!e) return null;
+  const p = acc ? accPolicy({ num: m.dataset.student }, e).p : e.missed;
   const set = (key, ids) => editPolicy(m, acc, (q, ev) => {
     const list = q[key], keep = list.filter(t => ids.includes(t.id));
     ids.filter(id => !keep.some(t => t.id === id)).forEach(id => keep.push({ id, share: 0 }));
@@ -3932,15 +3976,29 @@ function mountPolicy(m, e, acc = false) {
     else { const sum = keep.reduce((a, t) => a + num(t.share), 0); if (sum <= 0) keep.forEach(t => { t.share = 100 / keep.length; }); else if (keep.some(t => !num(t.share))) { const rest = Math.max(0, 100 - sum), z = keep.filter(t => !num(t.share)); z.forEach(t => { t.share = rest / z.length; }); } }
     q[key] = keep;
   });
-  // A pick list stays open while you tick: what's ticked is kept when it closes (a redraw would close it).
-  const pick = (host, key, options, empty, label) => { if (!host) return; let ids = null;
-    L.pickMany(host, { options, value: (p[key] || []).map(t => t.id), empty, label, noun: "evaluations", emptyIcon: "", allowEmpty: false, onChange: v => { ids = v; } });
-    const btn = $("button", host);
-    new MutationObserver(() => { if (btn.getAttribute("aria-expanded") === "false" && ids) { const v = ids; ids = null; set(key, v); } }).observe(btn, { attributes: true, attributeFilter: ["aria-expanded"] }); };
-  const done = () => (acc ? drawStudentEditor() : drawEvalEditor());
-  pick($('[data-miss="to"]', m), "to", model.evals.filter(x => x.id !== e.id && !groupOf(x) && !x.makeupFor).map(opt), "Pick the evaluations", "Shift its weight to");
-  pick($('[data-miss="mk"]', m), "makeups", model.evals.filter(x => x.makeupFor === e.id).map(opt), "Pick its makeup", "Its makeup");
+  const cur = key => (p[key] || []).map(t => t.id);
+  return { acc, e, set, cur };
 }
+const missMenu = (btn, items) => {
+    const old = $(".miss-menu"); if (old) { old.remove(); if (old.__btn === btn) return; }
+    const d = document.createElement("div"); d.className = "miss-menu"; d.__btn = btn; d.setAttribute("role", "menu");
+    d.innerHTML = items.length ? items.map((x, k) => `<button type="button" role="menuitem" data-k="${k}">${x.icon || ""}<span>${x.label}</span></button>`).join("") : `<p>Nothing else to add.</p>`;
+    btn.closest(".miss-addw").appendChild(d);
+    d.addEventListener("click", ev => { const b = ev.target.closest("[data-k]"); if (!b) return; ev.preventDefault(); ev.stopPropagation(); d.remove(); items[+b.dataset.k].go(); });
+    setTimeout(() => document.addEventListener("mousedown", function off(ev) { if (!d.contains(ev.target) && ev.target !== btn) { d.remove(); document.removeEventListener("mousedown", off, true); } }, true));
+};
+document.addEventListener("click", ev => {
+  const b = ev.target.closest && ev.target.closest("[data-miss-add], [data-miss-rm]"); if (!b) return;
+  const m = b.closest(".editor"), o = m && missOps(m); if (!o) return;
+  ev.preventDefault(); ev.stopPropagation();
+  const { acc, e, set, cur } = o;
+  if (b.dataset.missRm) { const [key, id] = b.dataset.missRm.split("|"); return set(key, cur(key).filter(x => x !== id)); }
+  const key = b.dataset.missAdd, taken = new Set([...cur("to"), ...cur("makeups")]);
+  const lab = x => `${esc(x.name)}${x.title ? `<span class="of"> / ${esc(x.title)}</span>` : ""}`;
+  if (key === "to") return missMenu(b, model.evals.filter(x => x.id !== e.id && !groupOf(x) && !x.makeupFor && !taken.has(x.id)).map(x => ({ icon: evIcon(x), label: lab(x), go: () => set("to", [...cur("to"), x.id]) })));
+  missMenu(b, [...model.evals.filter(x => x.makeupFor === e.id && !taken.has(x.id)).map(x => ({ icon: evIcon(x), label: lab(x), go: () => set("makeups", [...cur("makeups"), x.id]) })),
+    ...(acc ? [] : [{ icon: svg("plus"), label: "A New Makeup", go: () => { const x = addMakeup(e); toast(`${x.name} added to the evaluations: give it its date there.`); } }])]);
+}, true);
 function policyHTML(e, p, w, pfx) {
   return `<div class="opt-tiles">
       <button type="button" class="opt" data-ed="${pfx}mode" data-v="zero" aria-pressed="${p.mode !== "reweight"}"><b>Counts as zero</b><span>The ${fmtNum(w)}% stays, with a mark of 0.</span></button>

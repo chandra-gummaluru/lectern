@@ -2,16 +2,17 @@
 Lectern and shown so on the course page.
 
 1. The offering's page: the Calendar under the cards, this week's meetings from the sections.
-2. A meeting's panel: This week Moved, with an announcement; the old time is a dashed ghost, the new one yellow,
-   and Changes This Week lists it, Announced. The announcement is in announcements.json.
-3. Cancelled this week (no announcement), then As Usual again.
-4. Add an Event: a one-off, This week only.
+2. A meeting: its panel, the calendar box's right side. Move it, with the announcement ticked; the calendar shows it as
+   you go (the old time dashed); saved, Changes This Week lists it, Announced, and it's in announcements.json.
+3. Cancel it (not announced), then Put It Back.
+4. Add an Event: a one-off.
 5. The course page (a visitor): Latest's This Week lists the changes, and the week's calendar shows them.
 Asserts as it goes; screenshots in shots/.
 
 Run:  python tests/browser/flow_calendar.py
 """
 import json
+import re
 import os
 import sys
 
@@ -46,29 +47,30 @@ def main():
         print("1 the calendar: this week's meetings")
 
         # 2. Move Monday's lecture to 15:00, and announce it.
-        cal.locator("button.cw-b").first.click()
-        expect(me.locator("[data-st=usual]")).to_have_attribute("aria-pressed", "true"); assert me.locator("#cw-movef").is_hidden()
-        me.click("[data-st=move]")
+        cal.locator("button.cw-b").first.click(); me.wait_for_selector("#lt-cal .cw-side")
+        expect(me.locator("#cw-go")).to_be_disabled(); assert not me.query_selector("#cw-ann")   # nothing picked yet
+        me.click("[data-pick=move]")
         me.fill("#cw-s", "15:00"); me.fill("#cw-e", "16:00"); me.dispatch_event("#cw-e", "change")
-        expect(me.locator("#cw-at")).to_have_value("LEC0101 moves to Monday this week")
+        expect(cal.locator(".cw-calpane .cw-b.ghost")).to_have_count(1)   # the calendar shows it before it's saved
+        expect(me.locator("#cw-ann")).to_be_checked(); expect(me.locator("#cw-go")).to_have_text("Move and Announce")
         me.screenshot(path=f"{OUT}/400-calendar-move.png")
-        me.click("#cw-go")
+        me.click("#cw-go"); me.wait_for_selector("#lt-cal .cw-side", state="detached")
         expect(cal.locator(".cw-b.ghost")).to_have_count(1); expect(cal.locator(".cw-b.moved")).to_have_count(1)
         expect(cal.locator(".cw-changes")).to_contain_text("moved from"); expect(cal.locator(".cw-changes .cw-pill")).to_have_text("Announced")
         c = json.loads(srv.text("priv", f"{off}/calendar.json"))
         assert len(c["changes"]) == 1 and c["changes"][0]["kind"] == "move" and c["changes"][0]["to"]["start"] == "15:00" and c["changes"][0]["announced"], c
         A = json.loads(srv.text("priv", f"{off}/announcements.json"))["items"]
-        assert len(A) == anns0 + 1 and A[-1]["title"] == "LEC0101 moves to Monday this week" and A[-1]["groups"] == ["l1"], A[-1]
+        assert len(A) == anns0 + 1 and re.match(r"^Changed – LEC0101: Mon, \w+ \d+ / 15:00 / MP 102$", A[-1]["title"]) and A[-1]["groups"] == ["l1"], A[-1]
         print("2 moved this week, and announced")
 
         # 3. Cancel the tutorial (not announced), then put it back.
         cal.locator("button.cw-b:has-text('TUT0101')").click()
-        me.click("[data-st=cancel]")
-        me.uncheck("#cw-ann"); expect(me.locator("#cw-go")).to_have_text("Save")
+        me.click("[data-pick=cancel]")
+        me.uncheck("#cw-ann"); expect(me.locator("#cw-go")).to_have_text("Cancel It")
         me.click("#cw-go")
         expect(cal.locator(".cw-b.cancel")).to_have_count(1)
-        cal.locator("button.cw-b.cancel").click(); expect(me.locator("[data-st=cancel]")).to_have_attribute("aria-pressed", "true")
-        me.click("[data-st=usual]"); me.click("#cw-go")
+        cal.locator("button.cw-b.cancel").click(); expect(me.locator(".cw-opt[data-opt=cancel]")).to_have_class(re.compile("on"))
+        me.click("[data-back]")
         expect(cal.locator(".cw-b.cancel")).to_have_count(0)
         assert len(json.loads(srv.text("priv", f"{off}/calendar.json"))["changes"]) == 1
         assert len(json.loads(srv.text("priv", f"{off}/announcements.json"))["items"]) == anns0 + 1
@@ -76,8 +78,8 @@ def main():
 
         # 4. A one-off.
         me.click("#lt-cal [data-cw-add]")
-        me.fill("#cw-tt", "Test 2 review"); me.fill("#cw-s", "17:00"); me.fill("#cw-e", "18:30")
-        me.uncheck("#cw-ann"); me.click("#cw-go")
+        me.fill("#cw-tt", "Test 2 review"); me.fill("#cw-s", "17:00"); me.fill("#cw-e", "18:30"); me.dispatch_event("#cw-e", "change")
+        me.uncheck("#cw-ann"); expect(me.locator("#cw-go")).to_have_text("Add"); me.click("#cw-go")
         expect(cal.locator(".cw-b.new")).to_contain_text("Test 2 review")
         me.wait_for_timeout(300); cal.screenshot(path=f"{OUT}/401-calendar.png")
         print("4 an event added")

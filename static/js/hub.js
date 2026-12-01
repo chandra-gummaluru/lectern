@@ -665,7 +665,7 @@ function calChanges(from, to) {
     out.push({ d: c.kind === "move" && there ? c.to.date : c.date, t: c.kind === "move" ? c.to.start : b.x.start, ic: c.kind === "cancel" ? XS : CAL_IC, kick: c.kind === "cancel" ? "Cancelled this week" : "Moved this week", title: b.title, kind: b.kind,
       when: c.kind === "cancel" ? `Not on ${dayLong(c.date)} at ${b.x.start}. Back as usual next week.` : `${dayLong(c.to.date)} · ${c.to.start}${c.to.end ? ` to ${c.to.end}` : ""}${c.to.where ? ` · ${[c.to.where, c.to.room].filter(Boolean).join(", ")}` : ""}, instead of ${dayLong(c.date)} at ${b.x.start}` }); });
   (cal.events || []).forEach(e => { if (e.date < from || e.date > to) return;
-    out.push({ d: e.date, t: e.start, ic: KIND_ICON[e.kind] || (e.kind === "office" ? CHAT_IC : CAL_IC), kick: "This week only", title: e.title || "An extra session", kind: e.kind,
+    out.push({ d: e.date, t: e.start, ic: KIND_ICON[e.kind] || (e.kind === "office" ? CHAT_IC : CAL_IC), kick: "New", title: e.title || "An extra session", kind: e.kind,
       when: `${dayLong(e.date)} · ${e.start}${e.end ? ` to ${e.end}` : ""}${e.where ? ` · ${[e.where, e.room].filter(Boolean).join(", ")}` : ""}` }); });
   return out;
 }

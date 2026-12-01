@@ -57,6 +57,17 @@ def main():
         assert "on" in page.locator(X + "#sd-outline .ol-row").nth(q2 + 1).get_attribute("class"), "its outline row is tinted"
         assert page.locator(blk + " .pq-sol").is_visible()
         assert page.locator(blk + " .pq-mark").is_visible()
+        # Its marking: no buttons to add a comment; the last line, light grey "Optional comment…", is one once typed in.
+        mk = blk + " .pq-mark"
+        assert not page.query_selector(mk + " [data-act=rbadd]") and not page.query_selector(mk + " [data-act=rbfull]")
+        n0 = page.locator(mk + " .rb-rows .rb-line").count()
+        page.screenshot(path=f"{OUT}/221a-marking-ghost.png")
+        page.click(mk + " .rb-ghost"); page.keyboard.type("Missed a case")
+        page.wait_for_timeout(300)
+        assert page.locator(mk + " .rb-rows .rb-line").count() == n0 + 1, "typing in the grey line didn't make a comment"
+        assert page.locator(mk + " .rb-rows .rb-t").last.input_value() == "Missed a case"
+        assert page.locator(mk + " .rb-ghost").input_value() == ""
+        page.keyboard.press("Control+z"); page.wait_for_timeout(300)
         top, bot = X + "#qbar", blk + " > .qstrip.qs-bot"   # the tools: one bar above the page
         assert page.locator(top + " [data-act='m-type']").is_visible() and page.locator(top + " [data-act='m-insert']").is_visible()
         assert [page.get_attribute(top + f" [data-act='{a}']", "title") for a in ("up", "down", "dup", "del")] == ["Move up", "Move down", "Duplicate", "Delete"]

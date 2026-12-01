@@ -2349,4 +2349,4 @@ button.link.at-open { font-weight: 600; color: var(--home-ink); }
 .lt-blocks > #lt-cal { margin-top: 36px; }
 .lt-cal-body .cw-list .kit-count { flex-wrap: wrap; gap: 10px; }
 .lt-modal:has(> .cw-f) { width: min(560px, 100%); }
-.lt-cal-body .cw-list > .kit-count { border-radius: 9px 9px 0 0; } .lt-cal-body .cw-list > :last-child { border-radius: 0 0 9px 9px; }
+.lt-cal-body .cw-list { overflow: visible !important; } .lt-cal-body .cw-list > .kit-count { border-radius: 9px 9px 0 0; } .lt-cal-body .cw-list > :last-child { border-radius: 0 0 9px 9px; } .lt-cal-body .cw-split:last-child .cw-side { border-bottom-right-radius: 9px; }

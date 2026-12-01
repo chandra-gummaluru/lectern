@@ -565,6 +565,10 @@ body { background: var(--bg); color: var(--ink); font-family: var(--font-ui); }
 .rb-line .rb-d.neg { color: #b42318; } .rb-line .rb-d.pos { color: #2f7d4f; }
 .rb-line .ic { opacity: 0; } .rb-line:hover .ic, .rb-line:focus-within .ic { opacity: .7; }
 .rb-adds { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; font-size: 13px; }
+.rb-adds:not(:has(.warnt)) { display: none; }
+.rb-next .rb-d { color: #c9cbcf; font-weight: 500; }
+.rb-line input.rb-ghost::placeholder { color: #b3b6bb; font-style: italic; }
+.mode-preview .rb-next { display: none; }
 .pq-mark .link { padding: 0; border: 0; background: none; color: #8c2a1f; font: 600 13px var(--font-ui); cursor: pointer; }
 /* blocks: grip on the left, selection outline */
 .grip { position: absolute; left: -26px; top: 8px; width: 18px; height: 22px; display: grid; place-items: center; color: #b3b6bb; cursor: grab; opacity: 0; transition: opacity .12s; }
@@ -2436,8 +2440,8 @@ function rubricHTML(n, id, f, path, item) {
       <input class="rb-d ${num(c.delta) < 0 ? "neg" : num(c.delta) > 0 ? "pos" : ""}" inputmode="decimal" data-item="${esc(id)}" data-f="${f(`rubric.${j}.delta`)}" data-t="num" value="${num(c.delta) > 0 ? "+" : ""}${fmtNum(c.delta)}" aria-label="Points">
       <input class="rb-t" data-item="${esc(id)}" data-f="${f(`rubric.${j}.text`)}" value="${esc(c.text)}" placeholder="Comment" aria-label="Comment">
       <button type="button" class="ic sm trash" data-act="rbdel" data-j="${j}" data-item="${esc(id)}" data-p="${path}" title="Delete this rubric line" aria-label="Delete this rubric line">${svg("trash")}</button></div>`).join("")}</div>
-    <div class="rb-adds"><button type="button" class="link" data-act="rbadd" data-item="${esc(id)}" data-p="${path}">${pic("plus")}Comment</button><button type="button" class="link" data-act="rbfull" data-item="${esc(id)}" data-p="${path}">${pic("plus")}“${item.marking === "zero" ? "Fully correct" : "Correct"}”</button>
-      <span class="rb-warn">${rbWarn(n, item)}</span></div></div>`;
+    <div class="rb-line rb-next"><span class="rb-d">${item.marking === "zero" ? "+1" : "−1"}</span><input class="rb-t rb-ghost" data-item="${esc(id)}" data-p="${path}" placeholder="Optional comment…" aria-label="Add a rubric comment"></div>
+    <div class="rb-adds"><span class="rb-warn">${rbWarn(n, item)}</span></div></div>`;
 }
 // The marking, as the marking guide prints it (a preview).
 const rubricView = (n, item) => n.rubric.length ? `<div class="pq-mark ro"><b>Marking.</b> ${item.marking === "zero" ? "Start at zero" : "Start at full"}
@@ -3036,6 +3040,14 @@ stage.addEventListener("input", e => {
   refreshDerived();
 });
 stage.addEventListener("change", e => { const t = e.target; if (t.dataset && (t.dataset.set === "topSpace" || t.dataset.set === "macros")) render({ keepSide: true }); });
+// The marking's last line, in light grey ("Optional comment…"): typing in it makes it a rubric comment (none until then).
+stage.addEventListener("input", e => {
+  const t = e.target; if (!t.classList || !t.classList.contains("rb-ghost")) return;
+  const q = itemById(t.dataset.item), node = q && isQ(q) ? nodeAt(q, t.dataset.p || "") : null; if (!node) return;
+  const text = t.value, sel = `#sheet [data-rbof="${CSS.escape(q.id + "|" + (t.dataset.p || ""))}"] .rb-rows .rb-t`;
+  change(() => node.rubric.push({ text, delta: q.marking === "zero" ? 1 : -1 }));
+  const r = $$(sel).pop(); if (r) { r.focus(); r.setSelectionRange(r.value.length, r.value.length); }
+});
 stage.addEventListener("change", e => { const t = e.target, k = t.dataset && t.dataset.set; if (k === "pageNumbers" || k === "scan") { pushUndo(); model.settings[k] = t.checked; unsaved = true; refreshDerived(); } });
 
 // ── Adding, moving, deleting ─────────────────────────────────────────

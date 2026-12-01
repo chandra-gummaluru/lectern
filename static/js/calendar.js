@@ -13,6 +13,9 @@
 
    The course page gets these as about.calendar (server/hub.py, calendar_of). */
 
+import { pickMany } from "./pick.js";
+import { SECTION_NAME, SECTION_ICON, sectionKind } from "./groups.js";
+
 const SV = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 export const CAL_IC = {
   lecture: SV('<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>'),
@@ -25,6 +28,7 @@ export const CAL_WORD = { lecture: "Lecture", tutorial: "Tutorial", lab: "Lab", 
 const CAL = CAL_IC.other;
 const BACK = SV('<path d="m15 6-6 6 6 6"/>'), FWD = SV('<path d="m9 6 6 6-6 6"/>'), PLUS = SV('<path d="M12 5v14M5 12h14"/>');
 const MEGA = SV('<path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/>'), XS = SV('<path d="M6 6l12 12M18 6 6 18"/>'), USER = SV('<circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-3.5 3-6 7-6s7 2.5 7 6"/>');
+const CLOCK = SV('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>');
 const PIN = SV('<path d="M12 21s-6-5.5-6-11a6 6 0 0 1 12 0c0 5.5-6 11-6 11z"/><circle cx="12" cy="10" r="2.2"/>');
 const escH = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
@@ -124,11 +128,41 @@ button.cw-b{cursor:pointer} button.cw-b:hover{box-shadow:0 0 0 2px rgba(31,35,41
 .cw-tick input{margin:2px 0 0;width:16px;height:16px;flex:none;accent-color:#1f2329} .cw-tick b{display:block;font-size:14px;font-weight:600} .cw-tick small{display:block;font-size:12.5px;color:var(--cw-ink3);margin-top:1px}
 .cw-annf{display:grid;gap:10px;padding-left:26px} .cw-annf[hidden]{display:none}
 .cw-acts{display:flex;align-items:center;gap:8px;margin-top:18px;padding-top:14px;border-top:1px solid var(--cw-line)} .cw-acts .grow{flex:1} .cw-acts .cw-del{color:#b42318} .cw-every{font-size:13px}
+.cw-b.sel{box-shadow:0 0 0 2px #1f2329 !important}
+.cw-split{display:flex;align-items:stretch} .cw-calpane{flex:1;min-width:0}
+.cw-side{width:360px;flex:none;border-left:1px solid #d4d5d8;background:#fff;display:flex;flex-direction:column;--cw-line:#e6e5e1;--cw-ink:#1f2329;--cw-ink2:#4a4f57;--cw-ink3:#7a7f87;font:14px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--cw-ink)}
+.cw-sh{display:flex;gap:12px;align-items:flex-start;padding:16px 16px 14px;border-bottom:1px solid var(--cw-line)}
+.cw-shic{width:34px;height:34px;border-radius:9px;background:#fbf0d2;border:1px solid #e8cf7c;color:#7d5c00;display:grid;place-items:center;flex:none} .cw-shic svg{width:17px;height:17px}
+.cw-sh > div{flex:1;min-width:0} .cw-sh p{margin:0;font:700 10.5px/1.3 system-ui,sans-serif;letter-spacing:.09em;text-transform:uppercase;color:var(--cw-ink3)}
+.cw-sh h3{margin:1px 0 0;font:500 22px/1.15 "EB Garamond",Georgia,serif} .cw-sh small{display:block;margin-top:2px;font-size:12.5px;color:var(--cw-ink3)}
+.cw-x{width:28px;height:28px;border-radius:7px;border:1px solid #d4d5d8;background:#fff;display:grid;place-items:center;color:var(--cw-ink2);cursor:pointer;flex:none;padding:0} .cw-x svg{width:13px;height:13px}
+.cw-sb{padding:14px 16px;display:grid;gap:10px;align-content:start}
+.cw-opt{border:1px solid #d4d5d8;border-radius:9px;overflow:hidden} .cw-opt.on{border-color:#1f2329;box-shadow:0 0 0 1px #1f2329}
+.cw-oh{display:flex;gap:10px;align-items:center;width:100%;padding:10px 12px;border:0;background:#fff;text-align:left;cursor:pointer;font:inherit;color:inherit}
+.cw-oh b{display:block;font-size:13.5px;font-weight:600} .cw-oh small{display:block;font-size:12px;color:var(--cw-ink3)}
+.cw-radio{width:16px;height:16px;border-radius:50%;border:1.5px solid #d4d5d8;box-sizing:border-box;flex:none} .cw-opt.on .cw-radio{border:5px solid #1f2329}
+.cw-ob{display:none;padding:0 12px 12px 38px;gap:8px} .cw-opt.on .cw-ob{display:grid}
+.cw-days{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.cw-days button{height:34px;border-radius:8px;border:1px solid #d4d5d8;background:#fff;font:600 12.5px system-ui,sans-serif;color:var(--cw-ink2);cursor:pointer;padding:0}
+.cw-days button[aria-pressed=true]{background:#1f2329;border-color:#1f2329;color:#fff}
+.cw-three{display:grid;grid-template-columns:1fr 1fr 1.25fr;gap:8px}
+.cw-ic{position:relative;display:block;min-width:0} .cw-ic svg{position:absolute;left:9px;top:11px;width:14px;height:14px;color:var(--cw-ink3);pointer-events:none}
+.cw-ic input,.cw-input{width:100%;min-width:0;height:36px;box-sizing:border-box;border:1px solid #d4d5d8;border-radius:8px;padding:0 8px 0 28px;font:14px system-ui,sans-serif;background:#fff;color:var(--cw-ink)}
+.cw-input{padding:0 10px} .cw-ic input:focus,.cw-input:focus{outline:none;border-color:#c99a06;box-shadow:0 0 0 3px rgb(201 154 6/.14)}
+.cw-ic input[type=time]::-webkit-calendar-picker-indicator{display:none}
+.cw-cap{margin:6px 0 0;font:700 10.5px/1.3 system-ui,sans-serif;letter-spacing:.09em;text-transform:uppercase;color:var(--cw-ink3)} .cw-sb > .cw-cap:first-child{margin-top:0}
+.cw-kinds{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.cw-kinds button{display:grid;place-items:center;gap:3px;height:52px;border-radius:8px;border:1px solid #d4d5d8;background:#fff;color:var(--cw-ink2);font:600 11.5px system-ui,sans-serif;cursor:pointer;padding:0}
+.cw-kinds button svg{width:16px;height:16px} .cw-kinds button[aria-pressed=true]{border-color:#1f2329;box-shadow:0 0 0 1px #1f2329;color:var(--cw-ink)}
+.cw-side .cw-tick{margin-top:4px}
+.cw-sf{margin-top:auto;display:flex;align-items:center;gap:8px;padding:12px 16px;border-top:1px solid var(--cw-line);background:#fcfbf9} .cw-sf .grow{flex:1} .cw-sf .cw-del{color:#b42318}
+.cw-sf .lt-btn svg{width:14px;height:14px}
+@media (max-width:900px){.cw-split{flex-direction:column}.cw-side{width:auto;border-left:0;border-top:1px solid #d4d5d8}}
 @media (max-width:700px){.cw-in{padding-left:46px}}`;
   document.head.appendChild(s);
 }
 // The week: Monday to Friday (and the weekend, if anything's on), from the first hour anything starts to the last it ends.
-export function weekHTML(evs, { monday, today = "", clickable = false, empty = "Nothing on the calendar this week." } = {}) {
+export function weekHTML(evs, { monday, today = "", clickable = false, selected = null, empty = "Nothing on the calendar this week." } = {}) {
   style();
   const days = evs.some(e => e.date >= addDays(monday, 5)) ? 7 : 5;
   if (!evs.length) return `<div class="cw"><div class="cw-none">${escH(empty)}</div></div>`;
@@ -136,10 +170,10 @@ export function weekHTML(evs, { monday, today = "", clickable = false, empty = "
   const T0 = Math.min(9, Math.floor(lo / 60)), T1 = Math.max(17, Math.ceil(hi / 60)), PX = 46;
   const y = m => (m - T0 * 60) / 60 * PX;
   const hrs = Array.from({ length: T1 - T0 + 1 }, (_, k) => `<div class="cw-hr" style="top:${k * PX}px"><span>${T0 + k}:00</span></div>`).join("");
-  const TAG = { cancel: "Cancelled this week", moved: "Moved this week", new: "This week only", ghost: "" };
+  const TAG = { cancel: "Cancelled this week", moved: "Moved this week", new: "", ghost: "" };
   const cols = Array.from({ length: days }, (_, k) => { const d = addDays(monday, k);
     return `<div class="cw-col${d === today ? " today" : ""}" style="height:${(T1 - T0) * PX}px">${evs.map((e, i) => [e, i]).filter(([e]) => e.date === d).map(([e, i]) => {
-      const a = mins(e.start), b = mins(e.end) ?? a + 60, h = Math.max(24, y(b) - y(a) - 4), cls = ["cw-b", e.state || (e.mine ? "mine" : "")].filter(Boolean).join(" ");
+      const a = mins(e.start), b = mins(e.end) ?? a + 60, h = Math.max(24, y(b) - y(a) - 4), cls = ["cw-b", e.state || (e.mine ? "mine" : ""), selected && selected(e) ? "sel" : ""].filter(Boolean).join(" ");
       const tag = e.state === "ghost" ? (e.change && e.change.to ? `Moved to ${dayName(e.change.to.date).split(",")[0]} ${e.change.to.start}` : "") : TAG[e.state] || "";
       const inner = `<div class="cw-t">${CAL_IC[e.kind] || CAL}<span>${escH(e.title)}</span></div><div class="cw-s">${escH([e.who && e.kind === "office" ? e.who.split(" ")[0] : "", whereOf(e)].filter(Boolean).join(" · ") || `${e.start}${e.end ? `–${e.end}` : ""}`)}</div>${tag && h > 50 ? `<div class="cw-tag">${escH(tag)}</div>` : ""}`;
       const st = `top:${y(a) + 2}px;height:${h}px`, title = `${e.title}${e.who ? ` · ${e.who}` : ""} · ${dayName(e.date)} ${e.start}${e.end ? `–${e.end}` : ""}${whereOf(e) ? ` · ${whereOf(e)}` : ""}${tag ? ` · ${tag}` : ""}`;
@@ -177,10 +211,20 @@ export function mountOfferingCalendar(box, ctx) {
       catch (e) { if (!e.conflict || k) throw e; }
     }
   }
-  const evs = () => weekEvents(st.base, st.cal, st.monday);
   const label = e => `${e.kind === "office" ? `${CAL_WORD.office}${e.who ? ` (${e.who})` : ""}` : e.title}`;
+  const weekDays = () => [0, 1, 2, 3, 4].map(k => addDays(st.monday, k));
+  // The calendar as it'll be: what's saved, with the panel's change (st.draft) in place of any for the same meeting.
+  function preview() {
+    const cal = { changes: [...st.cal.changes], events: [...st.cal.events] }, d = st.draft;
+    if (d && d.change) { cal.changes = cal.changes.filter(x => !(x.ref === d.change.ref && x.date === d.change.date)); if (d.change.kind) cal.changes.push(d.change); }
+    if (d && d.event) { cal.events = cal.events.filter(x => x.id !== d.event.id); if (d.event.date && mins(d.event.start) != null) cal.events.push(d.event); }
+    return weekEvents(st.base, cal, st.monday);
+  }
+  const isSel = e => { const S = st.sel; if (!S) return false;
+    if (S.type === "event") return e.state === "new" && e.event && e.event.id === S.id;
+    return e.ref === S.ref && (e.change ? e.change.date === S.date : e.date === S.date) && e.state !== "ghost"; };
   function draw() {
-    const E = evs(), end = addDays(st.monday, 4);
+    const end = addDays(st.monday, 4);
     const range = `${dateOf(st.monday).toLocaleDateString("en-CA", { month: "short", day: "numeric" })} – ${dateOf(end).toLocaleDateString("en-CA", dateOf(end).getMonth() === dateOf(st.monday).getMonth() ? { day: "numeric" } : { month: "short", day: "numeric" })}`;
     const ch = st.cal.changes.filter(x => (x.date >= st.monday && x.date <= addDays(st.monday, 6)) || (x.to && x.to.date >= st.monday && x.to.date <= addDays(st.monday, 6)));
     const ev = st.cal.events.filter(x => x.date >= st.monday && x.date <= addDays(st.monday, 6));
@@ -190,141 +234,183 @@ export function mountOfferingCalendar(box, ctx) {
           : `<b>${esc(label(b))}</b> moved from ${esc(dayName(x.date))} ${esc(b.start)} to <b>${esc(dayName(x.to.date))} ${esc(x.to.start)}</b>`;
         return `<div class="cw-ch">${x.kind === "cancel" ? XS : CAL}<span>${txt}</span>${x.announced ? '<span class="cw-pill">Announced</span>' : edit ? `<button type="button" class="lt-btn sc-sm" data-ann-ch="${esc(x.id)}">${MEGA}Announce It</button>` : ""}</div>`; }),
       ...ev.map(x => `<div class="cw-ch">${PLUS}<span><b>${esc(x.title || "Event")}</b> added, ${esc(dayName(x.date))} ${esc(x.start)}${x.end ? ` to ${esc(x.end)}` : ""}${whereOf(x) ? `, ${esc(whereOf(x))}` : ""}</span>${x.announced ? '<span class="cw-pill">Announced</span>' : edit ? `<button type="button" class="lt-btn sc-sm" data-ann-ev="${esc(x.id)}">${MEGA}Announce It</button>` : ""}</div>`)].filter(Boolean);
-    box.innerHTML = `<div class="kit-list cw-list" style="position:relative;overflow:visible"><div class="kit-count"><span class="cw-nav"><button type="button" data-wk="-7" aria-label="Last week">${BACK}</button><b>${esc(range)}</b><button type="button" data-wk="7" aria-label="Next week">${FWD}</button></span>
-      <div class="kit-tools"><span class="cw-key"><span><i></i>Yours</span><span><i class="x"></i>Cancelled</span></span>${st.monday !== mondayOf(isoOf(new Date())) ? `<button type="button" class="lt-btn sc-sm" data-wk="0">This Week</button>` : ""}${edit ? `<button type="button" class="lt-btn add" data-cw-add>${PLUS}Add an Event</button>` : ""}</div></div>
-      ${weekHTML(E, { monday: st.monday, today: isoOf(new Date()), clickable: edit, empty: st.base.length ? "Nothing on the calendar this week." : "No times yet: add them to the sections (below), and when the team is available to chat (on each person's page)." })}
+    box.innerHTML = `<div class="kit-list cw-list"><div class="kit-count"><span class="cw-nav"><button type="button" data-wk="-7" aria-label="Last week">${BACK}</button><b>${esc(range)}</b><button type="button" data-wk="7" aria-label="Next week">${FWD}</button></span>
+      <div class="kit-tools">${st.monday !== mondayOf(isoOf(new Date())) ? `<button type="button" class="lt-btn sc-sm" data-wk="0">This Week</button>` : ""}${edit ? `<button type="button" class="lt-btn add" data-cw-add>${PLUS}Add an Event</button>` : ""}</div></div>
+      <div class="cw-split${st.sel ? " open" : ""}"><div class="cw-calpane"></div>${st.sel ? `<aside class="cw-side" aria-label="Change it"></aside>` : ""}</div>
       ${rows.length ? `<div class="cw-changes"><p>Changes this week · ${rows.length}</p>${rows.join("")}</div>` : ""}</div>`;
-    box.querySelectorAll("[data-wk]").forEach(b => { b.onclick = () => { st.monday = +b.dataset.wk ? addDays(st.monday, +b.dataset.wk) : mondayOf(isoOf(new Date())); draw(); }; });
-    const add = box.querySelector("[data-cw-add]"); if (add) add.onclick = () => eventDialog(null);
-    box.querySelectorAll("[data-cw]").forEach(b => { b.onclick = ev => { ev.stopPropagation(); const e = E[+b.dataset.cw]; if (e.state === "new") eventDialog(e.event); else meetingDialog(e); }; });
+    box.querySelectorAll("[data-wk]").forEach(b => { b.onclick = () => { st.monday = +b.dataset.wk ? addDays(st.monday, +b.dataset.wk) : mondayOf(isoOf(new Date())); st.sel = null; st.draft = null; draw(); }; });
+    const add = box.querySelector("[data-cw-add]"); if (add) add.onclick = () => openNew();
     box.querySelectorAll("[data-ann-ch]").forEach(b => { b.onclick = () => { const x = st.cal.changes.find(y => y.id === b.dataset.annCh), bb = x && baseOf(x.ref); if (bb) announceDialog(bb, x); }; });
     box.querySelectorAll("[data-ann-ev]").forEach(b => { b.onclick = () => { const x = st.cal.events.find(y => y.id === b.dataset.annEv); if (x) announceDialog(null, null, x); }; });
+    drawCal();
+    if (st.sel) side();
+  }
+  // The week (again, on each change in the panel: it shows what saving would do).
+  function drawCal() {
+    const pane = box.querySelector(".cw-calpane"); if (!pane) return;
+    const E = preview();
+    pane.innerHTML = weekHTML(E, { monday: st.monday, today: isoOf(new Date()), clickable: edit, selected: isSel, empty: st.base.length ? "Nothing on the calendar this week." : "No times yet: add them to the sections (below), and when the team is available to chat (on each person's page)." });
+    pane.querySelectorAll("[data-cw]").forEach(b => { b.onclick = () => { const e = E[+b.dataset.cw]; if (e.state === "new") openEvent(e.event); else if (e.state !== "new") openMeeting(e); }; });
+  }
+  const close = () => { st.sel = null; st.draft = null; draw(); };
+  function openMeeting(e) {
+    const date0 = e.change ? e.change.date : e.date;
+    st.sel = { type: "meeting", ref: e.ref, date: date0 }; st.draft = null; draw();
+  }
+  function openEvent(x) { st.sel = { type: "event", id: x.id }; st.draft = null; draw(); }
+  function openNew() {
+    const td = isoOf(new Date()), d = weekDays().includes(td) ? td : st.monday;
+    st.sel = { type: "event", id: null }; st.draft = null; draw();
   }
   // What an announcement about a change says (and who it's for: a section's students, or everyone).
+  // What an announcement about a change says, the same way each time (and who it's for: a section's students,
+  // or everyone). Title: "Changed – <name>: <day> / <time> / <place>" ("Cancelled – …"; a one-off: "New – …"); message: what it was, and what it is now.
   function words(b, ch, ev) {
-    if (ev) { const when = `${dayName(ev.date, true)}, ${ev.start}${ev.end ? ` to ${ev.end}` : ""}`;
-      return { title: `${ev.title || "An extra session"}: ${dayName(ev.date)}, ${ev.start}`, body: `${ev.title || "An extra session"} is on ${when}${whereOf(ev) ? `, in ${whereOf(ev)}` : ""}.`, groups: ev.groups || [] }; }
-    const what = b.kind === "office" ? `${b.who ? `${b.who.split(" ")[0]}'s` : "The"} time to chat` : `${b.title} (${CAL_WORD[b.kind] || "Section"})`;
-    const groups = b.gid ? [b.gid] : [];
-    if (ch.kind === "cancel") return { title: b.kind === "office" ? `No time to chat on ${weekdayOf(ch.date)} this week` : `No ${b.title} on ${weekdayOf(ch.date)} this week`,
-      body: `${what} on ${dayName(ch.date, true)} at ${b.start} is cancelled this week. Back to the usual time next week.`, groups };
-    const t2 = ch.to;
-    return { title: `${b.kind === "office" ? "Time to chat" : b.title} moves to ${weekdayOf(t2.date)} this week`,
-      body: `This week only, ${b.kind === "office" ? what.charAt(0).toLowerCase() + what.slice(1) : what} is on ${dayName(t2.date, true)}, ${t2.start}${t2.end ? ` to ${t2.end}` : ""}${whereOf(t2) ? `, in ${whereOf(t2)}` : ""}, instead of ${weekdayOf(ch.date)} at ${b.start}. Back to the usual time next week.`, groups };
+    const at = x => [dayName(x.date), x.start, whereOf(x)].filter(Boolean).join(" / ");
+    const was = x => `${dayName(x.date)} at ${x.start}${whereOf(x) ? ` in ${whereOf(x)}` : ""}`;
+    if (ev) { const name = ev.title || "An extra session";
+      return { title: `New – ${name}: ${at(ev)}`, body: `${name} is on ${dayName(ev.date)} at ${ev.start}${ev.end ? ` to ${ev.end}` : ""}${whereOf(ev) ? ` in ${whereOf(ev)}` : ""}.`, groups: ev.groups || [] }; }
+    const name = b.kind === "office" ? `${CAL_WORD.office}${b.who ? ` (${b.who.split(" ")[0]})` : ""}` : b.title;
+    const groups = b.gid ? [b.gid] : [], usual = { date: ch.date, start: b.start, where: b.where, room: b.room };
+    if (ch.kind === "cancel") return { title: `Cancelled – ${name}: ${at(usual)}`, body: `${name} on ${was(usual)} is cancelled this week. It's back as usual next week.`, groups };
+    const t2 = { ...ch.to, date: ch.to.date || ch.date };
+    return { title: `Changed – ${name}: ${at(t2)}`, body: `${name}, which was on ${was(usual)}, is now on ${was(t2)}. It's back as usual next week.`, groups };
   }
-  const annBox = (w, on = true, was = false) => `<label class="cw-tick"><input type="checkbox" id="cw-ann"${on ? " checked" : ""}><span><b>Make an announcement about it</b><small>${was ? "Announced already: tick it to announce the change again." : "Posted now on the course page, and emailed to the students it's for."}</small></span></label>
-    <div class="cw-annf" id="cw-annf"${on ? "" : " hidden"}><label>Title<input type="text" id="cw-at" value="${esc(w.title)}"></label><label>Message<textarea id="cw-ab">${esc(w.body)}</textarea></label></div>`;
-  const annWire = m => { const cb = m.querySelector("#cw-ann"); if (cb) cb.onchange = () => { m.querySelector("#cw-annf").hidden = !cb.checked; }; };
-  async function announce(m, groups) {
-    const cb = m.querySelector("#cw-ann"); if (!cb || !cb.checked) return null;
-    const title = m.querySelector("#cw-at").value.trim(), body = m.querySelector("#cw-ab").value.trim(); if (!title) return null;
-    return ctx.announce({ title, body, groups });
+  // Announce it: a tick box. The words are written from the change (words, above): no fields to fill in.
+  // The panel, the calendar box's right side: one meeting this week (Move it / Cancel it), or an event (one-off).
+  const tick = (on, was, to) => `<label class="cw-tick"><input type="checkbox" id="cw-ann"${on ? " checked" : ""}><span><b>Announce it</b><small>${was ? "Announced already: tick it to announce this change again." : `Posted on the course page and emailed to ${to}.`}</small></span></label>`;
+  const daysRow = (sel) => `<div class="cw-days" role="group" aria-label="Day">${weekDays().map(d => `<button type="button" data-day="${d}" aria-pressed="${d === sel}">${dateOf(d).toLocaleDateString("en-CA", { weekday: "short" })}</button>`).join("")}</div>`;
+  const hm = v => { const k = mins(String(v || "").replace(/\s/g, "")); return k == null ? "" : `${String(Math.floor(k / 60)).padStart(2, "0")}:${String(k % 60).padStart(2, "0")}`; };
+  const timeRow3 = x => `<div class="cw-three"><label class="cw-ic">${CLOCK}<input type="text" inputmode="numeric" id="cw-s" value="${esc(x.start || "")}" placeholder="13:00" aria-label="Starts"></label><label class="cw-ic">${CLOCK}<input type="text" inputmode="numeric" id="cw-e" value="${esc(x.end || "")}" placeholder="14:00" aria-label="Ends"></label><label class="cw-ic">${PIN}<input type="text" id="cw-w" value="${esc(x.where || "")}" placeholder="Where" aria-label="Where"></label></div>`;
+  const sideHead = (ic, kick, title, meta) => `<div class="cw-sh"><span class="cw-shic">${ic}</span><div><p>${esc(kick)}</p><h3>${esc(title)}</h3>${meta ? `<small>${esc(meta)}</small>` : ""}</div><button type="button" class="cw-x" data-close aria-label="Close">${XS}</button></div>`;
+  const forWho = w => (w.groups && w.groups.length ? `${w.groups.map(id => (st.groups.find(g => g.id === id) || {}).name).filter(Boolean).join(", ") || "its section"}'s students` : "everyone in the course");
+  function side() {
+    const el = box.querySelector(".cw-side"); if (!el) return;
+    const S = st.sel;
+    if (S.type === "meeting") return sideMeeting(el, S);
+    return sideEvent(el, S);
   }
-  // A dialog's head, as an item's (docs/ui-patterns.md, Item Head): its kind's icon by the kicker, the serif title, a grey line.
-  const head = (kick, title, sub, ic = CAL) => `<div class="cw-hd">${ic}<div><p class="cw-k">${esc(kick)}</p><h2>${title}</h2>${sub ? `<p class="cw-m">${esc(sub)}</p>` : ""}</div></div>`;
-  const sec = (h, inner, attrs = "") => `<div class="cw-sec"${attrs}>${h ? `<p class="cw-sh">${esc(h)}</p>` : ""}${inner}</div>`;
-  const timeRow = (x = {}) => `<div class="row" style="grid-template-columns:1.5fr 1fr 1fr"><label>Day<input type="date" id="cw-d" value="${esc(x.date || "")}"></label><label>Starts<input type="time" id="cw-s" value="${esc(x.start || "")}"></label><label>Ends<input type="time" id="cw-e" value="${esc(x.end || "")}"></label></div>
-    <div class="row" style="grid-template-columns:2fr 1fr"><label>Where<input type="text" id="cw-w" value="${esc(x.where || "")}" placeholder="Building or address"></label><label>Room<input type="text" id="cw-r" value="${esc(x.room || "")}" placeholder="e.g. 1170"></label></div>`;
-  const readTime = m => { const v = id => m.querySelector(id).value.trim(), norm = s => { const k = mins(s.replace(/\s/g, "")); return k == null ? "" : `${String(Math.floor(k / 60)).padStart(2, "0")}:${String(k % 60).padStart(2, "0")}`; };
-    return { date: v("#cw-d"), start: norm(v("#cw-s")), end: norm(v("#cw-e")), where: v("#cw-w"), room: v("#cw-r") }; };
-  // A meeting, this week: one panel. This Week: As Usual, Moved (its day, time and room this week) or Cancelled;
-  // an announcement about it; and the way to where it's set every week.
-  function meetingDialog(e) {
-    const b = st.base.find(y => y.ref === e.ref) || e, date0 = e.change ? e.change.date : e.date;
-    const usual = { date: date0, start: b.start, end: b.end, where: b.where, room: b.room };
-    let state = e.state === "cancel" ? "cancel" : e.state === "moved" || e.state === "ghost" ? "move" : "usual";
-    const cur = state === "move" ? { ...usual, ...e.change.to } : usual, was = e.change && e.change.announced;
-    const every = e.kind === "office" ? `on ${e.who ? e.who.split(" ")[0] + "'s" : "their"} page` : `in Sections`;
-    modal(`<form class="cw-f">${head(`${CAL_WORD[b.kind] || "Section"}${b.kind === "office" && b.who ? ` · ${b.who}` : ""}`, esc(b.kind === "office" ? CAL_WORD.office : b.title), `Every ${weekdayOf(date0)}, ${b.start}${b.end ? ` to ${b.end}` : ""}${whereOf(b) ? ` · ${whereOf(b)}` : ""}`, CAL_IC[b.kind] || CAL)}
-      ${sec(`This Week · ${dayName(date0)}`, `<span class="kit-seg" role="group" aria-label="This week">${[["usual", "As Usual"], ["move", "Moved"], ["cancel", "Cancelled"]].map(([k, l]) => `<button type="button" data-st="${k}" aria-pressed="${state === k}">${l}</button>`).join("")}</span>
-        <p class="cw-note" id="cw-unote">On as every week. Only ${esc(dayName(date0, true))} changes here.</p><p class="cw-note" id="cw-cnote">No ${esc(b.kind === "office" ? "time to chat" : b.title)} on ${esc(dayName(date0, true))}. It's back as usual the week after.</p>`)}
-      ${sec("Moved To", timeRow(cur), ' id="cw-movef"')}
-      ${sec("Announcement", '<div id="cw-annw" style="display:grid;gap:10px"></div>', ' id="cw-annsec"')}<p class="lt-err" id="cw-err"></p>
-      <div class="cw-acts"><button type="button" class="lt-link cw-every" data-every>Change it for every week (${esc(every)})</button><span class="grow"></span><button type="button" class="lt-btn" data-no>Close</button><button type="submit" class="lt-btn primary" id="cw-go">Save</button></div></form>`, (m, close) => {
-      const words2 = () => state === "cancel" ? words(b, { kind: "cancel", date: date0 }) : words(b, { kind: "move", date: date0, to: { ...readTime(m), date: readTime(m).date || date0 } });
-      const paint = () => {
-        m.querySelectorAll("[data-st]").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.st === state)));
-        m.querySelector("#cw-movef").hidden = state !== "move"; m.querySelector("#cw-cnote").hidden = state !== "cancel"; m.querySelector("#cw-unote").hidden = state !== "usual";
-        m.querySelector("#cw-annsec").hidden = state === "usual";
-        const box2 = m.querySelector("#cw-annw"), cb = box2.querySelector("#cw-ann");
-        box2.innerHTML = state === "usual" ? "" : annBox(words2(), cb ? cb.checked : !was, !!was);
-        annWire(m); sync();
-      };
-      const sync = () => { const cb = m.querySelector("#cw-ann"); m.querySelector("#cw-go").textContent = cb && cb.checked ? "Save and Announce" : "Save"; };
-      m.querySelectorAll("[data-st]").forEach(x => { x.onclick = () => { state = x.dataset.st; paint(); }; });
-      m.querySelectorAll("#cw-d, #cw-s, #cw-e, #cw-w, #cw-r").forEach(i => { i.onchange = paint; });
-      m.addEventListener("change", ev => { if (ev.target.id === "cw-ann") sync(); });
-      m.querySelector("[data-no]").onclick = close;
-      m.querySelector("[data-every]").onclick = () => { close(); e.kind === "office" ? ctx.openPerson(e.pid) : ctx.openSections(); };
-      paint();
-      m.querySelector("form").onsubmit = async ev => { ev.preventDefault();
-        let to = null;
-        if (state === "move") {
-          to = readTime(m); if (!to.date || !to.start) { m.querySelector("#cw-err").textContent = "Give it a day and a start time."; return; }
-          if (["date", "start", "end", "where", "room"].every(k => (to[k] || "") === (usual[k] || ""))) state = "usual";   // moved to where it is anyway
-        }
-        const go = m.querySelector("#cw-go"); go.disabled = true;
-        try {
-          const id = (e.change && e.change.id) || uid();
-          await change(d => { d.changes = d.changes.filter(x => !(x.ref === b.ref && x.date === date0));
-            if (state === "move") d.changes.push({ id, ref: b.ref, date: date0, kind: "move", to, ...(was ? { announced: was } : {}) });
-            if (state === "cancel") d.changes.push({ id, ref: b.ref, date: date0, kind: "cancel", ...(was ? { announced: was } : {}) }); }, "Calendar");
-          const a = state === "usual" ? null : await announce(m, b.gid ? [b.gid] : []);
-          if (a) await change(d => { const x = d.changes.find(y => y.id === id); if (x) x.announced = a; }, "Calendar");
-          close(); toast(state === "usual" ? "As usual this week." : `${state === "move" ? "Moved" : "Cancelled"} this week${a ? ", and announced" : ""}.`); draw();
-        } catch (x) { go.disabled = false; m.querySelector("#cw-err").textContent = x.message; }
-      };
-    });
+  function sideMeeting(el, S) {
+    const b = st.base.find(y => y.ref === S.ref); if (!b) return close();
+    const date0 = S.date, cur = st.cal.changes.find(x => x.ref === b.ref && x.date === date0), was = cur && cur.announced;
+    const usual = { date: date0, start: b.start, end: b.end, where: whereOf(b) };
+    const same = st.base.filter(y => (b.gid ? y.gid === b.gid : y.pid === b.pid) && y.start === b.start && y.end === b.end && y.kind === b.kind).map(y => y.day).sort();
+    const every = `Every ${same.map(d => ["", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"][d]).join(" and ")}, ${b.start}${b.end ? ` to ${b.end}` : ""}${whereOf(b) ? ` · ${whereOf(b)}` : ""}`;
+    let state = cur ? (cur.kind === "move" ? "move" : "cancel") : "";
+    let to = cur && cur.to ? { ...cur.to, where: whereOf(cur.to) } : { ...usual };
+    const name = b.kind === "office" ? `${CAL_WORD.office}${b.who ? ` · ${b.who}` : ""}` : `${CAL_WORD[b.kind] || "Section"} · ${b.title}`;
+    el.innerHTML = `${sideHead(CAL_IC[b.kind] || CAL, name, dayName(date0), every)}
+      <div class="cw-sb">
+        <div class="cw-opt" data-opt="move"><button type="button" class="cw-oh" data-pick="move"><span class="cw-radio"></span><span><b>Move it</b><small>Another day, time or room</small></span></button>
+          <div class="cw-ob">${daysRow(to.date)}${timeRow3(to)}</div></div>
+        <div class="cw-opt" data-opt="cancel"><button type="button" class="cw-oh" data-pick="cancel"><span class="cw-radio"></span><span><b>Cancel it</b><small>No ${esc(b.kind === "office" ? "time to chat" : b.title)} this ${esc(weekdayOf(date0))}</small></span></button></div>
+        <div id="cw-annw"></div><p class="lt-err" id="cw-err"></p>
+      </div>
+      <div class="cw-sf">${cur ? `<button type="button" class="lt-btn" data-back>${BACK}Put It Back</button>` : ""}<span class="grow"></span><button type="button" class="lt-btn" id="cw-go" disabled>Save</button></div>`;
+    const words2 = () => state === "cancel" ? words(b, { kind: "cancel", date: date0 }) : words(b, { kind: "move", date: date0, to: { date: to.date, start: to.start, end: to.end, where: to.where, room: "" } });
+    const paint = () => {
+      el.querySelectorAll("[data-opt]").forEach(o => o.classList.toggle("on", o.dataset.opt === state));
+      el.querySelectorAll("[data-day]").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.day === to.date)));
+      const w = el.querySelector("#cw-annw"), cb = w.querySelector("#cw-ann");
+      w.innerHTML = state ? tick(cb ? cb.checked : !was, was, forWho(words2())) : "";
+      sync();
+      const moved = state === "move" && to.date && to.start;
+      st.draft = state === "cancel" ? { change: { id: "draft", ref: b.ref, date: date0, kind: "cancel" } }
+        : moved ? { change: { id: "draft", ref: b.ref, date: date0, kind: "move", to: { date: to.date, start: to.start, end: to.end, where: to.where, room: "" } } } : null;
+      drawCal();
+    };
+    const sync = () => { const cb = el.querySelector("#cw-ann"), go = el.querySelector("#cw-go"), ann = cb && cb.checked;
+      go.disabled = !state; go.innerHTML = state === "cancel" ? `${ann ? MEGA : XS}Cancel${ann ? " and Announce" : " It"}` : state === "move" ? `${ann ? MEGA : CAL}Move${ann ? " and Announce" : " It"}` : "Save"; };
+    el.querySelectorAll("[data-pick]").forEach(x => { x.onclick = () => { state = x.dataset.pick; paint(); }; });
+    el.querySelectorAll("[data-day]").forEach(x => { x.onclick = () => { to.date = x.dataset.day; state = "move"; paint(); }; });
+    const rd = () => { to.start = hm(el.querySelector("#cw-s").value); to.end = hm(el.querySelector("#cw-e").value); to.where = el.querySelector("#cw-w").value.trim(); state = "move"; paint(); };
+    el.querySelectorAll("#cw-s, #cw-e, #cw-w").forEach(x => { x.onchange = rd; });
+    el.addEventListener("change", ev => { if (ev.target.id === "cw-ann") sync(); });
+    el.querySelector("[data-close]").onclick = close;
+    const back = el.querySelector("[data-back]");
+    if (back) back.onclick = async () => { back.disabled = true;
+      try { await change(d => { d.changes = d.changes.filter(x => !(x.ref === b.ref && x.date === date0)); }, "Calendar"); toast("Put back, as every week."); close(); } catch (x) { back.disabled = false; toast(x.message); } };
+    el.querySelector("#cw-go").onclick = async () => {
+      const err = el.querySelector("#cw-err"); err.textContent = "";
+      if (state === "move") {
+        if (!to.date || !to.start) { err.textContent = "Give it a day and a start time."; return; }
+        if (to.end && mins(to.end) <= mins(to.start)) { err.textContent = "It ends before it starts."; return; }
+        if (to.date === usual.date && to.start === usual.start && (to.end || "") === (usual.end || "") && (to.where || "") === (usual.where || "")) { err.textContent = "That's when and where it is every week. Pick another day, time or room."; return; }
+      }
+      const go = el.querySelector("#cw-go"); go.disabled = true;
+      try {
+        const id = (cur && cur.id) || uid(), cb = el.querySelector("#cw-ann");
+        await change(d => { d.changes = d.changes.filter(x => !(x.ref === b.ref && x.date === date0));
+          d.changes.push({ id, ref: b.ref, date: date0, kind: state, ...(state === "move" ? { to: { date: to.date, start: to.start, end: to.end, where: to.where, room: "" } } : {}), ...(was ? { announced: was } : {}) }); }, "Calendar");
+        const a = cb && cb.checked ? await ctx.announce(words2()) : null;
+        if (a) await change(d => { const x = d.changes.find(y => y.id === id); if (x) x.announced = a; }, "Calendar");
+        toast(`${state === "move" ? "Moved" : "Cancelled"} this week${a ? ", and announced" : ""}.`); close();
+      } catch (x) { go.disabled = false; err.textContent = x.message; }
+    };
+    paint();
   }
-  function eventDialog(x0) {
-    const x = x0 ? { ...x0 } : { kind: "other", title: "", date: addDays(st.monday, Math.min(4, Math.max(0, (new Date().getDay() + 6) % 7))), start: "", end: "", where: "", room: "", groups: [] };
-    const kinds = ["lecture", "tutorial", "lab", "office", "other"];
-    const secs = st.groups.filter(g => g.id);
-    modal(`<form class="cw-f">${head(x0 ? "This Week Only" : "Add an Event", x0 ? esc(x0.title || "Event") : "A one-off on the calendar", x0 ? `${dayName(x0.date, true)}, ${x0.start}${x0.end ? ` to ${x0.end}` : ""}` : "A review, a make-up lecture, a visit. Something every week goes in a section instead.", CAL_IC[x.kind] || CAL)}
-      ${sec("What", `<span class="kit-seg" role="group" aria-label="Kind" id="cw-k">${kinds.map(k => `<button type="button" data-k="${k}" aria-pressed="${x.kind === k}">${{ lecture: "Lecture", tutorial: "Tutorial", lab: "Lab", office: "Chat", other: "Other" }[k]}</button>`).join("")}</span>
-        <label>Title<input type="text" id="cw-tt" value="${esc(x.title)}" placeholder="e.g. Test 2 review"></label>`)}
-      ${sec("When and Where", timeRow(x))}
-      ${sec("Who It's For", `<select id="cw-g" aria-label="Who it's for"><option value="">Everyone</option>${secs.map(g => `<option value="${esc(g.id)}"${(x.groups || [])[0] === g.id ? " selected" : ""}>${esc(g.name)}</option>`).join("")}</select>`)}
-      ${sec("Announcement", '<div id="cw-annw" style="display:grid;gap:10px"></div>')}<p class="lt-err" id="cw-err"></p>
-      <div class="cw-acts">${x0 ? `<button type="button" class="lt-btn cw-del" data-del>Remove It</button>` : ""}<span class="grow"></span><button type="button" class="lt-btn" data-no>${x0 ? "Close" : "Cancel"}</button><button type="submit" class="lt-btn primary" id="cw-go">${x0 ? "Save" : "Add It"}</button></div></form>`, (m, close) => {
-      const read = () => ({ ...x, ...readTime(m), kind: (m.querySelector("#cw-k [aria-pressed=true]") || {}).dataset?.k || "other", title: m.querySelector("#cw-tt").value.trim(), groups: m.querySelector("#cw-g").value ? [m.querySelector("#cw-g").value] : [] });
-      const drawAnn = () => { const box2 = m.querySelector("#cw-annw"); if (!box2) return; const was = box2.querySelector("#cw-ann"); box2.innerHTML = annBox(words(null, null, read()), was ? was.checked : !x0, !!(x0 && x0.announced)); annWire(m); sync(); };
-      m.querySelectorAll("[data-k]").forEach(k => { k.onclick = () => { m.querySelectorAll("[data-k]").forEach(y => y.setAttribute("aria-pressed", String(y === k))); const ic = m.querySelector(".cw-hd > svg"); if (ic) ic.outerHTML = CAL_IC[k.dataset.k] || CAL; drawAnn(); }; });
-      const sync = () => { const cb = m.querySelector("#cw-ann"), go = m.querySelector("#cw-go"); go.textContent = `${x0 ? "Save" : "Add It"}${cb && cb.checked ? " and Announce" : ""}`; };
-      drawAnn(); m.querySelectorAll("input, select").forEach(i => { if (!i.closest("#cw-annw")) i.addEventListener("change", drawAnn); });
-      m.addEventListener("change", ev => { if (ev.target.id === "cw-ann") sync(); });
-      m.querySelector("[data-no]").onclick = close;
-      const del = m.querySelector("[data-del]");
-      if (del) del.onclick = async () => { close(); if (confirmBox && !await confirmBox("Remove this event?", `${esc(x0.title || "It")} on ${esc(dayName(x0.date))} comes off the calendar.`, "Remove It")) return;
-        await change(d => { d.events = d.events.filter(z => z.id !== x0.id); }, "Calendar").then(() => { toast("Removed."); draw(); }, q => toast(q.message)); };
-      m.querySelector("form").onsubmit = async ev => { ev.preventDefault();
-        const y = read(); if (!y.title) { m.querySelector("#cw-err").textContent = "Give it a title."; return; }
-        if (!y.date || !y.start) { m.querySelector("#cw-err").textContent = "Give it a day and a start time."; return; }
-        const go = m.querySelector("#cw-go"); go.disabled = true;
-        try {
-          const id = x0 ? x0.id : uid();
-          await change(d => { d.events = d.events.filter(z => z.id !== id); d.events.push({ ...y, id }); }, "Calendar");
-          const a = await announce(m, y.groups);
-          if (a) await change(d => { const z = d.events.find(q => q.id === id); if (z) z.announced = a; }, "Calendar");
-          close(); st.monday = mondayOf(y.date); toast(`${x0 ? "Saved" : "Added to the calendar"}${a ? ", and announced" : ""}.`); draw();
-        } catch (q) { go.disabled = false; m.querySelector("#cw-err").textContent = q.message; }
-      };
-    });
+  function sideEvent(el, S) {
+    const x0 = S.id ? st.cal.events.find(y => y.id === S.id) : null; if (S.id && !x0) return close();
+    const td = isoOf(new Date());
+    const x = x0 ? { ...x0, where: whereOf(x0) } : { id: uid(), kind: "other", title: "", date: weekDays().includes(td) ? td : st.monday, start: "", end: "", where: "", groups: [] };
+    S.id = S.id || null; const id = x.id;
+    const KINDS = [["lecture", "Lecture"], ["tutorial", "Tutorial"], ["lab", "Lab"], ["office", "Chat"], ["other", "Other"]];
+    el.innerHTML = `${sideHead(x0 ? CAL_IC[x0.kind] || CAL : PLUS, x0 ? "Event" : "Add an Event", x0 ? x0.title || "Event" : "A one-off session", x0 ? `${dayName(x0.date)}, ${x0.start}${x0.end ? ` to ${x0.end}` : ""}` : "Every week: add it to a section.")}
+      <div class="cw-sb">
+        <p class="cw-cap">What</p><div class="cw-kinds" role="group" aria-label="Kind">${KINDS.map(([k, l]) => `<button type="button" data-k="${k}" aria-pressed="${x.kind === k}">${CAL_IC[k]}<span>${l}</span></button>`).join("")}</div>
+        <input type="text" id="cw-tt" class="cw-input" value="${esc(x.title)}" placeholder="Its title, e.g. Test 2 review" aria-label="Title">
+        <p class="cw-cap">When and where</p>${daysRow(x.date)}${timeRow3(x)}
+        <p class="cw-cap">Who it's for</p><div id="cw-g"></div>
+        <div id="cw-annw"></div><p class="lt-err" id="cw-err"></p>
+      </div>
+      <div class="cw-sf">${x0 ? `<button type="button" class="lt-btn cw-del" data-del>Remove It</button>` : ""}<span class="grow"></span><button type="button" class="lt-btn" id="cw-go">Add</button></div>`;
+    const secs = st.groups.filter(g => g.id).sort((p, q) => String(p.name).localeCompare(String(q.name), undefined, { numeric: true }));
+    const who = pickMany(el.querySelector("#cw-g"), { options: secs.map(g => ({ value: g.id, label: g.name || "Untitled section", kick: SECTION_NAME[sectionKind(g)], icon: SECTION_ICON[sectionKind(g)] })),
+      value: x.groups || [], id: "cw-gp", label: "Who it's for", empty: "Everyone in the course", emptyHint: "Every student sees it", onChange: v => { x.groups = v; paint(); } });
+    const read = () => { x.title = el.querySelector("#cw-tt").value.trim(); x.start = hm(el.querySelector("#cw-s").value); x.end = hm(el.querySelector("#cw-e").value); x.where = el.querySelector("#cw-w").value.trim(); x.groups = who.get(); };
+    const ev = () => ({ id, kind: x.kind, title: x.title, date: x.date, start: x.start, end: x.end, where: x.where, room: "", groups: x.groups || [] });
+    const paint = () => {
+      el.querySelectorAll("[data-k]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.k === x.kind)));
+      el.querySelectorAll("[data-day]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.day === x.date)));
+      const w = el.querySelector("#cw-annw"), cb = w.querySelector("#cw-ann");
+      w.innerHTML = tick(cb ? cb.checked : !x0, x0 && x0.announced, forWho(words(null, null, ev())));
+      sync();
+      st.draft = { event: { ...ev(), title: x.title || "New event" } }; drawCal();
+    };
+    const sync = () => { const cb = el.querySelector("#cw-ann"), ann = cb && cb.checked; el.querySelector("#cw-go").innerHTML = `${ann ? MEGA : x0 ? CAL : PLUS}${x0 ? "Save" : "Add"}${ann ? " and Announce" : ""}`; };
+    el.querySelectorAll("[data-k]").forEach(b => { b.onclick = () => { x.kind = b.dataset.k; paint(); }; });
+    el.querySelectorAll("[data-day]").forEach(b => { b.onclick = () => { x.date = b.dataset.day; paint(); }; });
+    el.querySelectorAll("#cw-tt, #cw-s, #cw-e, #cw-w").forEach(i => { i.onchange = () => { read(); paint(); }; });
+    el.addEventListener("change", e2 => { if (e2.target.id === "cw-ann") sync(); });
+    el.querySelector("[data-close]").onclick = close;
+    const del = el.querySelector("[data-del]");
+    if (del) del.onclick = async () => { if (confirmBox && !await confirmBox("Remove this event?", `${esc(x0.title || "It")} on ${esc(dayName(x0.date))} comes off the calendar.`, "Remove It")) return;
+      try { await change(d => { d.events = d.events.filter(z => z.id !== id); }, "Calendar"); toast("Removed."); close(); } catch (q) { toast(q.message); } };
+    el.querySelector("#cw-go").onclick = async () => {
+      read(); const err = el.querySelector("#cw-err"); err.textContent = "";
+      if (!x.title) { err.textContent = "Give it a title."; return; }
+      if (!x.date || !x.start) { err.textContent = "Give it a day and a start time."; return; }
+      if (x.end && mins(x.end) <= mins(x.start)) { err.textContent = "It ends before it starts."; return; }
+      const go = el.querySelector("#cw-go"); go.disabled = true;
+      try {
+        const cb = el.querySelector("#cw-ann"), y = ev();
+        await change(d => { d.events = d.events.filter(z => z.id !== id); d.events.push({ ...y, ...(x0 && x0.announced ? { announced: x0.announced } : {}) }); }, "Calendar");
+        const a = cb && cb.checked ? await ctx.announce(words(null, null, y)) : null;
+        if (a) await change(d => { const z = d.events.find(q => q.id === id); if (z) z.announced = a; }, "Calendar");
+        toast(`${x0 ? "Saved" : "Added to the calendar"}${a ? ", and announced" : ""}.`); close();
+      } catch (q) { go.disabled = false; err.textContent = q.message; }
+    };
+    paint();
   }
-  function announceDialog(b, ch, ev) {
+  // Announce It (Changes This Week): straight away, in the change's own words (after a yes).
+  async function announceDialog(b, ch, ev) {
     const w = words(b, ch, ev);
-    modal(`<form class="cw-f">${head("Announce It", ev ? esc(ev.title || "Event") : esc(label(b)), "Posted now on the course page, and emailed to the students it's for.", MEGA)}
-      ${sec("", `<label>Title<input type="text" id="cw-at" value="${esc(w.title)}"></label><label>Message<textarea id="cw-ab">${esc(w.body)}</textarea></label>`)}<p class="lt-err" id="cw-err"></p>
-      <div class="cw-acts"><span class="grow"></span><button type="button" class="lt-btn" data-no>Cancel</button><button type="submit" class="lt-btn primary" id="cw-go">Announce It</button></div></form>`, (m, close) => {
-      m.querySelector("[data-no]").onclick = close;
-      m.querySelector("form").onsubmit = async e2 => { e2.preventDefault(); const go = m.querySelector("#cw-go"); go.disabled = true;
-        try {
-          const a = await ctx.announce({ title: m.querySelector("#cw-at").value.trim(), body: m.querySelector("#cw-ab").value.trim(), groups: w.groups });
-          await change(d => { const x = ev ? d.events.find(y => y.id === ev.id) : d.changes.find(y => y.id === ch.id); if (x) x.announced = a; }, "Calendar");
-          close(); toast("Announced."); draw();
-        } catch (x) { go.disabled = false; m.querySelector("#cw-err").textContent = x.message; }
-      };
-    });
+    if (confirmBox && !await confirmBox("Announce it?", `“${esc(w.title)}” is posted on the course page and emailed to ${forWho(w)}.`, "Announce It")) return;
+    try {
+      const a = await ctx.announce({ title: w.title, body: w.body, groups: w.groups });
+      await change(d => { const x = ev ? d.events.find(y => y.id === ev.id) : d.changes.find(y => y.id === ch.id); if (x) x.announced = a; }, "Calendar");
+      toast("Announced."); draw();
+    } catch (x) { toast(x.message); }
   }
   load().then(draw, e => { box.innerHTML = `<p class="lt-note err">Couldn't read the calendar. ${esc(e.message)}</p>`; });
 }

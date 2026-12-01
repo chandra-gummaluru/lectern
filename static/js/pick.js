@@ -15,6 +15,18 @@ const CARET = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
 let open = null;   // the list that's open: { host, close }
+// Its list under the button; when a box around it would cut it off (a list's rounded corners: overflow hidden),
+// over the page instead (fixed, at the button), above the button if there's no room below. Scrolling closes it.
+function place(pop, host) {
+  let clip = false;
+  for (let el = host.parentElement; el && el !== document.body; el = el.parentElement) { const c = getComputedStyle(el); if (/(hidden|clip|auto|scroll)/.test(c.overflow + c.overflowY)) { clip = true; break; } }
+  if (!clip) return;
+  const r = host.getBoundingClientRect(), h = Math.min(pop.offsetHeight || 300, 340), below = innerHeight - r.bottom - 8;
+  Object.assign(pop.style, { position: "fixed", left: `${r.left}px`, width: `${r.width}px`, right: "auto",
+    top: below >= h || below >= r.top ? `${r.bottom + 4}px` : `${Math.max(8, r.top - 4 - h)}px` });
+  const gone = e => { if (!pop.contains(e.target)) { removeEventListener("scroll", gone, true); if (open && open.host === host) open.close(); } };
+  addEventListener("scroll", gone, true);
+}
 document.addEventListener("mousedown", e => { if (open && !open.host.contains(e.target)) open.close(); }, true);
 document.addEventListener("keydown", e => { if (open && e.key === "Escape") { const b = open.host.querySelector("button"); open.close(); if (b) b.focus(); } }, true);
 
@@ -53,7 +65,7 @@ export function pickMany(host, { options = [], value = [], empty = "None", empty
     });
     pop.addEventListener("click", e => { if (!e.target.closest(".pk-all")) return; if (!v.length) return close(); v = []; show(); draw(); onChange([]); });
     draw();
-    host.append(pop); btn.setAttribute("aria-expanded", "true");
+    host.append(pop); btn.setAttribute("aria-expanded", "true"); place(pop, host);
     open = { host, close };
   };
   show();
@@ -108,9 +120,9 @@ export function pickOne(host, { options = [], value = "", empty = "None", emptyH
     });
     if (q) q.addEventListener("input", draw);
     draw();
-    host.append(pop); btn.setAttribute("aria-expanded", "true");
+    host.append(pop); btn.setAttribute("aria-expanded", "true"); place(pop, host);
     open = { host, close };
-    if (q) q.focus();
+    if (q) q.focus({ preventScroll: true });
     const cur = list.querySelector('[aria-selected="true"]'); if (cur) cur.scrollIntoView({ block: "nearest" });
   };
   show();

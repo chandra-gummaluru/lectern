@@ -44,7 +44,9 @@ def main():
         page.click(G + "button[data-ed='etype'][data-v='assignment']"); page.wait_for_timeout(300)
         page.click(G + "[data-ed='when']"); page.wait_for_timeout(300)
         page.screenshot(path=f"{OUT}/64-when-picker.png")
-        while not page.query_selector(G + ".when-pop [data-day='2026-10-30']"): page.click(G + ".when-pop [data-w='next']")
+        for k in range(48):   # the picker opens on this month: walk back, then forward, to the day
+            if page.query_selector(G + ".when-pop [data-day='2026-10-30']"): break
+            page.click(G + ".when-pop [data-w='" + ("prev" if k < 24 else "next") + "']")
         page.click(G + ".when-pop [data-day='2026-10-30']"); page.wait_for_timeout(200)
         print("picked:", page.inner_text(G + "[data-ed='when']"))
         page.fill(G + "#wp-t", "17:00"); page.keyboard.press("Enter"); page.wait_for_timeout(300)

@@ -645,7 +645,10 @@ function scansEl(folder, scriptName) {
 addEventListener("hashchange", () => SC.forEach(el => { el._at = 0; }));   // back on the page after going elsewhere: read them again
 Lectern.fillScans = root => { if (!root || !S.route.c) return;
   root.querySelectorAll("[data-scan-slot]").forEach(s => { if (!s.firstChild) s.appendChild(scansEl(s.dataset.scanSlot, s.dataset.scanName)); });
-  root.querySelectorAll("[data-scan-list]").forEach(s => { if (!s.firstChild) s.appendChild(scansEl(s.dataset.scanList)._list); }); };
+  root.querySelectorAll("[data-scan-list]").forEach(s => { if (!s.firstChild) s.appendChild(scansEl(s.dataset.scanList)._list); });
+  // Each session's Download Scripts (its row in Sessions): the exam's scans view fills them.
+  new Set([...root.querySelectorAll("[data-dl-folder]")].map(x => x.dataset.dlFolder)).forEach(f => {
+    const el = SC.get(`${curOwner()}/${S.route.c}/${S.route.t}/${f}`); if (el && el._view.fillDl) el._view.fillDl(); }); };
 Lectern.fillDiscussions = fillDiscussions;
 function renderPage() {
   renderBar();

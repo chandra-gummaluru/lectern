@@ -92,21 +92,23 @@ def main():
         assert "Students can get their marked booklet" in me.inner_text(G + ".editor[data-eval='mt'] label:has([data-relb])")
         assert not me.query_selector(G + "[data-act='ev-scans']"), "no Print and Scan button: the Scans are right there"
 
-        # The sittings: Test 1's own date (no alternate sittings in the demo), a row with Download… for its booklets.
+        # Sessions: Test 1's own date, for everyone (the demo has no others): its row has Download Scripts, numbered 1-1…
         n = len([s_ for s_ in json.loads(srv.text("priv", f"{off}/grades.json"))["students"] if not s_.get("dropped")])
-        sits = me.locator(G + ".sc-sit")
-        assert sits.count() == 1 and sits.first.locator(".sc-sitn").inner_text().strip() == "1", sits.count()
-        assert f"{n} students" in sits.first.inner_text(), sits.first.inner_text()
-        sits.first.locator("[data-sit]").click()
+        sits = me.locator(G + ".editor[data-eval='mt'] .ss-row")
+        assert sits.count() == 1 and sits.first.locator(".ss-n").inner_text().strip() == "1", sits.count()
+        assert f"{n} students" in sits.first.inner_text() and "Everyone" in sits.first.inner_text(), sits.first.inner_text()
+        assert "Sessions" in [x.strip().title() for x in me.locator(G + ".editor[data-eval='mt'] h3.ed-sec").all_inner_texts()]
+        me.wait_for_selector(G + ".ss-row .ss-dlb", timeout=15000)
+        sits.first.locator(".ss-dlb").click()
         me.wait_for_selector(".sc-bk #sc-bk-n")
-        assert "SITTING 1" in me.inner_text(".sc-bk-kick").upper() and int(me.input_value("#sc-bk-n")) > n and me.input_value("#sc-bk-f") == "1"
+        assert "SESSION 1" in me.inner_text(".sc-bk-kick").upper() and int(me.input_value("#sc-bk-n")) > n and me.input_value("#sc-bk-f") == "1"
         me.fill("#sc-bk-n", "2"); assert "1-1 to 1-2" in me.inner_text("#sc-bk-get"), me.inner_text("#sc-bk-get")
         me.screenshot(path=f"{OUT}/scan-0b-booklets.png")
         url = me.get_attribute("#sc-bk-go", "data-href"); assert "booklets=2" in url and "sitting=1" in url and "print=1" in url, url
         nb = ctx.request.get(srv.base.rstrip("/") + url); assert nb.ok and nb.body()[:4] == b"%PDF"
         me.keyboard.press("Escape")
         me.evaluate("location.reload()"); me.wait_for_selector(G + ".erow[data-id='mt']", timeout=20000); me.click(G + ".erow[data-id='mt']")
-        me.wait_for_selector(G + ".sc-sit [data-sit]", timeout=15000); me.click(G + ".sc-sit [data-sit]")
+        me.wait_for_selector(G + ".ss-row .ss-dlb", timeout=15000); me.click(G + ".ss-row .ss-dlb")
         me.wait_for_selector(".sc-bk #sc-bk-f"); assert me.input_value("#sc-bk-f") == "3", "carries on from the last batch"
         me.keyboard.press("Escape")
 

@@ -500,10 +500,11 @@ def _next_booklet(meta, sitting=None):
 
 
 def _sittings(ex, ev, roster):
-    """A test's sittings, for its booklets: its own date and place (1), then each alternate sitting (2, 3, …), each with
-    how many students write there (an alternate's: its approved requests; the rest of the class: the first) and its
-    next booklet."""
-    if not ev or ev.get("type") not in ("test", "exam"):    # an assignment's copies aren't handed out at a sitting
+    """A test's (or a lab's, or another's) sessions, for its scripts, numbered as its page lists them: its own date
+    and place, for everyone (1); then each of some sections' own (e.dates); then each for students with
+    accommodations (e.sittings). Each with how many write there (some sections': their students; accommodations':
+    the approved requests; everyone's: the rest) and its next script number."""
+    if not ev or ev.get("type") in ("assignment", "project"):    # an assignment has due dates, not sessions
         return []
     from .accommodations import FILE, _parse, in_sitting, sittings_of, sitting_text
     try:
@@ -511,17 +512,31 @@ def _sittings(ex, ev, roster):
     except Exception:
         reqs = []
     printed = ex.read_json("printed.json", {})
-    alts = sittings_of(ev)
-    out, others = [], 0
-    for i, x in enumerate(alts):
-        n = in_sitting(reqs, ev.get("id"), x["id"])
-        others += n
-        out.append({"n": i + 2, "alternate": True, "text": x["text"], "date": x["date"], "time": x["time"],
-                    "where": ", ".join(v for v in (x["where"], x["room"]) if v), "students": n, "next": _next_booklet(printed, i + 2)})
-    main = {"date": ev.get("date") or "", "time": ev.get("time") or "", "where": ev.get("where") or "", "room": ev.get("room") or ""}
-    out.insert(0, {"n": 1, "alternate": False, "text": sitting_text(main) or "Its date isn't set yet", "date": str(main["date"]), "time": str(main["time"]),
-                   "where": ", ".join(str(v) for v in (main["where"], main["room"]) if v), "students": max(0, len(roster) - others),
-                   "next": _next_booklet(printed, 1)})
+    def place(x):
+        return ", ".join(str(v) for v in (x.get("where") or "", x.get("room") or "") if v)
+    def row(n, x, kind, count):
+        when = {"date": str(x.get("date") or ""), "time": str(x.get("time") or ""), "where": str(x.get("where") or ""), "room": str(x.get("room") or "")}
+        return {"n": n, "kind": kind, "alternate": kind != "everyone", "text": sitting_text(when) or "Its date isn't set yet",
+                "date": when["date"], "time": when["time"], "where": place(x), "students": count, "next": _next_booklet(printed, n)}
+    out, taken, n = [], set(), 1
+    for d in ev.get("dates") or []:
+        if not isinstance(d, dict):
+            continue
+        n += 1
+        g = {str(x) for x in d.get("groups") or []}
+        who = {str(s.get("num")) for s in roster if g & {str(x) for x in s.get("groups") or []}}
+        taken |= who
+        out.append(row(n, d, "sections", len(who)))
+    ok = {x["id"] for x in sittings_of(ev)}
+    others = 0
+    for x in ev.get("sittings") or []:
+        if not isinstance(x, dict):
+            continue
+        n += 1
+        k = in_sitting(reqs, ev.get("id"), str(x.get("id") or "")) if str(x.get("id") or "") in ok else 0
+        others += k
+        out.append(row(n, x, "accommodations", k))
+    out.insert(0, row(1, ev, "everyone", max(0, len(roster) - len(taken) - others)))
     return out
 
 

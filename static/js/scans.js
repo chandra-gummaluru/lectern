@@ -158,12 +158,9 @@ export function scansPage({ $, esc, pageHTML, toast, confirmBox, go, api, render
         <span class="sc-sep" aria-hidden="true"></span>${docBtn("student", "Student Copy")}${docBtn("key", "Answer Key")}${docBtn("guide", "Marking Guide")}
         ${res && S.can.print ? `<button type="button" class="lt-btn" id="sc-email"${allDone && !mailing ? "" : " disabled"} title="${allDone ? "Email each student their own booklet, marked: their pages with each question's score and comments drawn on, as a PDF" : "Once every booklet is graded"}">Email ${allDone ? (freshMail && freshMail < ready ? `${freshMail} New Booklet${freshMail === 1 ? "" : "s"}` : `${ready} Booklet${ready === 1 ? "" : "s"}`) : "Booklets"}</button>` : ""}</div>`;
       const tick = what === "handout" ? "" : `<label class="sc-tick${can.print ? "" : " off"}"><input type="checkbox" id="sc-scan"${X.scan ? " checked" : ""}${can.print && !running ? "" : " disabled"}>
-          <b>Mark it from scans</b><span>Every page of the student copy gets corner squares and a QR code, and you print it as numbered booklets from here. Turning it off doesn't delete scans already in.</span></label>
+          <b>Mark it from scans</b><span>Every page of the student copy gets corner squares and a QR code; each session above gets Download Scripts, numbered for it. Turning it off doesn't delete scans already in.</span></label>
         ${X.scan && S.scanReady === false ? `<p class="lt-note stm-note">${WARN}<span>This ${what} was last saved before it could be marked from scans: <button type="button" class="lt-link" data-open>open it in the Exam Builder</button> and save it once.</span></p>` : ""}`;
-      const sits = X.scan && (S.sittings || []).length && can.print ? `<div class="sc-sits">${S.sittings.map(x => `<div class="sc-sit">
-          <span class="sc-sitn" aria-hidden="true">${x.n}</span>
-          <div class="sc-sitt"><b>${esc(sitWhen(x))}</b><span>${x.alternate ? "Alternate sitting · " : ""}${pl(x.students, "student", "students")}</span></div>
-          <button type="button" class="lt-btn sc-sm" data-sit="${x.n}">Download…</button></div>`).join("")}</div>` : "";
+      const sits = "";   // each session's Download Scripts is on its row, in Sessions (fillDl)
       const upload = X.scan && can.upload ? `<div class="lx-adds"><label class="lt-btn add${running ? " sc-dis" : ""}">${PLUS}Upload Scans<input type="file" id="sc-file" accept=".pdf,.png,.jpg,.jpeg,.tif,.tiff,application/pdf,image/*" multiple hidden${running ? " disabled" : ""}></label></div>` : "";
       const meter = `${head}${tick}${sits}${upload}
         ${ui.differ && ui.differ.length ? `<ul class="sc-looks"><li>${pl(ui.differ.length, "student already has", "students already have")} a different mark in the gradebook: <button type="button" class="lt-link" id="sc-replace">use the scanned ${ui.differ.length === 1 ? "mark" : "marks"}</button></li></ul>` : ""}
@@ -179,7 +176,7 @@ export function scansPage({ $, esc, pageHTML, toast, confirmBox, go, api, render
         ${X.scan ? `<div class="sc-qlist${res ? "" : " off"}">${res ? resultsHTML(res) : `<div class="hb lt-dc sc-dc"><section class="dc">
           <div class="dc-threads">${scanRow(true)}${matchRow(null, true)}${questionRows((S.questions || []).map(l => ({ l })), true)}</div></section></div>`}</div>` : ""}
         ${sentLine ? `<p class="lx-help sc-sent">${sentLine}</p>` : ""}${m.state === "failed" ? `<p class="lt-note err">${esc(m.error || "The emails stopped.")}</p>` : ""}`;
-      wireInto();
+      wireInto(); fillDl();
     } else if (S.eval && openEval) {
       return openEval(S.eval.id);     // its questions and booklets are on the evaluation's page now
     } else
@@ -255,8 +252,8 @@ export function scansPage({ $, esc, pageHTML, toast, confirmBox, go, api, render
     const wrap = document.createElement("div");
     wrap.className = "lt-modal-bg sc-bk-bg";
     wrap.innerHTML = `<div class="lt-modal sc-bk" role="dialog" aria-modal="true" aria-labelledby="sc-bk-h">
-      <p class="sc-bk-kick">Sitting ${x.n} · ${x.alternate ? "Alternate" : "Main"}</p>
-      <h2 id="sc-bk-h">Download Booklets</h2>
+      <p class="sc-bk-kick">Session ${x.n}${x.kind === "accommodations" ? " · Accommodations" : x.kind === "sections" ? " · Some sections" : ""}</p>
+      <h2 id="sc-bk-h">Download Scripts</h2>
       <p class="sc-bk-what">${esc(sitWhen(x))} · ${x.students} student${x.students === 1 ? "" : "s"}</p>
       <div class="sc-bk-two"><label>How many<input type="number" id="sc-bk-n" min="1" max="999" value="${x.students + spare}"></label>
         <label>Starting at<input type="number" id="sc-bk-f" min="1" max="999" value="${x.next}"></label></div>
@@ -269,7 +266,7 @@ export function scansPage({ $, esc, pageHTML, toast, confirmBox, go, api, render
     const key = e => { if (e.key === "Escape") close(); };
     const upd = () => {
       const n = Math.floor(+$n.value), f = Math.floor(+$f.value), ok = n >= 1 && f >= 1 && f + n - 1 <= 999;
-      get.innerHTML = ok ? `You'll get <b>${x.n}-${f} to ${x.n}-${f + n - 1}</b>${N > 1 ? `, version ${esc($v.value)}` : ""}.` : "From 1 to 999 booklets a sitting.";
+      get.innerHTML = ok ? `You'll get <b>${x.n}-${f} to ${x.n}-${f + n - 1}</b>${N > 1 ? `, version ${esc($v.value)}` : ""}.` : "From 1 to 999 scripts a session.";
       go_.disabled = !ok;
       go_.dataset.href = ok ? `/api/scans/pdf?${params({ doc: "student", ...(N > 1 ? { v: $v.value } : { v: S.copies[0].version }), print: 1, booklets: n, sitting: x.n, from: f })}&download=1` : "#";
     };
@@ -997,5 +994,16 @@ export function scansPage({ $, esc, pageHTML, toast, confirmBox, go, api, render
   }
 
   load();
-  return { leave: () => clearTimeout(timer), load };
+  // Download Scripts on each session's row (the evaluation's Sessions, drawn by the gradebook: data-dl-slot is its
+  // number, data-dl-folder this exam): with marking from scans on, for those who can print.
+  function fillDl() {
+    const X = S && S.exam, folder = r.e;
+    document.querySelectorAll(`[data-dl-folder="${CSS.escape(folder)}"]`).forEach(h => {
+      const x = (S && S.sittings || []).find(y => String(y.n) === h.dataset.dlSlot);
+      if (!(X && X.scan && S.can && S.can.print && x)) { h.innerHTML = ""; return; }
+      h.innerHTML = `<button type="button" class="lt-btn sc-sm ss-dlb" title="Numbered scripts for this session: ${x.n}-1, ${x.n}-2…">Download Scripts</button>`;
+      h.firstChild.onclick = () => bookletsDialog(x);
+    });
+  }
+  return { leave: () => clearTimeout(timer), load, fillDl };
 }

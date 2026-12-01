@@ -68,7 +68,7 @@ def main():
         expect(tf).to_have_text("Edit Assignment Script")
         expect(page.locator(G + ".editor[data-eval='a1'] h3.ed-sec", has_text="Scripts")).to_have_text("Scripts and Scans")   # a handout is scanned too
         page.wait_for_selector(G + ".editor[data-eval='a1'] [data-scan-slot] #sc-scan", timeout=15000)   # Mark it from scans: off
-        assert not page.is_checked(G + ".editor[data-eval='a1'] #sc-scan") and not page.query_selector(G + ".editor[data-eval='a1'] .sc-sit")
+        assert not page.is_checked(G + ".editor[data-eval='a1'] #sc-scan") and not page.query_selector(G + ".editor[data-eval='a1'] .ss-dlb")
         expect(page.locator(G + ".editor[data-eval='a1'] .sc-top .lt-btn")).to_have_text(["Edit Assignment Script", "Student Copy", "Answer Key", "Marking Guide"])
         assert not page.query_selector(G + ".editor[data-eval='a1'] .ed-acts [data-act='ev-build']"), "no Open button in the head any more"
         shot("83-grades-build")
@@ -79,7 +79,7 @@ def main():
         page.check(G + ".editor[data-eval='a1'] #sc-scan")
         page.wait_for_selector(G + ".editor[data-eval='a1'] [data-scan-slot] .lt-note [data-open]", timeout=15000)
         assert json.loads(srv.text("priv", "csc258/f26/a1/exam.json"))["settings"]["scan"] is True
-        assert page.is_checked(G + ".editor[data-eval='a1'] #sc-scan") and page.locator(G + ".editor[data-eval='a1'] .sc-sit").count() == 0, "an assignment has no sittings"
+        assert page.is_checked(G + ".editor[data-eval='a1'] #sc-scan") and page.locator(G + ".editor[data-eval='a1'] .ss-dlb").count() == 0, "an assignment has no sittings"
         page.click(G + ".editor[data-eval='a1'] [data-scan-slot] .lt-note [data-open]")
         page.wait_for_selector(X + ".eb-side .sd-tog", timeout=20000); page.wait_for_timeout(800)
         page.keyboard.press("Control+s"); page.wait_for_timeout(2500)

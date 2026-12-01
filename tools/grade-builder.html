@@ -124,6 +124,35 @@ body.gb-limited #view .editor :is(input[type=text], input[type=number], input:no
 body.gb-limited #view :disabled:hover { filter: none; }
 body.gb-limited #view button.add:disabled, body.gb-limited #view [data-ed=mkadd]:disabled { display: none; }
 /* Take Attendance on a test's card: the size of Lectern's own buttons (the offering's Open … ones). */
+
+/* Sessions (and Due dates): a row each, numbered, its when, where and who. */
+.ss-box { border: 1px solid var(--line); border-radius: 10px; margin: 4px 0 8px; }
+.ss-row { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 14px; align-items: start; padding: 14px 14px 12px; }
+.ss-row + .ss-row { border-top: 1px solid var(--line); }
+.ss-n { width: 34px; height: 34px; box-sizing: border-box; border-radius: 50%; border: 1.5px solid #c99a06; display: grid; place-items: center; font: 500 19px/1 "EB Garamond", Georgia, serif; color: #8a6800; margin-top: 2px; }
+.ss-body { min-width: 0; }
+.ss-line { display: grid; grid-template-columns: minmax(170px, 232px) minmax(170px, 240px) auto; gap: 8px 10px; align-items: center; }
+.ss-line.wh { grid-template-columns: minmax(170px, 232px) minmax(0, 1fr); }
+.ss-line.wh .ss-who { grid-column: 1; grid-row: 2; }
+.ss-line.wh .ss-count { grid-column: 2; grid-row: 2; }
+.ss-line.rel { grid-template-columns: minmax(170px, 232px) minmax(0, 1fr); }
+.ss-line.rel .ss-when.two { grid-column: 1 / -1; max-width: 520px; }
+.ss-line.rel .ss-who { grid-column: 1; grid-row: 2; }
+.ss-line.rel .ss-count { grid-column: 2; grid-row: 2; }
+.ss-when.two { display: flex; align-items: center; gap: 8px; }
+.ss-when.two .when-btn { flex: 1; min-width: 0; }
+.ss-to { font-size: 13px; color: var(--ink-3, #80848b); }
+.ss-where .pf > span:first-child, .ss-where .plc-l { display: none; }
+.ss-where .plc { grid-template-columns: minmax(0, 1fr) 84px !important; }
+.ss-where input { height: 38px !important; }
+.ss-line .pk1-btn, .ss-line .when-btn { height: 38px; }
+.ss-box.has-dl .ss-acts { min-width: 184px; justify-content: flex-end; }
+.ss-dlb { white-space: nowrap; background: var(--field, #fff) !important; border: 1px solid var(--line) !important; color: var(--ink) !important; font-weight: 600; }
+.ss-count { margin: 0; font-size: 13px; color: var(--ink-3, #80848b); }
+.ss-count:empty { display: none; }
+.ss-acts { display: flex; align-items: center; gap: 4px; padding-top: 2px; }
+.ss-gap { width: 36px; }
+.ss-dl:empty { display: none; }
 </style>
 <style>
 /* Layout: a slim tool bar over a "stage" that shows the course page at
@@ -3309,9 +3338,7 @@ function drawEvalEditor() {
       ${fld("title", "Title", e.title, "text", ' placeholder="e.g. Midterm" autocomplete="off"')}
 </div>
     <p class="ed-help" id="name-help">${nameHelp(e)}</p>
-    <h3 class="ed-sec">${(e.dates || []).length ? "Dates" : isDue(e) ? "Due Date" : "Date"}</h3>
-    ${secDatesHTML(e)}
-    ${sat(e) ? sittingsHTML(e) : ""}
+    ${sessionsHTML(e)}
     ${HOSTED && window.Lectern.attendanceEl && sat(e) ? `<h3 class="ed-sec">Attendance</h3><div data-att-slot="${esc(e.id)}"></div>` : ""}
     <h3 class="ed-sec">Grading</h3>
     <div class="ed-grid pw">
@@ -3393,7 +3420,77 @@ function secDatesHTML(e) {
     ${secs ? `<div class="sd-adds"><button type="button" class="add-mk" data-ed="sd-add">${svg("plus")}Add a Date for Some Sections</button></div>` : ""}</div>`;
 }
 const PEOPLE_IC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 19.5c.6-3.3 3-5.3 6-5.3s5.4 2 6 5.3"/><path d="M15.5 4.9a3.2 3.2 0 0 1 0 6.2M17.7 14.6c1.7.7 2.9 2.4 3.3 4.9"/></svg>';
+// ── Sessions (a test, a lab or another) and Due dates (an assignment) ──
+// One list for when (and where) it happens, and who for: a row each, numbered (a session's scripts carry its
+// number: 1-1, 2-1…). Row 1 is everyone's (the evaluation's own date); then some sections' own (e.dates); then
+// sessions for students with accommodations (e.sittings: who's in each comes from their approved requests in
+// Accommodations). Each row's "who" picks sections, or Accommodations. With marking from scans, Lectern adds
+// Download Scripts to each session's row (data-dl-slot).
+const sessioned = e => !!e && !isDue(e);
+const ACC = "@acc";
+function sessionsHTML(e) {
+  const D = e.dates || [], S_ = sessioned(e) ? e.sittings || [] : [], rel = isDue(e), secs = SECS.length > 0;
+  const wh = !rel && !!(window.Lectern && window.Lectern.placeField), lists = HOSTED && !!(window.Lectern && window.Lectern.requests);
+  if (lists && sessioned(e) && S_.length && REQS === undefined) loadReqs();
+  const when = (w, act, i) => `<button type="button" class="when-btn${w.date ? "" : " empty"}" data-ed="${act}"${i != null ? ` data-i="${i}"` : ""} aria-haspopup="dialog">${PIC.cal}<span>${esc(whenLabel(w))}</span></button>`;
+  const studs = (model.students || []).filter(x => !x.dropped);
+  const inSecs = g => studs.filter(x => (x.groups || []).some(y => g.includes(y))).length;
+  const accN = o => (REQS ? sitReqs(e, o, "approved").length : null);
+  const secTaken = D.reduce((n, o) => n + inSecs(o.groups || []), 0), accTaken = S_.reduce((n, o) => n + (accN(o) || 0), 0);
+  const count = n => n == null ? "" : `${n} student${n === 1 ? "" : "s"}`;
+  const folder = docLinks.has(e.id) ? docLinks.get(e.id).folder : "";
+  let n = 0;
+  const row = ({ k, i, whenHTML, whereKey, whoHTML, cnt, del }) => { n++;
+    return `<div class="ss-row" data-k="${k}"${i != null ? ` data-i="${i}"` : ""}>
+      <span class="ss-n" aria-label="${rel ? "Due date" : "Session"} ${n}">${n}</span>
+      <div class="ss-body"><div class="ss-line${wh ? " wh" : ""}${rel ? " rel" : ""}">${whenHTML}${wh ? `<div class="ss-where sd-where"><div data-${whereKey}></div></div>` : ""}<div class="ss-who">${whoHTML}</div><p class="ss-count">${cnt}</p></div></div>
+      <div class="ss-acts">${!rel && folder ? `<span class="ss-dl" data-dl-slot="${n}" data-dl-folder="${esc(folder)}"></span>` : ""}${del || `<span class="ss-gap" aria-hidden="true"></span>`}</div></div>`; };
+  const range = (relW, dueW, ar, ad, i) => rel ? `<div class="ss-when two">${when(relW, ar, i)}<span class="ss-to">to</span>${when(dueW, ad, i)}</div>` : `<div class="ss-when">${when(dueW, ad, i)}</div>`;
+  const trash = (act, i, what) => `<button type="button" class="ic trash sd-del" data-ed="${act}" data-i="${i}" title="Remove this ${what}" aria-label="Remove this ${what}">${svg("trash")}</button>`;
+  const everyone = `<div class="pk pk1"><button type="button" class="pk-btn pk1-btn" disabled><span class="pk1-cur"><span class="pk1-ic">${PEOPLE_IC}</span><span class="pk1-t"><b>Everyone</b></span></span></button></div>`;
+  const rows = [row({ k: "e", whenHTML: range(relWhen(e), e, "rel", "when"), whereKey: `sd-where="e"`, whoHTML: everyone,
+      cnt: count(Math.max(0, studs.length - secTaken - accTaken)) })]
+    .concat(D.map((o, i) => row({ k: "d", i, whenHTML: range(relWhen(o), sdWhen(e, o), "sd-rel", "sd-when", i), whereKey: `sd-where="${i}"`, whoHTML: `<div data-ss-who="d${i}"></div>`,
+      cnt: count(inSecs(o.groups || [])), del: trash("sd-del", i, rel ? "due date" : "session") })))
+    .concat(S_.map((o, i) => row({ k: "s", i, whenHTML: range(null, stWhen(o), "", "st-when", i), whereKey: `st-where="${i}"`, whoHTML: `<div data-ss-who="s${i}"></div>`,
+      cnt: lists ? (REQS == null ? "…" : count(accN(o))) : "", del: trash("st-del", i, "session") })));
+  const canAdd = secs || sessioned(e);
+  return `<h3 class="ed-sec">${rel ? "Due Dates" : "Sessions"}</h3>
+    <div class="ss-box${!rel && folder ? " has-dl" : ""}">${rows.join("")}</div>
+    ${canAdd ? `<div class="sd-adds"><button type="button" class="add-mk" data-ed="ss-add">${svg("plus")}${rel ? "Add Due Dates" : "Add a Session"}</button></div>` : ""}`;
+}
+function mountSessions(m, e) {
+  const L = window.Lectern; if (!L || !L.pickMany) return;
+  const acc = sessioned(e) ? [{ value: ACC, label: "Accommodations", icon: PEOPLE_IC }] : [];
+  const opts = taken => SECS.filter(x => !taken.has(x.id)).map(x => ({ value: x.id, label: x.name, kick: SEC_KIND[x.kind] || "Section", icon: L.sectionIcon ? L.sectionIcon(x.kind) : "" })).concat(acc);
+  const taken = not => new Set((e.dates || []).filter(x => x !== not).flatMap(x => x.groups || []));
+  // A row of some sections: its sections; ticking Accommodations makes it a session for them (and back).
+  (e.dates || []).forEach((o, i) => {
+    const host = $(`[data-ss-who="d${i}"]`, m); if (!host) return;
+    L.pickMany(host, { options: opts(taken(o)), value: o.groups || [], empty: "Pick the sections", allowEmpty: false, label: "Who it's for", onChange: v => {
+      pushUndo();
+      if (v.includes(ACC)) {   // → a session for students with accommodations
+        e.dates.splice(i, 1); if (!e.dates.length) delete e.dates;
+        (e.sittings = e.sittings || []).push({ id: uid(), date: o.date || "", time: o.time || "", ...(o.where ? { where: o.where } : {}), ...(o.room ? { room: o.room } : {}), ...(o.place ? { place: o.place } : {}) });
+        unsaved = true; refreshSoon(); return drawEvalEditor();
+      }
+      o.groups = v; unsaved = true; refreshSoon(); drawEvalEditor();
+    } });
+  });
+  (e.sittings || []).forEach((o, i) => {
+    const host = $(`[data-ss-who="s${i}"]`, m); if (!host) return;
+    L.pickMany(host, { options: opts(taken(null)), value: [ACC], empty: "Pick the sections", allowEmpty: false, label: "Who it's for", onChange: v => {
+      const g = v.filter(x => x !== ACC); if (!g.length) return;
+      if (REQS && sitReqs(e, o, "approved").length) { toast("Students with accommodations are in this session: reject their requests in Accommodations first, then change it."); return drawEvalEditor(); }
+      pushUndo();
+      e.sittings.splice(i, 1); if (!e.sittings.length) delete e.sittings;
+      (e.dates = e.dates || []).push({ id: uid(), groups: g, date: o.date || "", time: o.time || "", ...(o.where ? { where: o.where } : {}), ...(o.room ? { room: o.room } : {}), ...(o.place ? { place: o.place } : {}) });
+      unsaved = true; refreshSoon(); drawEvalEditor();
+    } });
+  });
+}
 function mountSecDates(m, e) {
+  mountSessions(m, e);
   const L = window.Lectern;
   // Where: the evaluation's own (everyone's), and each section date's.
   if (L && L.placeField) m.querySelectorAll("[data-sd-where]").forEach(h => {
@@ -3403,12 +3500,6 @@ function mountSecDates(m, e) {
   if (L && L.placeField) m.querySelectorAll("[data-st-where]").forEach(h => {   // each alternate sitting's Where
     const o = (e.sittings || [])[+h.dataset.stWhere]; if (!o) return;
     L.placeField(h, { ...L.placeOf(o), label: "Where", onChange: v => { pushUndo(); if (v.place) o.place = v.place; else delete o.place; if (v.room) o.room = v.room; else delete o.room; if (v.where) o.where = v.where; else delete o.where; unsaved = true; refreshSoon(); } });
-  });
-  (e.dates || []).forEach((o, i) => {
-    const host = $(`[data-sd-for="${i}"]`, m); if (!host || !L || !L.pickMany) return;
-    const taken = new Set((e.dates || []).filter(x => x !== o).flatMap(x => x.groups));
-    L.pickMany(host, { options: SECS.filter(x => !taken.has(x.id)).map(x => ({ value: x.id, label: x.name, kick: SEC_KIND[x.kind] || "Section", icon: L.sectionIcon ? L.sectionIcon(x.kind) : "" })),
-      value: o.groups, empty: "Pick the sections", allowEmpty: false, label: "For", onChange: v => { pushUndo(); o.groups = v; unsaved = true; refreshSoon(); } });
   });
 }
 // ── Alternate sittings ───────────────────────────────────────────────
@@ -3724,6 +3815,10 @@ document.addEventListener("click", ev => {
   if (a === "sd-when") { const o = (e.dates || [])[+b.dataset.i]; return o ? openWhen(b, sdWhen(e, o)) : undefined; }
   if (a === "rel") return openWhen(b, relWhen(e));
   if (a === "sd-rel") { const o = (e.dates || [])[+b.dataset.i]; return o ? openWhen(b, relWhen(o)) : undefined; }
+  if (a === "ss-add") { pushUndo();
+    if (SECS.length || !sessioned(e)) (e.dates = e.dates || []).push({ id: uid(), groups: [], date: e.date, time: e.time, release: e.release || "", releaseTime: e.releaseTime || "" });
+    else (e.sittings = e.sittings || []).push({ id: uid(), date: e.date || "", time: "" });
+    unsaved = true; refreshSoon(); return drawEvalEditor(); }
   if (a === "sd-add") { pushUndo(); (e.dates = e.dates || []).push({ id: uid(), groups: [], date: e.date, time: e.time, release: e.release || "", releaseTime: e.releaseTime || "" }); unsaved = true; refreshSoon(); return drawEvalEditor(); }
   if (a === "sd-del") { pushUndo(); e.dates.splice(+b.dataset.i, 1); if (!e.dates.length) delete e.dates; unsaved = true; refreshSoon(); return drawEvalEditor(); }
   if (a === "st-when") { const o = (e.sittings || [])[+b.dataset.i]; return o ? openWhen(b, stWhen(o)) : undefined; }

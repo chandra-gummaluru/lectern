@@ -96,7 +96,7 @@ export function aboutPage(ctx, r) {
         <label>Description<textarea id="ab-desc" rows="4" placeholder="What the course is about: a few sentences."${dis}>${esc(d.description)}</textarea></label>
       </div>
       <h2 class="lw-h2">Activities and the Teaching Team</h2>
-      <div class="lw-card"><p class="lt-part-text lw-help" style="padding-bottom: 0 !important;">These come from each person's page in the offering's Teaching Team: the lectures they teach, their tutorials, labs and office hours (in groups such as LEC0101), and how to reach them.</p></div>
+      <div class="lw-card"><p class="lt-part-text lw-help" style="padding-bottom: 0 !important;">These come from each person's page in the offering's Teaching Team: the lectures they teach, their tutorials, labs and when they're available to chat (in groups such as LEC0101), and how to reach them.</p></div>
       <h2 class="lw-h2">More About the Course</h2>
       ${blocks("sections", "Add a Section", "e.g. Textbook")}
       <h2 class="lw-h2">Course Policies</h2>

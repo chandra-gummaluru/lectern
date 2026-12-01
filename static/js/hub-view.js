@@ -151,7 +151,7 @@ function tableHTML(cols, rows, foot) {
 const blocksHTML = bs => (bs || []).map(b => `<div class="hb-block">${b.heading ? `<h4>${esc(b.heading)}</h4>` : ""}${b.table ? tableHTML(b.table.columns, b.table.rows, b.table.footer) : markdown(b.body)}</div>`).join("");
 
 // Meeting times and office hours (Overview's meetings sections), every one.
-const KIND = { lecture: "Lecture", tutorial: "Tutorial", lab: "Lab", office: "Office hours", other: "" };
+const KIND = { lecture: "Lecture", tutorial: "Tutorial", lab: "Lab", office: "Available to chat", other: "" };
 const meetingName = m => (m.kind === "other" || !KIND[m.kind] ? m.label || "Meeting" : KIND[m.kind]);
 const meetingSub = m => (m.kind !== "other" && KIND[m.kind] ? m.label : "");
 const meetingsTable = items => tableHTML(["What", "When", "Where", "Who"], items.slice().sort((a, b) => (a.day || 9) - (b.day || 9) || String(a.start).localeCompare(b.start))
@@ -202,7 +202,7 @@ function teamHTML(team, groups) {
     .sort((a, b) => a.day - b.day || String(a.start).localeCompare(String(b.start)));
   const people = team.map(p => `<article class="hb-person"><span class="hb-av" aria-hidden="true">${esc(initials(p.name))}</span><div><h4>${esc(p.name)}</h4><p class="hb-person-r">${esc(ROLE[p.role] || "")}${p.office ? ` · ${esc(p.office)}` : ""}</p>${p.email ? `<a href="mailto:${esc(p.email)}">${esc(p.email)}</a>` : ""}</div></article>`).join("");
   return `${groups ? groupsHTML(groups) : cards ? `<h3 class="hb-h3">Activities</h3><div class="hb-grid">${cards}</div>` : ""}
-    ${oh.length ? `<h3 class="hb-h3">Office Hours</h3><ul class="hb-rows">${oh.map(x => `<li><b>${esc(x.when)}</b><span>${esc(x.who)}</span><span class="hb-rows-w">${whereHTML(x)}</span></li>`).join("")}</ul>` : ""}
+    ${oh.length ? `<h3 class="hb-h3">Available to Chat</h3><ul class="hb-rows">${oh.map(x => `<li><b>${esc(x.when)}</b><span>${esc(x.who)}</span><span class="hb-rows-w">${whereHTML(x)}</span></li>`).join("")}</ul>` : ""}
     <h3 class="hb-h3">Teaching Team</h3><div class="hb-people">${people}</div>`;
 }
 

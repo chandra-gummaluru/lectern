@@ -1034,7 +1034,7 @@ function offeringPage(c, t) {
       <div class="lt-off-id"><h1 class="lt-off-h1"><span>${esc(c.toUpperCase())}</span><span id="lt-h1-title"></span></h1>
         <p class="lt-term-line">${esc(termName(t))}</p>
         ${!own ? `<p class="lt-team-line">${esc(ownerName(curOwner()))}'s course offering · you're ${A_ROLE[role] || "a coordinator"}</p>` : ""}</div>
-      <div class="lt-off-acts"><a class="lt-btn" id="lt-view-page" href="${esc(hubURL(c, t))}" target="_blank" rel="noopener" title="The course page, as students see it">${ICON.page}View Course Page</a>${edit ? `<button type="button" class="lt-btn lt-trash" id="lt-del-off" title="Delete this course offering…" aria-label="Delete this course offering">${ICON.trash}</button>` : ""}</div>
+      <div class="lt-off-acts">${edit ? `<button type="button" class="lt-btn lt-trash" id="lt-del-off" title="Delete this course offering…" aria-label="Delete this course offering">${ICON.trash}</button>` : ""}</div>
     </div>
     <div class="lt-about" id="lt-about"></div>
     ${loading ? `<p class="lt-note">Checking what it has…</p>` : ""}
@@ -1049,12 +1049,15 @@ function offeringPage(c, t) {
       ${tile("book", ICON.grades, "Gradebook", o.grades || !edit ? "Marks, every student's grade, and the course's grade settings." : "Starts with the evaluations.", "", !o.grades && !edit && !loading)}
     </div>
     <div id="lt-loose"></div>
-    ${edit || role === "staff" || ta ? `<h3 class="lt-blk-h">From Students</h3>
-    <div class="lt-tiles lt-tiles3">
+    <div class="lt-tiles lt-tiles2">
       ${edit || role === "staff" ? tile("accom", ICON.accom, "Accommodations", "Students' requests from the course page. Approve or reject each one.", "accommodations") : ""}
-      ${tile("rmk", ICON.evals, "Remark Requests", "Requests to remark an evaluation once its marks are out.", "")}
+      ${edit || role === "staff" || ta ? tile("rmk", ICON.evals, "Remark Requests", "Requests to remark an evaluation once its marks are out.", "") : ""}
       ${tile("dc", ICON.chat, "Discussions", "Students' posts on the course page. Answer them here.", "")}
-    </div>` : `<div class="lt-tiles lt-tiles3">${tile("dc", ICON.chat, "Discussions", "Students' posts on the course page. Answer them here.", "")}</div>`}
+      <a class="lt-tile" id="lt-view-page" href="${esc(hubURL(c, t))}" target="_blank" rel="noopener" title="The course page, as students see it (a new tab)">
+        <span class="lt-tile-top"><span class="lt-tile-ic">${ICON.page}</span><span class="lt-tile-out" aria-hidden="true">${ICON.out || ""}</span></span>
+        <span class="lt-tile-t">Course Page</span><span class="lt-tile-s">The course's own page, as students see it. Opens in a new tab.</span>
+        <span class="lt-tile-m">${esc(new URL(hubURL(c, t), location.href).pathname.replace(/\/$/, ""))}</span></a>
+    </div>
     <div class="lt-blocks">
       <section class="lt-part lt-wide lt-team" id="lt-team">
         <div class="lt-part-head">${ICON.team}<h2>Teaching Team</h2></div>

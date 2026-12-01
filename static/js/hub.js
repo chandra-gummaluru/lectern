@@ -775,7 +775,7 @@ const PAGES = {
       ["activities", "Activities", "The term, week by week: lectures, tutorials and labs, with their files.", "lectures"],
       ["evaluations", "Evaluations", "Every evaluation, its weight and when it is."],
       ["marks", "My Marks", "Your mark on each evaluation, once it's out.", "evaluations"],
-      ["about", "About the Course", "The teaching team, class times and office hours, and the course's rules."],
+      ["about", "About the Course", "The teaching team, class times and when they're available to chat, and the course's rules."],
       ["accommodations", "My Requests", "Your accommodation and remark requests, and what was decided."],
     ].filter(([id, , , t]) => tab(t || id) && !shown.has(id));
     if (more.length) out.push(`<section class="hs-sec"><div class="hs-list">${more.map(([id, t, s, tb]) => linkRow(id, t, s, tb)).join("")}</div></section>`);
@@ -1107,7 +1107,7 @@ function weekCalendar(G, T) {
   (G || []).forEach(g => (g.items || []).forEach(x => { const a = minutes(x.start), b = minutes(x.end) ?? (a != null ? a + 60 : null);
     if (x.day && a != null) E.push({ kind: g.kind || "other", mine: !!g.mine, day: x.day, a, b, title: g.name || "Section", kick: SEC[g.kind] || "Section", where: x.where || "", map: x.map || "", address: x.address || "", who: (g.who || []).join(", "), start: x.start, end: x.end }); }));
   (T || []).forEach(p => (p.times || []).filter(x => x.kind === "office" && x.day).forEach(x => { const a = minutes(x.start), b = minutes(x.end) ?? (a != null ? a + 60 : null);
-    if (a != null) E.push({ kind: "office", mine: !!x.mine, day: x.day, a, b, title: `Office Hours · ${ini(p.name)}`, kick: "Office Hours", where: x.where || p.office || "", map: x.map || "", address: x.address || "", who: p.name, start: x.start, end: x.end }); }));
+    if (a != null) E.push({ kind: "office", mine: !!x.mine, day: x.day, a, b, title: `Available to chat · ${ini(p.name)}`, kick: "Available to chat", where: x.where || p.office || "", map: x.map || "", address: x.address || "", who: p.name, start: x.start, end: x.end }); }));
   if (!E.length) return "";
   CAL_EV = E;
   const days = [1, 2, 3, 4, 5, ...[6, 7].filter(d => E.some(e => e.day === d))];

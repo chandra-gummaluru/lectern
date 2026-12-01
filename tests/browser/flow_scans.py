@@ -132,7 +132,7 @@ def main():
         me.evaluate("location.reload()"); me.wait_for_selector(G + ".erow[data-id='mt']", timeout=20000); me.click(G + ".erow[data-id='mt']")
         grading()
         assert me.locator(M + "label.lt-btn.add:has(#sc-file)").inner_text().strip() == "Upload Scans", "Upload Scans: in the Grading page's head"
-        assert me.inner_text("#lt-path").split()[-1] == "Grading", me.inner_text("#lt-path")
+        assert me.inner_text("#lt-path").strip().endswith("Exam Marker"), me.inner_text("#lt-path")
         me.screenshot(path=f"{OUT}/scan-01-grading.png", full_page=True)
         assert json.loads(srv.text("priv", f"{off}/grades.json")) and "printed" not in me.inner_text(M)
         greyed = me.locator(M + ".sc-qlist.off [data-gq]")              # before any scans: listed, greyed out
@@ -147,7 +147,7 @@ def main():
         me.wait_for_selector(".sc-book .sc-file .sc-reading", timeout=15000)      # being read: said on the file itself
         assert me.query_selector(".sc-book .lx-ed-head #sc-wipe") and "Each upload is read" not in me.inner_text(".sc-book")
         me.screenshot(path=f"{OUT}/scan-2a-uploads.png", full_page=True)
-        me.locator("#lt-path button", has_text="Grading").first.click(); me.wait_for_selector(M + "[data-scans]")
+        me.locator("#lt-path button", has_text="Exam Marker").first.click(); me.wait_for_selector(M + "[data-scans]")
         assert not me.evaluate("window.Lectern.tools.grades.api.state().unsaved"), "uploading a scan doesn't change the gradebook"
         me.screenshot(path=f"{OUT}/scan-2-marking.png", full_page=True)
         me.wait_for_selector(M + ".sc-qlist:not(.off) [data-gq]", timeout=180000)       # read: its questions open
@@ -170,7 +170,7 @@ def main():
         me.wait_for_selector(".sc-book h2:has-text('Booklet 2')", timeout=10000)
         assert me.evaluate(f"document.querySelector('#sc-mwho option[value=\"{people[0]['num']}\"]').disabled"), "taken: greyed out"
         assert not me.query_selector(".sc-book .lx-acts"), "no Open the Booklet or Stop: the path goes back"
-        me.locator("#lt-path button", has_text="Grading").first.click(); me.wait_for_selector(M + ".sc-scan-row")
+        me.locator("#lt-path button", has_text="Exam Marker").first.click(); me.wait_for_selector(M + ".sc-scan-row")
         me.wait_for_selector(M + ".sc-qlist [data-match]:has-text('1 / 2 matched')", timeout=10000)
         me.screenshot(path=f"{OUT}/scan-2b-marked.png", full_page=True)
         rows = {r_.get_attribute("data-gq"): r_.inner_text().replace("\n", " ") for r_ in me.locator(M + ".sc-qlist [data-gq]").all()}
@@ -188,7 +188,7 @@ def main():
         assert me.locator(M + "[data-gq='1'] .kit-bar.done").count() == 1 and me.locator(M + "[data-gq='8'] .kit-bar:not(.done)").count() == 1   # each question's bar: full when it's done
         assert not me.query_selector(M + "#sc-fix, " + M + ".lx-sec, " + M + "[data-by]"), "no Fix Scans bar, Gradebook, Marked Booklets or By Booklet in it"
         h = me.evaluate(f"document.querySelector(`.sc-marker .sc-qlist .dc-threads`).clientHeight")
-        assert h <= 340, ("the list scrolls in its own box", h)
+        assert h > 340, ("the Exam Marker shows every question, no box of its own to scroll", h)
 
         # A question the computer marks: check it against the scans, the answers it wasn't sure how to read, one at a time.
         me.click(M + "[data-gq='4']"); me.wait_for_selector(".sc-book h2")
@@ -211,14 +211,14 @@ def main():
         me.keyboard.press("ArrowRight" if int(other) > int(me.locator(".sc-chip.on").inner_text()) else "ArrowLeft"); me.wait_for_timeout(200)
         assert me.locator(".sc-chip.on").inner_text() == other and "Read with confidence." in me.inner_text(".sc-gr-main"), "the arrow keys go between booklets"
         assert not me.query_selector(".sc-book .lx-ed-head .lt-btn"), "no Next Question, See Every Answer or Stop"
-        me.locator("#lt-path button", has_text="Grading").first.click(); me.wait_for_selector(M + "[data-gq='10']")
+        me.locator("#lt-path button", has_text="Exam Marker").first.click(); me.wait_for_selector(M + "[data-gq='10']")
         me.click(M + "[data-gq='10']"); me.wait_for_selector(".sc-book [data-fixok]")
         me.click("[data-fixok]"); me.wait_for_timeout(300)                # a word nobody has typed yet: Okay says so
         assert me.locator(".sc-q").count() == 1
         print("  question 10 waits for the word")
 
         # A question marked by hand: the grader, every booklet's answer; the first student's gets full marks there.
-        me.locator("#lt-path button", has_text="Grading").first.click(); me.wait_for_selector(M + "[data-gq='8']")
+        me.locator("#lt-path button", has_text="Exam Marker").first.click(); me.wait_for_selector(M + "[data-gq='8']")
         me.locator(M + "[data-gq='8']").click(); me.wait_for_selector(".sc-book .sc-q")
         assert "/questions/8" in me.evaluate("location.hash") and not me.query_selector(".sc-book .gr-kind")
         me.screenshot(path=f"{OUT}/scan-3b-question.png", full_page=True)
@@ -323,7 +323,7 @@ def main():
         typed = me.locator(".sc-q", has_text="typed")
         print("  typed readings:", typed.count())
         me.screenshot(path=f"{OUT}/scan-5-finished.png", full_page=True)
-        me.locator("#lt-path button", has_text="Grading").first.click()         # back to Grading: the marks go in by themselves,
+        me.locator("#lt-path button", has_text="Exam Marker").first.click()         # back to Grading: the marks go in by themselves,
         me.wait_for_selector(M + "#sc-replace", timeout=15000)   # but not over the different ones there
         print("  differ:", me.inner_text(M + ".sc-looks"))
         assert me.inner_text(M + "#sc-email") == "Email 2 Booklets" and not me.is_disabled(M + "#sc-email"), (me.inner_text(M + "#sc-email"), me.is_disabled(M + "#sc-email"))

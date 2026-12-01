@@ -2185,3 +2185,45 @@ body.stm-dragging .stm-g .stm-subs { min-height: 44px; }
 .sc-qlist .sc-sec-h span { font: 12.5px var(--font-ui); color: var(--home-ink-3); }
 .sc-qlist .dc-t-b .kit-bar { margin-top: 7px; max-width: 360px; }
 .sc-marker .sc-qlist .dc-threads { max-height: none; overflow: visible; }
+/* The Exam Marker: a workspace. The sidebar (the exam, how far it's got, Booklets and Questions) on the left,
+   always there; what's open on the right. */
+.lt-in.xm-page { max-width: none; padding: 0; margin: 0; }
+.xm { display: grid; grid-template-columns: 300px minmax(0, 1fr); min-height: calc(100vh - 57px); }
+.xm-side { position: sticky; top: 57px; align-self: start; height: calc(100vh - 57px); overflow-y: auto; background: var(--home-card); border-right: 1px solid var(--home-line); }
+.xm-main { min-width: 0; padding: 24px 28px 60px; background: #f1efea; }
+.xm-main .lx.ed { max-width: 980px; margin: 0 auto; }
+.xm-main #sc-box > .lx-editor { margin: 0 auto; }
+.xm-head { padding: 22px 18px 16px; border-bottom: 1px solid var(--home-line); }
+.xm-kick { margin: 0; font: 600 11px/1 var(--font-ui); letter-spacing: .12em; text-transform: uppercase; color: var(--home-ink-3); }
+.xm-head h2 { margin: 6px 0 0; font: 500 28px/1.15 var(--font-serif); color: var(--home-ink); }
+.xm-sum { margin: 6px 0 12px; font: 13px/1.45 var(--font-ui); color: var(--home-ink-3); }
+.xm-sec { border-bottom: 1px solid var(--home-line); padding-bottom: 6px; }
+.xm-sec-h { display: flex; justify-content: space-between; align-items: baseline; padding: 14px 18px 6px; }
+.xm-sec-h b { font: 600 14px var(--font-ui); color: var(--home-ink); }
+.xm-sec-h span { font: 12.5px var(--font-ui); color: var(--home-ink-3); }
+.xm-it { display: block; width: 100%; text-align: left; border: 0; background: none; padding: 10px 18px 10px 22px; cursor: pointer; font: inherit; color: inherit; }
+.xm-it:hover:not(:disabled) { background: #fcfbf8; }
+.xm-it.on { background: #f8f4e6; box-shadow: inset 3px 0 0 #c99a06; }
+.xm-it:disabled { cursor: default; opacity: .6; }
+.xm-it-h { display: flex; justify-content: space-between; gap: 10px; font: 14px var(--font-ui); color: var(--home-ink); }
+.xm-it.on .xm-it-t { font-weight: 600; }
+.xm-it-n { font-size: 13px; color: var(--home-ink-3); white-space: nowrap; }
+.xm-it .kit-bar { margin-top: 6px; max-width: none; height: 4px; }
+.xm-it .kit-bar > span { height: 4px; }
+.xm-it-s { display: block; margin-top: 5px; font: 12px var(--font-ui); color: var(--home-ink-3); }
+.xm-none { margin: 4px 18px 10px; font-size: 13px; color: var(--home-ink-3); }
+.xm-pick { display: grid; justify-items: center; gap: 6px; margin-top: 18px; padding: 34px 20px; border: 1.5px dashed var(--home-line-2); border-radius: 12px; text-align: center; color: var(--home-ink-3); }
+.xm-pick svg { width: 26px; height: 26px; color: var(--home-ink-3); }
+.xm-pick b { font: 500 19px var(--font-serif); color: var(--home-ink); }
+.xm-pick span { font-size: 13.5px; max-width: 460px; }
+@media (max-width: 900px) { .xm { grid-template-columns: 1fr; } .xm-side { position: static; height: auto; } }
+/* In the Exam Marker, an answer a person marks: the scan on the left, the rubric (comments, a note, the score) on the
+   right, as a marking guide beside the page. */
+.xm-main .sc-q.judged { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 330px); column-gap: 24px; align-items: start; }
+.xm-main .sc-q.judged > .sc-qh, .xm-main .sc-q.judged > .sc-note { grid-column: 1 / -1; }
+.xm-main .sc-q.judged > :not(.sc-qh):not(.sc-note):not(.sc-cm) { grid-column: 1; }
+.xm-main .sc-q.judged > .sc-cm { grid-column: 2; grid-row: 2 / span 6; margin-top: 0; padding: 14px 16px; border: 1px solid var(--home-line-2); border-radius: 10px; background: var(--home-card); border-top: 1px solid var(--home-line-2); }
+.xm-main .sc-q.judged > .sc-note ~ .sc-cm { grid-row: 3 / span 6; }
+.xm-main .sc-q.judged .sc-pic { max-height: 420px; object-fit: contain; }
+@media (max-width: 1100px) { .xm-main .sc-q.judged { display: block; } }
+.xm-head .xm-of { color: var(--home-ink-3); }

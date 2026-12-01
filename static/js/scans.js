@@ -88,8 +88,48 @@ export function scansPage({ $, esc, pageHTML, toast, confirmBox, go, api, render
   // else to this exam's own Print and Scan page.
   const home = () => go({ ...r, b: "", q: "" });
   const pathTo = extra => { if (into) return;
-    renderPath(S && S.eval && openEval ? [...steps, { label: "Evaluations", go: () => openEval("") }, { label: S.eval.name, go: () => openEval(S.eval.id) }, ...(extra ? [{ label: "Grading", go: home }, { label: extra }] : [{ label: "Grading" }])]
+    renderPath(S && S.eval && openEval ? [...steps, { label: "Evaluations", go: () => openEval("") }, { label: S.eval.name, go: () => openEval(S.eval.id) }, ...(extra ? [{ label: "Exam Marker", go: home }, { label: extra }] : [{ label: "Exam Marker" }])]
       : [...steps, { label: S ? S.exam.title : "Exam", go: openExam }, ...(extra ? [{ label: "Print and Scan", go: home }, { label: extra }] : [{ label: "Print and Scan" }])]); };
+
+  // ── The Exam Marker: a workspace. On the left, always: the evaluation, how far marking has got, then (By Question)
+  // Booklets (scanned, matched) and the Questions, each with its bar and who marks it, or (By Booklet) every booklet.
+  // On the right: what's open (a question being marked, a booklet, matching, the scans), or, at first, the overview.
+  function workspace() {
+    const main = box.parentElement;
+    if (main.classList.contains("xm-main")) return;
+    const page = box.closest(".lt-in");
+    const xm = document.createElement("div"); xm.className = "xm";
+    xm.innerHTML = `<aside class="xm-side" aria-label="The exam's booklets and questions"></aside><div class="xm-main"></div>`;
+    xm.lastChild.appendChild(box);
+    page.innerHTML = ""; page.appendChild(xm); page.classList.add("xm-page");
+  }
+  function drawSide() {
+    const side = box.closest(".xm") && box.closest(".xm").querySelector(".xm-side"); if (!side || !S) return;
+    const bs = (R && R.booklets) || [], want = (S.wrote && S.wrote.n) || 0, L = labels();
+    const qs = L.filter(isMine).map(l => { const a = answersTo(l); return { l, n: a.length, open: a.filter(y => isOpen(y.x)).length, missing: a.filter(y => y.x.status === "missing").length, hand: byHand(l) }; });
+    const nm = bs.filter(matched).length, doneQ = qs.filter(q => q.n && !q.open).length;
+    const scanned = bs.filter(b => !(b.missing || []).length).length;
+    const titleOf_ = (S.questionTitles || {});
+    const item = (on, attrs, t, right, bar, sub) => `<button type="button" class="xm-it${on ? " on" : ""}" ${attrs}><span class="xm-it-h"><span class="xm-it-t">${t}</span><span class="xm-it-n">${right}</span></span>${bar}${sub ? `<span class="xm-it-s">${sub}</span>` : ""}</button>`;
+    const who = l => (canAssign() || gradersOf(l).length ? esc(gradersNames(l).join(", ") || "Anyone on the team") : "");
+    const byQ = ui.side !== "booklet";
+    side.innerHTML = `<div class="xm-head"><p class="xm-kick">${esc(S.eval.kind || ({ assignment: "Assignment", handout: "Handout" })[S.exam.layout] || "Test")}</p>
+        <h2>${esc(S.eval.name)}${S.exam.title && S.exam.title !== S.eval.name ? `<span class="xm-of"> / ${esc(S.exam.title)}</span>` : ""}</h2>
+        <p class="xm-sum">${bs.length} of ${want || "?"} booklets scanned${L.length ? ` · ${doneQ} of ${qs.length} questions marked` : ""}</p>
+        <span class="kit-seg xm-by" role="group" aria-label="Mark by">${[["question", "By Question"], ["booklet", "By Booklet"]].map(([v, l]) => `<button type="button" data-side="${v}" aria-pressed="${(ui.side || "question") === v}">${l}</button>`).join("")}</span></div>
+      ${byQ ? `<div class="xm-sec"><div class="xm-sec-h"><b>Booklets</b><span>${bs.length} scanned</span></div>
+          ${item(r.q === UPLOADS, `data-xm="${UPLOADS}"`, "Scanned", `${scanned} / ${want || "?"}`, kitBar(scanned, want), S.can.print ? "Open it to upload more scans" : "")}
+          ${item(r.q === MATCH, `data-xm="${MATCH}"${bs.length ? "" : " disabled"}`, "Matched to Students", `${nm} / ${bs.length}`, kitBar(nm, bs.length), bs.length > nm ? `${bs.length - nm} to check` : "")}</div>
+        <div class="xm-sec"><div class="xm-sec-h"><b>Questions</b><span>${doneQ} of ${qs.length} done</span></div>
+          ${qs.map(q => item(r.q === q.l, `data-xm="${esc(q.l)}"${q.n ? "" : " disabled"}`, `Question ${esc(q.l)}`, q.n ? `${q.n - q.open - q.missing} / ${q.n}` : "–", kitBar(q.n - q.open - q.missing, q.n),
+            [q.hand ? "" : "Marked by Lectern", who(q.l)].filter(x => typeof x === "string" && x).join(" · "))).join("") || `<p class="xm-none">${(S.questions || []).length ? "No scans yet." : "No questions."}</p>`}</div>`
+      : `<div class="xm-sec"><div class="xm-sec-h"><b>Booklets</b><span>${bs.filter(b => b.ready).length} of ${bs.length} finished</span></div>
+          ${bs.map((b, i) => item(r.b === String(i + 1), `data-xb="${i + 1}"`, esc(whoOf(b)), b.ready ? "Done" : b.open ? `${b.open} left` : "", "", `${b.booklet != null ? `Booklet ${bkl(b.booklet)} · ` : ""}${fmtN(b.total)} / ${fmtN(b.out_of)}`)).join("") || `<p class="xm-none">No booklets yet.</p>`}</div>`}`;
+    side.querySelectorAll("[data-side]").forEach(b => { b.onclick = () => { ui.side = b.dataset.side; drawSide(); }; });
+    side.querySelectorAll("[data-xm]").forEach(b => { b.onclick = () => { const l = b.dataset.xm; if (l === MATCH || l === UPLOADS) go({ ...r, b: "", q: l }); else openQ(l); }; });
+    side.querySelectorAll("[data-xb]").forEach(b => { b.onclick = () => go({ ...r, q: "", b: b.dataset.xb }); });
+    const on = side.querySelector(".xm-it.on"); if (on && !side.dataset.scrolled) { side.dataset.scrolled = "1"; on.scrollIntoView({ block: "nearest" }); }
+  }
 
   async function load() {
     try {
@@ -104,7 +144,9 @@ export function scansPage({ $, esc, pageHTML, toast, confirmBox, go, api, render
       } else box.innerHTML = `<p class="lt-note err">Couldn't open it. ${esc(e.message)}</p>`;
       return; }
     if (!here()) return;
+    if (marker()) workspace();
     into ? draw() : r.q === MATCH ? drawMatching() : r.q === UPLOADS ? drawUploads() : r.q ? drawQuestion() : r.b ? drawBooklet() : draw();
+    if (marker()) drawSide();
     clearTimeout(timer);
     if ((S.job && S.job.state === "running") || (S.results && S.results.mail && S.results.mail.state === "running")) timer = setTimeout(load, 1500);
   }
@@ -923,6 +965,7 @@ export function scansPage({ $, esc, pageHTML, toast, confirmBox, go, api, render
       const d = await api("/api/scans/review", body({ booklet: b.key, ...what }));
       const i = R.booklets.findIndex(x => x.key === b.key);
       if (i >= 0) R.booklets[i] = d.booklet;
+      if (marker()) drawSide();
       api(`/api/scans?${params()}`).then(x => { S = x; }).catch(() => {});
       return true;
     } catch (e) { toast(e.message); if (el) el.focus(); return false; }

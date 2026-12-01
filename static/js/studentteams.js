@@ -63,9 +63,7 @@ export function mountTeamsSection(el, ctx, c, t) {
   const counts = s => { const placed = new Set(s.teams.flatMap(x => x.members)); return { n: s.teams.length, loose: enrolled().filter(n => !placed.has(n)).length }; };
   function draw() {
     if (inherited) {
-      el.innerHTML = `<p class="ed-help">Decided by its evaluation group, <b>${esc(inherited.for || "its group")}</b>.</p>
-        <div class="stm-row"><button type="button" class="lt-btn" data-tm="group">Open ${esc(inherited.for || "the Group")}</button></div>`;
-      el.querySelector('[data-tm="group"]').onclick = () => ctx.openGroup(inherited.applies.slice(2));
+      el.innerHTML = `<p class="ed-help">Decided by its evaluation group, <b>${esc(inherited.for || "its group")}</b>.</p>`;
       return;
     }
     const dis = lead ? "" : " disabled";

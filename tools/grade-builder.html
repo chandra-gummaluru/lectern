@@ -2009,6 +2009,11 @@ button.btn.add.add:hover:not(:disabled) { background: var(--accent-bg) !importan
 .ed-tt .ed-facts { margin: 4px 0 0; font-size: 13.5px; color: var(--ink-3, #7a7f87); }
 .ed-head:has(> .ed-tt) .ed-facts { grid-column: 1 / 3; grid-row: 3; }
 .ed-head:has(> .ed-tt) .ed-kind { text-align: left; margin-left: 0 !important; }
+
+/* Grading: space between its parts (Points and Weight, the scans, Marking, the release tick boxes, the policy). */
+.rel-ticks { display: grid; gap: 10px; margin-top: 16px; }
+.rel-ticks .acm-tick { margin: 0; }
+.tf-scans { margin-top: 16px; }
 </style>
 </head>
 <body>
@@ -3567,9 +3572,9 @@ function drawEvalEditor() {
 let NOTICES = null;
 function releaseHTML(e) {
   // In Grading: whether students see their marks (and their marked booklets).
-  return `<label class="acm-tick"><input type="checkbox" data-rel="1"${e.released ? " checked" : ""}><b>Students can see their marks</b><span>On the course page, each student sees their own. Off, only the teaching team sees them.${HOSTED ? " Once it's on and the gradebook is saved, the students with a mark are emailed that it's out." : ""}</span></label>
+  return `<div class="rel-ticks"><label class="acm-tick"><input type="checkbox" data-rel="1"${e.released ? " checked" : ""}><b>Students can see their marks</b><span>On the course page, each student sees their own. Off, only the teaching team sees them.${HOSTED ? " Once it's on and the gradebook is saved, the students with a mark are emailed that it's out." : ""}</span></label>
     ${HOSTED && docLinks.has(e.id) ? `<label class="acm-tick"><input type="checkbox" data-relb="1"${e.booklets ? " checked" : ""}><b>Students can get their marked booklet</b><span>Once their marks are out, a button on the course page emails each student their own pages, marked, to the address on the class list.</span></label>` : ""}
-    <div class="rel-note" id="rel-note"></div>`;
+    </div><div class="rel-note" id="rel-note"></div>`;
 }
 async function drawNotices(e, fresh) {
   const el = $("#rel-note"); if (!el || !HOSTED || !window.Lectern.gradeNotices) return;

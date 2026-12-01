@@ -59,10 +59,12 @@ def main():
         shot(page, "401-group-teams-on")
         # An evaluation in the group says its teams are the group's.
         page.click(".lt-step:has-text('Evaluations')"); page.wait_for_selector(G + ".erow[data-id='l3']")
-        page.click(G + ".erow[data-id='l3']"); page.wait_for_selector(G + "[data-tm-slot] [data-tm='group']")
+        page.click(G + ".erow[data-id='l3']"); page.wait_for_selector(G + "[data-tm-slot] .ed-help")
         print("Lab 3:", page.inner_text(G + "[data-tm-slot]"))
         assert "Decided by its evaluation group, Labs" in page.inner_text(G + "[data-tm-slot]")
-        page.click(G + "[data-tm-slot] [data-tm='group']"); page.wait_for_selector(G + "[data-tm-slot] .stm-list")   # back to Labs: its teams, right there
+        assert not page.query_selector(G + "[data-tm-slot] button"), "no Open button: the group's teams are on its page"
+        page.goto(srv.base + "#/csc258/f26/evaluations"); page.reload(); page.wait_for_selector(G + ".erow[data-act='ed-group'][data-id='glab']")
+        page.click(G + ".erow[data-act='ed-group'][data-id='glab']"); page.wait_for_selector(G + "[data-tm-slot] .stm-list")   # Labs: its teams, right there
         assert page.input_value(G + "[data-tm-slot] [data-tm='max']") == "2" and page.inner_text(G + "[data-tm-slot] [data-tm='lock']").strip() == "Always"
         assert "0 teams" in page.inner_text(G + "[data-tm-slot] .kit-count")
 

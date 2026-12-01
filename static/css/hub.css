@@ -1348,7 +1348,7 @@ a.kl-row:hover, .kl-row[data-go]:hover { background: var(--strip); cursor: point
 .hb-head .hb-title + .hb-sub, .hb-head .hb-sub { order: 2; font-size: 11px; letter-spacing: .12em; }
 
 /* Home: Latest (announcements over this week), the three cards, about the course */
-.kh-h2 { margin: 34px 0 12px; font: 500 24px var(--font-serif); color: var(--ink); }
+.kh-h2 { margin: 34px 0 12px; font: 700 11.5px var(--font-ui); letter-spacing: .09em; text-transform: uppercase; color: var(--ink-3); }   /* as About's headings (.kh-ah) */
 .kh-latest { display: grid; gap: 14px; }
 .kh-msg + .kh-msg, .kl-count + .kh-msg { border-top: 1px solid var(--line); }
 .kh-msg { padding: 14px 16px; }

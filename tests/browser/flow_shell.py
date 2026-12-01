@@ -19,10 +19,10 @@ def run(steps_filter=None):
 
         page.goto(BASE + "#/"); page.wait_for_timeout(1500); shot("03-home")
         print("path:", page.inner_text("#lt-path"))
-        page.click(".lt-card[data-k='0']"); page.wait_for_timeout(500); shot("04-offering")
+        page.click(".lt-ochip[data-k='0']"); page.wait_for_timeout(500); shot("04-offering")
         print("path:", page.inner_text("#lt-path"))
 
-        page.click("[data-part='book']"); page.wait_for_timeout(2500); shot("05-grades")
+        page.click("[data-tile='book']"); page.wait_for_timeout(2500); shot("05-grades")
         print("path:", page.inner_text("#lt-path"), "| hash", page.evaluate("location.hash"))
         # Students view
         shot("06-grades-students")

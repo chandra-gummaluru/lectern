@@ -1,8 +1,9 @@
 """Attendance: who was there for an evaluation (an exam, a test), taken by the teaching team holding students' ID cards up to a phone's camera.
 
-Anyone on the offering's team takes it, at any time, several at once. Each starts a session (with a note:
-the room, or the last names they're taking), scans students' ID cards (or finds a student by hand), and
-stops it: so each session has its own count, and the evaluation its total.
+Anyone on the offering's team takes it, at any time, several at once, for one of the evaluation's Sessions (its
+`slot`: "e" its own date, or the id of a row of its `dates` (some sections) or `sittings` (accommodations)). Each person's go
+is a scanning session: started from Take Attendance on that Session's row, it scans students' ID cards (or finds
+a student by hand) and stops when they leave. A Session's row adds up its scanning sessions, by who scanned.
 
   A scan       what's printed on the card (read with OCR, in the browser): its student number, or its names →
                the student on the class list. The scanner shows who it is; Correct records them.
@@ -12,9 +13,10 @@ stops it: so each session has its own count, and the evaluation its total.
 Kept in the database (db.py's attendance tables, not the offering's files): it's written by many people at once.
 
   GET  /api/attendance?owner&offering&e                  the evaluation, its total and its sessions
-  POST /api/attendance/start   {owner, offering, e, note}  a new session (yours)
+  POST /api/attendance/start   {owner, offering, e, slot, note}  a new scanning session (yours), for that Session
   POST /api/attendance/stop    {owner, offering, session}
   POST /api/attendance/delete  {owner, offering, session}   instructors: a session, and who it put in
+                               {owner, offering, e, slot, by}  or everything one person scanned for one Session
   GET  /api/attendance/student?owner&offering&num          a student's attendance: each evaluation it was taken for,
                                                            and whether they were in (when, and who entered them)
   GET  /api/attendance/search?owner&offering&e&q          students by name or number
@@ -112,12 +114,12 @@ def overview():
     e = _eval_id(d.get("e"))
     book = _book_of(owner, o)
     ev = _ev(book, e)
-    S = db.all_("""SELECT s.id, s.user_id, s.user_name, s.note, s.started, s.stopped,
+    S = db.all_("""SELECT s.id, s.user_id, s.user_name, s.note, s.slot, s.started, s.stopped,
                           (SELECT COUNT(*) FROM attendance a WHERE a.session_id = s.id) AS n
                    FROM attendance_sessions s WHERE s.owner_id = ? AND s.offering = ? AND s.eval = ? ORDER BY s.started""", (owner, o, e))
     total = db.one("SELECT COUNT(*) AS n FROM attendance WHERE owner_id = ? AND offering = ? AND eval = ?", (owner, o, e))["n"]
     return jsonify(eval={"id": e, "name": ev.get("name") or e, "title": ev.get("title") or ""}, total=total, enrolled=len(_students(book)), canDelete=g.att_role in LEADS,
-                   sessions=[{"id": s["id"], "by": s["user_name"], "mine": s["user_id"] == g.user["id"], "note": s["note"], "started": s["started"],
+                   sessions=[{"id": s["id"], "by": s["user_name"], "mine": s["user_id"] == g.user["id"], "uid": s["user_id"], "note": s["note"], "slot": s["slot"] or "e", "started": s["started"],
                               "stopped": s["stopped"], "count": s["n"]} for s in S])
 
 
@@ -129,13 +131,16 @@ def start():
     e = _eval_id(d.get("e"))
     _ev(_book_of(owner, o), e)
     note = re.sub(r"\s+", " ", str(d.get("note") or "")).strip()[:MAX_NOTE]
+    slot = str(d.get("slot") or "e")
+    if not re.fullmatch(r"[\w.-]{1,40}", slot):
+        raise Refusal(400, "Which session is that?")
     now = time.time()
     # One session at a time each: starting again stops the one still going.
     db.run("UPDATE attendance_sessions SET stopped = ? WHERE owner_id = ? AND offering = ? AND user_id = ? AND stopped = 0", (now, owner, o, g.user["id"]))
-    db.run("INSERT INTO attendance_sessions (owner_id, offering, eval, user_id, user_name, note, started) VALUES (?, ?, ?, ?, ?, ?, ?)",
-           (owner, o, e, g.user["id"], g.user["name"] or g.user["email"], note, now))
+    db.run("INSERT INTO attendance_sessions (owner_id, offering, eval, user_id, user_name, note, slot, started) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+           (owner, o, e, g.user["id"], g.user["name"] or g.user["email"], note, slot, now))
     sid = db.one("SELECT id FROM attendance_sessions WHERE owner_id = ? AND offering = ? AND user_id = ? ORDER BY id DESC LIMIT 1", (owner, o, g.user["id"]))["id"]
-    return jsonify(ok=True, session={"id": sid, "note": note, "started": now, "count": 0})
+    return jsonify(ok=True, session={"id": sid, "note": note, "slot": slot, "started": now, "count": 0})
 
 
 def _session(owner, o, sid, e=None):
@@ -162,12 +167,20 @@ def stop():
 def delete_session():
     d = _args() or {}
     owner, o = _team(d, LEADS)
-    s = db.one("SELECT * FROM attendance_sessions WHERE id = ? AND owner_id = ? AND offering = ?", (int(d.get("session") or 0), owner, o))
-    if not s:
+    if d.get("by") is not None:   # one person's scanning for one Session (its row's ×)
+        e, slot = _eval_id(d.get("e")), str(d.get("slot") or "e")
+        ids = [r["id"] for r in db.all_("SELECT id, slot FROM attendance_sessions WHERE owner_id = ? AND offering = ? AND eval = ? AND user_id = ?",
+                                       (owner, o, e, int(d.get("by") or 0))) if (r["slot"] or "e") == slot]
+    else:
+        s = db.one("SELECT * FROM attendance_sessions WHERE id = ? AND owner_id = ? AND offering = ?", (int(d.get("session") or 0), owner, o))
+        ids = [s["id"]] if s else []
+    if not ids:
         raise Refusal(404, "That session isn't there any more.")
+    n = 0
     with db.transaction():
-        n = db.run("DELETE FROM attendance WHERE session_id = ?", (s["id"],)).rowcount
-        db.run("DELETE FROM attendance_sessions WHERE id = ?", (s["id"],))
+        for i in ids:
+            n += db.run("DELETE FROM attendance WHERE session_id = ?", (i,)).rowcount
+            db.run("DELETE FROM attendance_sessions WHERE id = ?", (i,))
     return jsonify(ok=True, removed=n)
 
 

@@ -272,11 +272,14 @@ export function lecturesPage(ctx, r) {
   function drawList() {
     renderPath([...steps, { label: "Activities" }]);
     const list = weeks();
+    // One list (the Kit's): its count row holds Add a Divider and Add a Week; each week a tinted row, its activities under it.
+    const nw = realWeeks().length, na = realWeeks().reduce((k, w) => k + (w.cards || []).length, 0);
     pageHTML(`<div class="lt-in"><div class="lx">
-      <div class="lx-head"><h1>Activities</h1><span class="spacer"></span>${status$()}
-        ${edit ? `<button type="button" class="lx-btn add" data-add-break title="A labelled gap between weeks, e.g. Reading Week">${ICON.plus}Add a Divider</button><button type="button" class="lx-btn add" data-add-week>${ICON.plus}Add a Week</button>` : ""}</div>
+      <div class="lx-head"><h1>Activities</h1><span class="spacer"></span>${status$()}</div>
+      <p class="lx-lede">The term's weeks, and each week's lectures, tutorials and labs, with their files and links.</p>
       ${taNote()}
-      ${list.length ? `<div class="lx-list" data-units>${list.map(w => (w.isBreak ? breakHTML(w) : weekHTML(w))).join("")}</div>` : `<div class="lx-empty">No weeks yet.${edit ? " Add the term's first week." : ""}</div>`}
+      <div class="kit-list lx-klist"><div class="kit-count"><span>${nw} week${nw === 1 ? "" : "s"} · ${na} activit${na === 1 ? "y" : "ies"}</span>${edit ? `<div class="kit-tools"><button type="button" class="lt-btn add" data-add-break title="A labelled gap between weeks, e.g. Reading Week">${ICON.plus}Add a Divider</button><button type="button" class="lt-btn add" data-add-week>${ICON.plus}Add a Week</button></div>` : ""}</div>
+      ${list.length ? `<div class="lx-list" data-units>${list.map(w => (w.isBreak ? breakHTML(w) : weekHTML(w))).join("")}</div>` : `<div class="kit-empty">No weeks yet.${edit ? " Add the term's first week." : ""}</div>`}</div>
     </div></div>`);
     wire($(".lx"));
     if (!edit) return;

@@ -31,19 +31,20 @@ document.addEventListener("mousedown", e => { if (open && !open.pop.contains(e.t
 document.addEventListener("keydown", e => { if (open && e.key === "Escape") { e.preventDefault(); const b = open.btn; closeOpen(); b.focus(); } }, true);
 addEventListener("resize", closeOpen);
 
-export function whenField(host, { date = "", time = "", withTime = true, empty = "Choose a date", timeLabel = "Time", timeHolder = "No time", id = "", label = "", near = "", min = "", max = "", disabled = false, onChange = () => {} } = {}) {
-  let v = { date: date || "", time: withTime ? time || "" : "" };
+export function whenField(host, { date = "", time = "", withTime = true, empty = "Choose a date", timeLabel = "Time", timeHolder = "No time", id = "", label = "", near = "", min = "", max = "", disabled = false, onChange = () => {}, choices = [], choice = "", onChoice = () => {} } = {}) {
+  // choices: [[key, label]] offered above the calendar (e.g. None, Always): picked, there's no date, and the field says it.
+  let v = { date: date || "", time: withTime ? time || "" : "" }, cur = choice;
   host.classList.add("lxw");
   host.innerHTML = `<button type="button" class="lxw-btn"${id ? ` id="${esc(id)}"` : ""}${label ? ` aria-label="${esc(label)}"` : ""}${disabled ? " disabled" : ""}>${CAL}<span></span></button>`;
   const btn = host.firstElementChild;
   const text = () => {
-    if (!v.date) return empty;
+    if (!v.date) { const c = choices.find(x => x[0] === cur); return c ? c[1] : empty; }
     const d = new Date(`${v.date}T12:00`); if (isNaN(d)) return v.date;
     const day = d.toLocaleDateString("en-CA", { weekday: "short", month: "short", day: "numeric", year: "numeric" });
     return withTime && v.time ? `${day} · ${v.time}` : day;
   };
-  const show = () => { btn.querySelector("span").textContent = text(); btn.classList.toggle("empty", !v.date); host.dataset.date = v.date; host.dataset.time = v.time; };
-  const set = (k, x) => { if (v[k] === x) return; v = { ...v, [k]: x }; show(); onChange({ ...v }); };
+  const show = () => { btn.querySelector("span").textContent = text(); btn.classList.toggle("empty", !v.date && !choices.some(x => x[0] === cur)); host.dataset.date = v.date; host.dataset.time = v.time; };
+  const set = (k, x) => { if (v[k] === x) return; v = { ...v, [k]: x }; if (v.date) cur = ""; show(); onChange({ ...v }); };
   show();
   if (disabled) return { get: () => ({ ...v }), set: nv => { v = { date: nv.date || "", time: nv.time || "" }; show(); } };
 
@@ -57,7 +58,7 @@ export function whenField(host, { date = "", time = "", withTime = true, empty =
       const first = new Date(shown), start = new Date(first); start.setDate(1 - first.getDay());
       const today = iso(new Date()), days = [];
       for (let k = 0; k < 42; k++) { const d = new Date(start); d.setDate(start.getDate() + k); days.push(d); }
-      pop.innerHTML = `<div class="lxw-head"><button type="button" data-w="prev" aria-label="Previous month">${PREV}</button><b>${first.toLocaleDateString("en-CA", { month: "long", year: "numeric" })}</b><button type="button" data-w="next" aria-label="Next month">${NEXT}</button></div>
+      pop.innerHTML = `${choices.length ? `<div class="lxw-pre">${choices.map(([k, l]) => `<button type="button" data-pre="${esc(k)}" aria-pressed="${!v.date && cur === k}">${esc(l)}</button>`).join("")}</div>` : ""}<div class="lxw-head"><button type="button" data-w="prev" aria-label="Previous month">${PREV}</button><b>${first.toLocaleDateString("en-CA", { month: "long", year: "numeric" })}</b><button type="button" data-w="next" aria-label="Next month">${NEXT}</button></div>
         <div class="lxw-days">${["S", "M", "T", "W", "T", "F", "S"].map(x => `<i>${x}</i>`).join("")}${days.map(d => `<button type="button" data-day="${iso(d)}"${(min && iso(d) < min) || (max && iso(d) > max) ? " disabled" : ""} class="${d.getMonth() !== first.getMonth() ? "out" : ""}${iso(d) === today ? " today" : ""}${iso(d) === v.date ? " on" : ""}">${d.getDate()}</button>`).join("")}</div>
         <div class="lxw-time">${withTime ? `<label>${esc(timeLabel)}<input type="text" class="lxw-t" value="${esc(v.time)}" placeholder="${esc(timeHolder)}" autocomplete="off"></label>` : `<span class="grow"></span>`}<button type="button" class="lxw-clear" data-w="clear">Clear</button></div>`;
     };
@@ -70,6 +71,7 @@ export function whenField(host, { date = "", time = "", withTime = true, empty =
     pop.addEventListener("mousedown", e => { if (!e.target.closest("input")) e.preventDefault(); });
     pop.addEventListener("click", e => {
       const b = e.target.closest("button"); if (!b) return;
+      if (b.dataset.pre) { v = { date: "", time: "" }; cur = b.dataset.pre; show(); closeOpen(); onChoice(cur); return; }
       if (b.dataset.day) { set("date", b.dataset.day); shown = new Date(`${b.dataset.day}T12:00`); shown.setDate(1); if (!withTime) { closeOpen(); return; } }
       else if (b.dataset.w === "prev" || b.dataset.w === "next") shown.setMonth(shown.getMonth() + (b.dataset.w === "prev" ? -1 : 1));
       else if (b.dataset.w === "clear") { set("date", ""); set("time", ""); }

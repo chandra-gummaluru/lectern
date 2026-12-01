@@ -28,7 +28,7 @@ def main():
         page = ctx.new_page()
         page.on("pageerror", lambda e: errors.append(f"pageerror: {e}"))
         srv.sign_in(page, hash="#/csc108/f26")
-        page.wait_for_selector("#lt-anns"); page.click("#lt-anns")
+        page.wait_for_selector("[data-tile='anns']"); page.click("[data-tile='anns']")
         page.wait_for_selector("#an-new"); page.click("#an-new")
         page.wait_for_selector("#an-title")
         page.fill("#an-title", "Room change")
@@ -69,7 +69,7 @@ def main():
         page.click(".lt-modal [data-no]"); page.wait_for_selector(".lt-modal", state="detached")
         assert len(json.loads(srv.text("priv", PATH))["items"]) == 1
         page.click("#an-del"); page.click(".lt-modal [data-yes]")
-        page.wait_for_selector(".lx-empty")
+        page.wait_for_selector(".lx-klist .kit-empty")
         page.wait_for_timeout(1500)
         assert json.loads(srv.text("priv", PATH))["items"] == [], srv.text("priv", PATH)
         print("deleted")

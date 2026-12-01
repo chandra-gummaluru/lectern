@@ -109,12 +109,12 @@ def main():
         sc.close()
 
         # 4. The instructor decides: open each request, Decide, Approve or Reject, with a note
-        page.evaluate("location.hash = '#/csc258/f26'"); page.wait_for_selector("#lt-accom"); page.wait_for_timeout(800); shot(page, "acc-09-offering")
-        print("offering:", page.inner_text("#lt-accom-sum"))
+        page.evaluate("location.hash = '#/csc258/f26'"); page.wait_for_selector("[data-tile='accom']"); page.wait_for_timeout(800); shot(page, "acc-09-offering")
+        print("offering:", page.inner_text("[data-fact='accom']"))
 
         def decide(kind_text, pick, note=""):
-            page.evaluate("location.hash = '#/csc258/f26/accommodations'"); page.wait_for_selector(".lt-rq-row")
-            page.locator(".lt-rq-row", has_text=kind_text).locator("[data-req]").first.click(); page.wait_for_selector("#acc-reply")
+            page.evaluate("location.hash = '#/csc258/f26/accommodations'"); page.wait_for_selector(".lt-rq-row"); shot(page, "acc-10-list")
+            page.locator(".lt-rq-row[data-req]", has_text=kind_text).first.click(); page.wait_for_selector("#acc-reply")
             page.click("#acc-reply"); page.wait_for_selector("#acc-send")
             page.click(f"[data-pick='{pick}']")
             if note:

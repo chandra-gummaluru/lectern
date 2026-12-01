@@ -28,7 +28,8 @@ import { accountPage } from "./account.js";
 import { lecturesPage, lecturesUnsaved } from "./lectures.js";
 import { teamMemberPage } from "./team.js";
 import { announcementsPage } from "./announcements.js";
-import { mountAttendance } from "./attendance.js";
+import { mountAttendance, attendRows } from "./attendance.js";
+import * as Kit from "./kit.js";
 import { scansPage } from "./scans.js";
 import { discussionsPage, mountDiscussion, unanswered, css as hubCSS } from "./discussions.js";
 import { studentsCard } from "./students.js";
@@ -41,6 +42,7 @@ import { COURSE_ICONS, courseIcon, guessIcon, iconName, isIcon } from "./coursei
 
 const Lectern = window.Lectern;
 const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const slugOK = s => /^[\w.-]+$/.test(s) && !/^[._]/.test(s);
 const termName = t => { const m = /^([wsf])(\d{2})$/i.exec(t); return m ? `${{ w: "Winter", s: "Summer", f: "Fall" }[m[1].toLowerCase()]} 20${m[2]}` : t; };
@@ -238,8 +240,8 @@ function listAll() {
     S.offerings = map; S.listError = null;
     return map;
   })().catch(e => { S.listError = e; throw e; });
-  // Pages that show the list draw again when it arrives (not a builder, and not your account page, which doesn't use it).
-  const redraw = () => { if (["home", "offering", "accom", "lectures", "team", "groups", "steams", "announcements"].includes(S.route.page)) renderPage(); };
+  // Pages that show the list draw again when it arrives (not a builder). Your account counts your offerings.
+  const redraw = () => { if (["home", "offering", "accom", "lectures", "team", "groups", "steams", "announcements", "account"].includes(S.route.page)) renderPage(); };
   S.listing.then(redraw, redraw);
   return S.listing;
 }
@@ -618,8 +620,9 @@ function discussionEl(target) {
 }
 function fillDiscussions(root) { if (!root || !S.route.c) return; root.querySelectorAll("[data-dc-slot]").forEach(s => { if (!s.firstChild) s.appendChild(discussionEl(s.dataset.dcSlot)); }); }
 Lectern.discussionEl = discussionEl;
-// A test's Scans (upload, mark, Fix Scans, send marks), on its evaluation's page in Grades, under Scripts: each slot
-// (data-scan-slot="<exam folder>") gets it, kept while you stay on the page (so typing elsewhere doesn't redraw it).
+// An evaluation's exam on its page in Grades: in Grading, Mark it from scans and Marking (Grade opens the Grading page:
+// upload, mark, send marks); in Files and Links, the script and its PDFs (data-scan-files: its rows go in the list).
+// Each slot (data-scan-slot="<exam folder>") gets it, kept while you stay on the page (so typing elsewhere doesn't redraw it).
 const SC = new Map();
 // Sending marks from scans writes the gradebook, which may be open in Grades: not over changes in it that aren't
 // saved yet, and opened again after, so it shows them.
@@ -633,9 +636,9 @@ function scansEl(folder, scriptName) {
   if (el && el._hash === at) { if (Date.now() - el._at > 10000) { el._at = Date.now(); el._view.load(); } return el; }
   if (el) el._view.leave();
   el = document.createElement("div"); el._at = Date.now(); el._hash = at;
-  el._list = document.createElement("div"); el._list.className = "sc-listslot";   // its Grading list, for the Marks section
+  el._files = document.createElement("div"); el._files.className = "kit-rows";   // its script and PDFs, rows of Files and Links
   hubCSS();   // its list of booklets is the requests' list (the course page's list styles)
-  el._view = scansPage({ $, esc, pageHTML, toast, confirmBox, go, api: Auth.api, renderPath, steps: [], owner: curOwner(), into: el, scriptName, listInto: el._list,
+  el._view = scansPage({ $, esc, pageHTML, toast, confirmBox, go, api: Auth.api, renderPath, steps: [], owner: curOwner(), into: el, scriptName, filesInto: el._files,
     openExam: () => go({ page: "tool", tool: "exams", c: r.c, t: r.t, e: folder }),
     sending: gradesSending(r),
     unsaved: () => unsavedTools().some(u => u.name === "exams" && u.path === `${r.c}/${r.t}/${folder}/exam.json`) }, { page: "scans", c: r.c, t: r.t, e: folder });
@@ -645,11 +648,12 @@ function scansEl(folder, scriptName) {
 addEventListener("hashchange", () => SC.forEach(el => { el._at = 0; }));   // back on the page after going elsewhere: read them again
 Lectern.fillScans = root => { if (!root || !S.route.c) return;
   root.querySelectorAll("[data-scan-slot]").forEach(s => { if (!s.firstChild) s.appendChild(scansEl(s.dataset.scanSlot, s.dataset.scanName)); });
-  root.querySelectorAll("[data-scan-list]").forEach(s => { if (!s.firstChild) s.appendChild(scansEl(s.dataset.scanList)._list); });
+  root.querySelectorAll("[data-scan-files]").forEach(s => { s.replaceWith(scansEl(s.dataset.scanFiles)._files); });
   // Each session's Download Scripts (its row in Sessions): the exam's scans view fills them.
   new Set([...root.querySelectorAll("[data-dl-folder]")].map(x => x.dataset.dlFolder)).forEach(f => {
     const el = SC.get(`${curOwner()}/${S.route.c}/${S.route.t}/${f}`); if (el && el._view.fillDl) el._view.fillDl(); }); };
 Lectern.fillDiscussions = fillDiscussions;
+Lectern.kit = Kit;   // the Kit's pieces (kit.js), for the tools hosted in Lectern
 function renderPage() {
   renderBar();
   const r = S.route;
@@ -670,7 +674,7 @@ function renderPage() {
     renderPath([HOME_STEP, offeringStep(r.c, r.t), toEval, { label: "Attendance" }]);
     pageHTML(`<div class="lt-in lt-att"><div class="lx ed"><div id="at-box"><div class="lt-loading" style="min-height:160px">Reading attendance…</div></div></div></div>`);
     const box = $("#at-box");
-    mountAttendance(box, { esc, toast, api: Auth.api, owner: curOwner() || "", c: r.c, t: r.t, e: r.e, scan: true,
+    mountAttendance(box, { esc, toast, api: Auth.api, owner: curOwner() || "", c: r.c, t: r.t, e: r.e,
       onDone: () => { if (hashFor(S.route) === key) Lectern.openAttendance(r.e); },
       path: ev => renderPath([HOME_STEP, offeringStep(r.c, r.t), toEval, { label: ev.name, go: () => Lectern.openAttendance(r.e) }, { label: "Attendance" }]) });
     return { leave: () => box._stop && box._stop() };
@@ -699,13 +703,17 @@ function renderPage() {
     openStudent: num => { S.studentFrom = { num: String(num), route: { ...S.route } }; go({ page: "tool", tool: "grades", part: "book", c: r.c, t: r.t }, { where: { view: "students", student: num, stFrom: "grades", stAcc: "", evalEd: "", groupEd: "" } }); } }, r);
   if (r.page === "groups") return groupPage({ $, esc, pageHTML, toast, confirmBox, go, Store, repo: area(Store.PRIV), canEdit, ICON, renderPath, route: () => S.route,
     steps: [HOME_STEP, offeringStep(r.c, r.t)], team: () => teamPeople(r.c, r.t), students: () => getBook(r.c, r.t).then(b => (b && b.students) || []) }, r);
-  const ctx = { S, pageHTML, modal, toast, setUser: u => { S.user = u; renderBar(); } };
+  const ctx = { S, pageHTML, modal, toast, setUser: u => { S.user = u; renderBar(); },
+    // Your offerings, and other people's you're on the team for (their owner, your role); and Sign Out (the menu's).
+    offerings: () => (S.offerings ? [...S.offerings.values()] : []).map(o => ({ c: o.c, t: o.t, term: termName(o.t), owner: o.o || "", ownerName: o.o ? ownerName(o.o) : "", role: ROLE_NAME[roleIn(o.c, o.t, o.o)] || "" })),
+    openOffering: (c, t, o) => go({ page: "offering", c, t, o }),
+    signOut: () => $('#lt-bar [data-m="out"]') ? $('#lt-bar [data-m="out"]').click() : signOut() };
   if (r.page === "account") { renderPath([HOME_STEP, { label: "Your Account" }]); return accountPage(ctx); }
 }
 
 function sourceBar() {
-  return `<div class="lt-src">${ICON.globe}<div><b>Your course pages are public at <a href="${esc(siteURL())}" target="_blank" rel="noopener"><code>${esc(siteURL())}</code></a></b>
-      <span>Grades, exams and accommodation requests are private: only you see them.</span></div></div>`;
+  return `<div class="lt-src">${ICON.globe}<div><b>Public at <a href="${esc(siteURL())}" target="_blank" rel="noopener"><code>${esc(siteURL())}</code></a></b>
+      <span>Grades, exams and accommodation requests are private: only you and your teams see them.</span></div></div>`;
 }
 
 let homeTerm = "";   // the term picked on the home page; this term until someone picks another
@@ -720,11 +728,12 @@ function homePage() {
   const termOpt = t => `<option value="${esc(t)}" data-icon="${esc(ICON.term)}"${t === homeTerm ? " selected" : ""}>${esc(termName(t))}</option>`;
   pageHTML(`<div class="lt-in">
     <h1>Your Courses</h1>
-    <p class="lt-lede">Each course offering is a course in one term, like <code>csc258/f26</code>. It has a course page for students, its evaluations and a gradebook, and a teaching team. Offerings you're on someone else's team for are here too.</p>
+    <p class="lt-lede">Each course offering is a course in one term, like <code>csc258/f26</code>, with a course page for students, its evaluations, a gradebook and a teaching team. Offerings you're on someone else's team for are here too.</p>
+    <h3 class="lt-blk-h">Course Pages</h3>
     ${sourceBar()}
     <div class="lt-sec"><h2>Course Offerings</h2>${terms.length ? `<select class="lt-filter lt-term-pick" id="lt-term" aria-label="Term">${termGroups.map(([h, ts]) => `<optgroup label="${h}">${ts.map(termOpt).join("")}</optgroup>`).join("")}</select>` : ""}
       <button type="button" class="lt-btn" id="lt-imp"${all ? "" : " disabled"} title="Bring in a course offering exported from Lectern">${ICON.upload}Import</button>
-      <button type="button" class="lt-btn add" id="lt-new"${all ? "" : " disabled"}>${ICON.plus}New Course Offering</button></div>
+      <button type="button" class="lt-btn add" id="lt-new"${all ? "" : " disabled"}>${ICON.plus}Add a Course Offering</button></div>
     <div id="lt-list"></div>
     ${all && all.length && !all.some(o => !o.o && o.c === DEMO_COURSE) ? `<p class="lt-demo-line">${ICON.demo}<span>Want to try something first? <button type="button" class="lt-link" id="lt-demo">Load the demo course</button>, a made-up course you can delete when you're done.</span></p>` : ""}
   </div>`);
@@ -971,7 +980,7 @@ const aboutCache = new Map();   // "<owner>/<c>/<t>" → { data, sha }
 // and description with the version they were read at, its evaluations' attendance, discussions and scans).
 function forgetOffering(c, t, o = curOwner()) {
   const pre = `${o || ""}/${c}/${t}`;
-  for (const m of [aboutCache, DC, SC, ATT]) for (const k of [...m.keys()]) if (k === pre || k.startsWith(pre + "/")) m.delete(k);
+  for (const m of [aboutCache, DC, SC]) for (const k of [...m.keys()]) if (k === pre || k.startsWith(pre + "/")) m.delete(k);
 }
 async function readAbout(c, t, o = curOwner()) {
   const k = `${o}/${c}/${t}`;
@@ -1010,56 +1019,39 @@ function offeringPage(c, t) {
   const o = offering(c, t), loading = !S.offerings && !S.listError;
   const role = roleIn(c, t), edit = role === "owner" || role === "coordinator", ta = role === "ta", own = !curOwner();
   const book = path => ` data-part="${path}"${!o.grades && loading ? " disabled" : ""}`;
+  // A part of the offering: a tile (the whole card opens it). Its corner: who sees it on the course page (an
+  // owner or coordinator clicks it round: public, enrolled, hidden); its last line, a fact about it (filled in after).
+  const tile = (id, icon, title, sub, part, off) => `<a class="lt-tile${off ? " off" : ""}" href="#" data-tile="${id}"${off ? ' aria-disabled="true"' : ""}>
+      <span class="lt-tile-top"><span class="lt-tile-ic">${icon}</span>${part && edit ? `<span class="lt-tile-vis" data-vis-part="${part}"></span>` : ""}</span>
+      <span class="lt-tile-t">${esc(title)}</span><span class="lt-tile-s">${esc(sub)}</span><span class="lt-tile-m" data-fact="${id}"></span></a>`;
   pageHTML(`<div class="lt-in">
     <div class="lt-off-head">
       <div class="lt-off-id"><h1 class="lt-off-h1"><span>${esc(c.toUpperCase())}</span><span id="lt-h1-title"></span></h1>
         <p class="lt-term-line">${esc(termName(t))}</p>
         ${!own ? `<p class="lt-team-line">${esc(ownerName(curOwner()))}'s course offering · you're ${A_ROLE[role] || "a coordinator"}</p>` : ""}</div>
-      <div class="lt-off-acts">${edit ? `<button type="button" class="lt-btn" id="lt-export" title="Download this offering as a file, to import as a new term or share with a colleague">${ICON.download}Export</button>` : ""}<a class="lt-btn primary" id="lt-view-page" href="${esc(hubURL(c, t))}" target="_blank" rel="noopener" title="The course page, as students see it">${ICON.page}View Course Page</a>${edit ? `<button type="button" class="lt-btn lt-trash" id="lt-del-off" title="Delete this course offering…" aria-label="Delete this course offering">${ICON.trash}</button>` : ""}</div>
+      <div class="lt-off-acts"><a class="lt-btn" id="lt-view-page" href="${esc(hubURL(c, t))}" target="_blank" rel="noopener" title="The course page, as students see it">${ICON.page}View Course Page</a>${edit ? `<button type="button" class="lt-btn lt-trash" id="lt-del-off" title="Delete this course offering…" aria-label="Delete this course offering">${ICON.trash}</button>` : ""}</div>
     </div>
     <div class="lt-about" id="lt-about"></div>
+    ${edit ? `<p class="lt-pagevis" id="lt-pagevis"></p>` : ""}
     ${loading ? `<p class="lt-note">Checking what it has…</p>` : ""}
     ${S.listError ? `<p class="lt-note err">Couldn't read your courses. ${esc(S.listError.message)}</p>` : ""}
     ${role === "staff" ? `<p class="lt-note">As staff you decide accommodation requests (any section's), and can look at everything else here, but not change it.</p>` : ""}
     ${role === "instructor" ? `<p class="lt-note">As an instructor you add and change the activities and announcements for your sections (the ones you run: set on your page in the teaching team). Everything else is the coordinators'.</p>` : ""}
     ${ta ? `<p class="lt-note">As a TA you can enter marks in the gradebook for every student, decide remark requests, and look at the evaluations and exams.</p>` : ""}
-    <div class="lt-three lt-off-parts">
-      <section class="lt-part lt-wide">
-        <div class="lt-part-head">${ICON.mail}<h2>Announcements</h2></div>
-        <p class="lt-part-text">News for the class. Each one goes in the week of its date on the course page.</p>
-        <div class="lt-part-acts"><button type="button" class="lt-btn${edit ? " primary" : ""}" id="lt-anns">${edit ? "Open Announcements" : "See Announcements"}</button></div>
-      </section>
-      <section class="lt-part">
-        <div class="lt-part-head">${ICON.lectures}<h2>Activities</h2></div>
-        <p class="lt-part-text">The weeks of the term and each week's activities (lectures, tutorials, labs), with their files and links.</p>
-        <div class="lt-part-acts"><button type="button" class="lt-btn${edit ? " primary" : ""}" id="lt-lectures">${edit ? "Open Activities" : "See Activities"}</button></div>
-      </section>
-      <section class="lt-part">
-        <div class="lt-part-head">${ICON.evals}<h2>Evaluations</h2></div>
-        <p class="lt-part-text">${o.grades ? `The assignments, tests and exams: weights, dates, files, and what happens if one is missed.${edit ? " Build each one's test or assignment from here." : ""}` : "No evaluations for this term yet."}</p>
-        <div id="lt-loose"></div>
-        <div class="lt-part-acts">${o.grades || edit ? `<button type="button" class="lt-btn${edit ? " primary" : ""}"${book("evals")}>${o.grades ? (edit ? "Open Evaluations" : "See Evaluations") : "Add Evaluations"}</button>` : ""}</div>
-      </section>
-      <section class="lt-part">
-        <div class="lt-part-head">${ICON.grades}<h2>Gradebook</h2></div>
-        <p class="lt-part-text">${o.grades ? (edit ? `Enter marks, see every student's grade, and give a student their own policy (an accommodation). Its Settings button has the grade ranges, rounding and course rules.` : "Enter marks, and see every student's grade.") : "No gradebook for this term yet: it starts with the evaluations, or the students."}</p>
-        <div class="lt-part-acts">${o.grades || edit ? `<button type="button" class="lt-btn${o.grades ? " primary" : ""}"${book("book")}>${o.grades ? "Open Gradebook" : "Start a Gradebook"}</button>` : ""}</div>
-      </section>
-      ${edit || role === "staff" ? `<section class="lt-part lt-wide">
-        <div class="lt-part-head">${ICON.accom}<h2>Accommodations</h2></div>
-        <p class="lt-part-text" id="lt-accom-sum">Requests students make with the course page's Request Accommodation buttons. Approve or reject each one; the student gets an email.</p>
-        <div class="lt-part-acts"><button type="button" class="lt-btn" id="lt-accom"${!o.grades && loading ? " disabled" : ""}>Open Accommodations</button></div>
-      </section>` : ""}${edit || role === "staff" || ta ? `
-      <section class="lt-part lt-wide">
-        <div class="lt-part-head">${ICON.evals}<h2>Remark Requests</h2></div>
-        <p class="lt-part-text" id="lt-rmk-sum">Requests students make with the course page's Request Remark buttons, once their marks are out. Approve or reject each one; the student gets an email.</p>
-        <div class="lt-part-acts"><button type="button" class="lt-btn" id="lt-rmk"${!o.grades && loading ? " disabled" : ""}>Open Remark Requests</button></div>
-      </section>` : ""}
-      <section class="lt-part lt-wide">
-        <div class="lt-part-head">${ICON.chat}<h2>Discussions</h2></div>
-        <p class="lt-part-text" id="lt-dc-sum">Students' posts on the course page, from every evaluation, activity and announcement. Answer them here.</p>
-        <div class="lt-part-acts"><button type="button" class="lt-btn" id="lt-dc">Open Discussions</button></div>
-      </section>
+    <div class="lt-tiles" id="lt-tiles">
+      ${tile("anns", ICON.megaphone || ICON.mail, "Announcements", "News for the class, each in the week of its date.", "announcements")}
+      ${tile("lectures", ICON.lectures, "Activities", "The term's weeks and each week's lectures, tutorials and labs.", "lectures")}
+      ${tile("evals", ICON.evals, "Evaluations", o.grades || !edit ? "Assignments, tests and exams: weights, sessions, scripts and files." : "No evaluations yet. Add the first one here.", "evaluations", !o.grades && !edit && !loading)}
+      ${tile("book", ICON.grades, "Gradebook", o.grades || !edit ? "Marks, every student's grade, and the course's grade settings." : "Starts with the evaluations.", "", !o.grades && !edit && !loading)}
+    </div>
+    <div id="lt-loose"></div>
+    ${edit || role === "staff" || ta ? `<h3 class="lt-blk-h">From Students</h3>
+    <div class="lt-tiles lt-tiles3">
+      ${edit || role === "staff" ? tile("accom", ICON.accom, "Accommodations", "Students' requests from the course page. Approve or reject each one.", "accommodations") : ""}
+      ${tile("rmk", ICON.evals, "Remark Requests", "Requests to remark an evaluation once its marks are out.", "")}
+      ${tile("dc", ICON.chat, "Discussions", "Students' posts on the course page. Answer them here.", "")}
+    </div>` : `<div class="lt-tiles lt-tiles3">${tile("dc", ICON.chat, "Discussions", "Students' posts on the course page. Answer them here.", "")}</div>`}
+    <div class="lt-blocks">
       <section class="lt-part lt-wide lt-team" id="lt-team">
         <div class="lt-part-head">${ICON.team}<h2>Teaching Team</h2></div>
         <div class="lt-team-body"><p class="lt-part-text">Loading…</p></div>
@@ -1072,11 +1064,6 @@ function offeringPage(c, t) {
         <div class="lt-part-head">${ICON.user}<h2>Students</h2></div>
         <div class="lt-team-body"><p class="lt-part-text">Loading…</p></div>
       </section>
-      ${edit ? `<section class="lt-part lt-wide lt-team" id="lt-parts">
-        <div class="lt-part-head">${ICON.page}<h2>Course Page</h2></div>
-        <p class="lt-part-text">The parts the course page has, and who sees each. Turn off the ones this course doesn't use.</p>
-        <div class="lt-team-body pp-body"><p class="lt-part-text">Loading…</p></div>
-      </section>` : ""}
       ${edit ? `<section class="lt-part lt-wide lt-team" id="lt-email">
         <div class="lt-part-head">${ICON.mail}<h2>Email</h2></div>
         <p class="lt-part-text">How emails to the class go out, and the signature on them.</p>
@@ -1084,32 +1071,30 @@ function offeringPage(c, t) {
       </section>` : ""}
     </div>
   </div>`);
-  $("#lt-lectures").onclick = () => go({ page: "lectures", c, t });
-  $("#lt-anns").onclick = () => go({ page: "announcements", c, t });
-  const acc = $("#lt-accom");
-  if (acc) acc.onclick = () => go({ page: "accom", c, t });
-  const rmk = $("#lt-rmk"); if (rmk) rmk.onclick = () => go({ page: "accom", k: "remark", c, t });
-  const dcb = $("#lt-dc");
-  if (dcb) { dcb.onclick = () => go({ page: "discuss", c, t });
-    unanswered(Auth.api, curOwner() || S.user.handle, c, t).then(n => { if (!n || S.route.page !== "offering" || S.route.c !== c || S.route.t !== t || dcb.querySelector(".lt-badge")) return;
-      dcb.classList.add("primary", "lt-has-badge"); dcb.insertAdjacentHTML("beforeend", `<span class="lt-badge" title="${n} unanswered" aria-label="${n} unanswered">${n > 99 ? "99+" : n}</span>`); }).catch(() => {}); }
-  if ((acc || rmk) && o.grades) readAccom(c, t).then(d => {
-    if (S.route.page !== "offering" || S.route.c !== c || S.route.t !== t || !d) return;
-    [["#lt-accom-sum", "#lt-accom", false], ["#lt-rmk-sum", "#lt-rmk", true]].forEach(([sum, btn, rm]) => {
-      const b = $(btn), n = d.requests.filter(x => (x.status === "pending" || x.unread) && (x.type === "remark") === rm).length;
-      if (!b || !n) return;   // how many are waiting for a decision: a count on the button's corner
-      b.classList.add("primary", "lt-has-badge");
-      b.insertAdjacentHTML("beforeend", `<span class="lt-badge" title="${n} waiting for you (a decision, or a reply)" aria-label="${n} waiting for you">${n > 99 ? "99+" : n}</span>`);
-    });
-  }).catch(() => {});
-  $("#lt-page").querySelectorAll("[data-part]").forEach(b => { b.onclick = () => go({ page: "tool", tool: "grades", part: b.dataset.part, c, t }); });
+  const here = () => S.route.page === "offering" && S.route.c === c && S.route.t === t;
+  const open = { anns: () => go({ page: "announcements", c, t }), lectures: () => go({ page: "lectures", c, t }),
+    evals: () => go({ page: "tool", tool: "grades", part: "evals", c, t }), book: () => go({ page: "tool", tool: "grades", part: "book", c, t }),
+    accom: () => go({ page: "accom", c, t }), rmk: () => go({ page: "accom", k: "remark", c, t }), dc: () => go({ page: "discuss", c, t }) };
+  $$("#lt-page [data-tile]").forEach(a => { a.onclick = e => { e.preventDefault(); if (e.target.closest(".kit-vis") || a.getAttribute("aria-disabled")) return; open[a.dataset.tile](); }; });
+  const fact = (id, text, hot) => { const el = $(`[data-fact="${id}"]`); if (!el || !here()) return; el.textContent = text; el.closest(".lt-tile").classList.toggle("hot", !!hot); };
+  const pl = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+  readPriv(`${c}/${t}/announcements.json`).then(x => { const d = x ? JSON.parse(x) : null, n = ((d && d.items) || (Array.isArray(d) ? d : [])).length; fact("anns", n ? pl(n, "announcement", "announcements") : "None yet"); }).catch(() => {});
+  readPriv(`${c}/${t}/lectures.json`).then(x => { const d = x ? JSON.parse(x) : null, w = ((d && d.weeks) || []).filter(y => !y.isBreak), n = w.reduce((k, y) => k + (y.cards || []).length, 0);
+    fact("lectures", w.length ? `${pl(w.length, "week", "weeks")} · ${pl(n, "activity", "activities")}` : "No weeks yet"); }).catch(() => {});
+  if (o.grades) readPriv(`${c}/${t}/grades.json`).then(x => { const b = x ? JSON.parse(x) : null; if (!b) return;
+    fact("evals", pl((b.evals || []).filter(e => !e.makeupFor).length, "evaluation", "evaluations"));
+    fact("book", pl((b.students || []).filter(st => !st.dropped).length, "student", "students")); }).catch(() => {});
+  unanswered(Auth.api, curOwner() || S.user.handle, c, t).then(n => fact("dc", n ? `${pl(n, "post", "posts")} to answer` : "No unanswered posts", n)).catch(() => {});
+  if (o.grades) readAccom(c, t).then(d => { if (!d) return;
+    [["accom", false], ["rmk", true]].forEach(([id, rm]) => { const n = d.requests.filter(x => (x.status === "pending" || x.unread) && (x.type === "remark") === rm).length;
+      fact(id, n ? `${n} waiting for you` : "No requests waiting", n); }); }).catch(() => {});
+  else { fact("accom", "No requests waiting"); fact("rmk", "No requests waiting"); }
+  if (edit) pageVis(c, t);
   const del = $("#lt-del-off"); if (del) del.onclick = () => deleteOfferingDialog(c, t);
-  const exp = $("#lt-export"); if (exp) exp.onclick = () => exportOffering(c, t, exp);
   aboutPart(c, t, edit);
   teamPart(c, t);
   groupsPart(c, t);
   studentsPart(c, t);
-  if (edit) partsCard(c, t);
   if (edit) emailCard({ box: $("#lt-email .em-body"), esc, toast, api: Auth.api, owner: curOwner() || S.user.handle, c, t });
   // Exams and handouts that no evaluation builds (made before they were linked): still reachable here.
   if (o.exams.length) docLinks(c, t).then(links => {
@@ -1199,13 +1184,12 @@ async function teamPart(c, t) {
   const roleSeg = (cur, attrs, label, small = true) => `<span class="lt-seg${small ? " lt-seg-sm" : ""}" role="radiogroup" aria-label="${esc(label)}">${[["coordinator", "Coordinator"], ["instructor", "Instructor"], ["ta", "TA"], ["staff", "Staff"]].map(([v, n]) =>
     `<button type="button" role="radio" ${attrs} data-v="${v}" aria-checked="${cur === v}" aria-pressed="${cur === v}">${n}</button>`).join("")}</span>`;
   const roleSel = p => roleSeg(p.role, `data-role="${p.id}"`, `Role for ${p.email}`);
-  box.innerHTML = `<div class="lt-st-head"><p class="lt-part-text">${lead ? "Coordinators do everything here (the team too). Instructors add and change their sections' activities and announcements. TAs enter marks for every student and decide remark requests. Staff decide accommodation requests." : "The people who work on this offering."}</p>${lead ? `<div class="lt-st-acts"><button type="button" class="lt-btn add" id="lt-team-new">${ICON.plus}Add a Team Member</button></div>` : ""}</div>
-    <div class="lt-olist lt-team-list">${d.people.map(p => `<div class="lt-orow lt-user">
+  box.innerHTML = `<div class="lt-st-head"><p class="lt-part-text">${lead ? "Coordinators do everything here (the team too). Instructors add and change their sections' activities and announcements. TAs enter marks for every student and decide remark requests. Staff decide accommodation requests." : "The people who work on this offering."}</p></div>
+    <div class="lt-olist lt-team-list kit-list"><div class="kit-count"><span>${d.people.length} member${d.people.length === 1 ? "" : "s"}${d.invites.length ? ` · ${d.invites.length} invited` : ""}</span>${lead ? `<div class="kit-tools"><button type="button" class="lt-btn add" id="lt-team-new">${ICON.plus}Add a Team Member</button></div>` : ""}</div>${d.people.map(p => `<div class="lt-orow lt-user">${Kit.avatar(p.name || p.email, p.role)}
         <button type="button" class="lt-user-who lt-user-open" data-person="${p.id}" title="${lead && p.role !== "owner" ? "Their role, the sections they run, office hours and contact details" : "Their sections, office hours and contact details"}"><b>${esc(p.name || p.email)}${p.id === d.me ? " (you)" : ""}</b><span>${esc(p.email)}</span></button>
-        <span class="lt-orow-r">${p.role === "owner" ? `<span class="lt-tag lt-owner">Owner</span>`
-          : `<span class="lt-tag${p.role === "ta" || p.role === "staff" ? " dim" : ""}">${ROLE_NAME[p.role]}</span>`}</span>
+        <span class="lt-orow-r">${p.role === "owner" ? Kit.pill("Owner", "yes") : Kit.pill(ROLE_NAME[p.role], p.role === "ta" || p.role === "staff" ? "grey" : "")}</span>
       </div>`).join("")}
-      ${d.invites.map(i => `<div class="lt-orow lt-user"><div class="lt-user-who"><b>${esc(i.email)}</b><span>Invited as ${A_ROLE[i.role] || "an instructor"}: waiting for them to accept</span></div>
+      ${d.invites.map(i => `<div class="lt-orow lt-user">${Kit.avatar(i.email)}<div class="lt-user-who"><b>${esc(i.email)}</b><span>Invited as ${A_ROLE[i.role] || "an instructor"}: waiting for them to accept</span></div>
         <span class="lt-orow-r"><button type="button" class="lt-link" data-uninvite="${esc(i.id)}">Cancel</button></span></div>`).join("")}</div>
     ${lead ? `<div id="lt-team-msg"></div>` : ""}`;
   const again = () => teamPart(c, t);
@@ -1355,7 +1339,7 @@ async function accomPage(c, t, q = "", k = "") {
   pageHTML(q ? `<div class="lt-in lt-accom"><div class="lx ed"><div id="lt-acc"><div class="lt-loading" style="min-height:160px">Reading the request…</div></div></div></div>`
     : `<div class="lt-in lt-accom"><div class="lx">
     <div class="lx-head"><h1>${RM ? "Remark Requests" : "Accommodations"}</h1></div>
-    <p class="lx-help lt-acc-lede">Requests from the course page's ${RM ? "Request Remark" : "Request Accommodation"} buttons. Click one to see it, its decisions, and to decide. Deciding emails the student.</p>
+    <p class="lx-lede">Requests from the course page's ${RM ? "Request Remark" : "Request Accommodation"} buttons. Open one to decide it: deciding emails the student.</p>
     <div id="lt-acc"><div class="lt-loading" style="min-height:160px">Reading requests…</div></div>
   </div></div>`);
   const mine = () => S.route.page === "accom" && S.route.c === c && S.route.t === t && (S.route.q || "") === q && (S.route.k || "") === k;
@@ -1377,7 +1361,7 @@ async function accomPage(c, t, q = "", k = "") {
     const list = accomUI.show === "pending" ? pending : accomUI.show === "decided" ? decided : byEv;
     const evNames = [...new Map(all.map(r => [r.eval, r.evalName])).entries()];
     const notes = [
-      !cfg.email ? `<p class="lt-note"><b>Emails aren't being sent:</b> the server has no SMTP settings, so students won't hear about decisions (see the README).</p>` : "",
+      !cfg.email ? `<p class="lt-note"><b>Emails aren't being sent:</b> the server has no SMTP settings, so students won't hear about decisions.</p>` : "",
       book && !asks.length ? `<p class="lt-note">No evaluation takes requests yet. In <button type="button" class="lt-link" data-evals>Evaluations</button>, open one and set its <b>${RM ? "Remark Requests" : "Accommodations"}</b>; then save the gradebook so its buttons appear.</p>` : "",
       data.bad ? `<p class="lt-note err"><code>accommodations.json</code> couldn't be read.</p>` : "",
     ].join("");
@@ -1385,13 +1369,13 @@ async function accomPage(c, t, q = "", k = "") {
     // evaluation and the switch) and its rows, in the course page's own styles.
     const seg = (k2, label, n) => `<button type="button" data-show="${k2}" aria-pressed="${accomUI.show === k2}">${label}${n ? ` ${n}` : ""}</button>`;
     const noun = RM ? "remark request" : "request";
-    $("#lt-acc").innerHTML = `${notes}<div class="hb lt-dc"><section class="dc">
-      <div class="dc-head"><h2 class="ec-sec dc-title">${accomUI.show === "pending" ? "Waiting" : accomUI.show === "decided" ? "Decided" : "All"} <span>· ${list.length} ${noun}${list.length === 1 ? "" : "s"}</span></h2>
-        <div class="dc-tools"><label class="dc-search">${ICON.search}<input type="search" id="acc-q" placeholder="Search requests" aria-label="Search requests" value="${esc(accomUI.q || "")}"></label>
-          ${evNames.length > 1 ? `<select class="lt-dc-item" id="acc-ev" aria-label="Evaluation"><option value="">Every Evaluation</option>${evNames.map(([id, n]) => `<option value="${esc(id)}"${accomUI.ev === id ? " selected" : ""}>${esc(n || id)}</option>`).join("")}</select>` : ""}
-          <div class="dc-sort" role="tablist">${seg("pending", "Waiting", pending.length)}${seg("decided", "Decided", decided.length)}${seg("all", "All", 0)}</div></div></div>
-      ${list.length ? `<div class="dc-threads">${list.map(reqRow).join("")}</div>`
-        : `<p class="dc-none">${words.length ? "No requests match your search." : accomUI.show === "pending" ? (all.length ? "Nothing waiting: every request has a decision." : "No requests yet.") : "None."}</p>`}</section></div>`;
+    // One list (the Kit's): its count row holds the search, the evaluation and Waiting / Decided / All.
+    $("#lt-acc").innerHTML = `${notes}<div class="kit-list lt-rq-list"><div class="kit-count"><span>${list.length} ${noun}${list.length === 1 ? "" : "s"}</span><div class="kit-tools">
+        <label class="kit-find">${ICON.search}<input type="search" id="acc-q" placeholder="Search requests" aria-label="Search requests" value="${esc(accomUI.q || "")}"></label>
+        ${evNames.length > 1 ? `<select class="lt-dc-item" id="acc-ev" aria-label="Evaluation"><option value="">Every Evaluation</option>${evNames.map(([id, n]) => `<option value="${esc(id)}"${accomUI.ev === id ? " selected" : ""}>${esc(n || id)}</option>`).join("")}</select>` : ""}
+        <div class="kit-seg dc-sort" role="tablist">${seg("pending", "Waiting", pending.length)}${seg("decided", "Decided", decided.length)}${seg("all", "All", 0)}</div></div></div>
+      ${list.map(reqRow).join("")}
+      ${list.length ? "" : `<div class="kit-empty">${words.length ? "No requests match your search." : accomUI.show === "pending" ? (all.length ? "Nothing waiting: every request has a decision." : "No requests yet.") : "None."}</div>`}</div>`;
     const qi = $("#acc-q"); if (qi) qi.oninput = () => { accomUI.q = qi.value; const at = qi.selectionStart; draw(); const i = $("#acc-q"); if (i) { i.focus(); i.setSelectionRange(at, at); } };
     $("#lt-acc").querySelectorAll("[data-show]").forEach(b => { b.onclick = () => { accomUI.show = b.dataset.show; draw(); }; });
     const f = $("#acc-ev"); if (f) f.onchange = () => { accomUI.ev = f.value; draw(); };
@@ -1480,15 +1464,13 @@ async function accomPage(c, t, q = "", k = "") {
   const lastWord = r => r.status === "pending" ? "Waiting for a decision" : `${STATUS[r.status]}${r.decidedBy ? ` by ${r.decidedBy}` : ""}${r.decided ? ` · ${fmtStamp(r.decided)}` : ""}${(r.history || []).length ? ` · changed ${r.history.length} time${r.history.length > 1 ? "s" : ""}` : ""}`;
   // A request, in the Item Head style (docs/ui-patterns.md): what it is by a small icon, "Last, First / Evaluation",
   // the student's line; the status on the right; what they asked, and the last word on it.
-  const reqRow = r => `<div class="dc-t lt-rq-row st-${esc(r.status)}">
-      <span class="lt-rq-st" title="${esc(STATUS[r.status] || r.status)}" aria-label="${esc(STATUS[r.status] || r.status)}">${ST_ICON[r.status] || ST_ICON.pending}</span>
-      <button type="button" class="dc-t-b" data-req="${esc(r.id)}">
-        <span class="dc-t-flags"><span class="lt-dc-where">${r.type === "remark" ? ICON.evals : ICON.accom}${r.type === "remark" ? "Remark Request" : "Accommodation Request"}</span>${r.status === "pending" ? `<span class="lt-dc-open">Waiting</span>` : ""}${r.unread ? `<span class="lt-dc-open">New reply</span>` : ""}</span>
-        <b class="dc-t-title">${esc([r.last, r.first].filter(Boolean).join(", "))}<span class="lt-dc-of"> / ${esc(r.evalName)}</span></b>
-        <span class="dc-t-meta">${esc([r.type === "remark" ? "" : KIND(r), r.student, r.email, `asked ${fmtStamp(r.submitted)}`].filter(Boolean).join(" · "))}</span>
-        <span class="dc-t-clip">${esc(r.kind === "standard" ? r.standard : r.kind === "sitting" ? [r.sittingText, plainOf(r.details)].filter(Boolean).join(" · ") : plainOf(r.details))}</span>
-        ${r.status === "pending" ? "" : `<span class="dc-t-meta lt-rq-last v-${esc(r.status)}">${esc(lastWord(r))}</span>`}
-      </button></div>`;
+  // A request as a row: the student's face, their name / the evaluation, what they asked and when; its status.
+  const reqRow = r => `<div class="kit-row lt-rq-row st-${esc(r.status)}" data-req="${esc(r.id)}" role="button" tabindex="0">
+      ${Kit.avatar([r.last, r.first].filter(Boolean).join(", ") || r.student)}
+      <div class="kit-row-main"><div class="kit-row-t">${esc([r.last, r.first].filter(Boolean).join(", "))}<span class="of"> / ${esc(r.evalName)}</span></div>
+        <div class="kit-row-m">${esc([r.type === "remark" ? plainOf(r.details) : r.kind === "standard" ? `Standard accommodation: ${r.standard}` : r.kind === "sitting" ? r.sittingText : `${KIND(r)}${plainOf(r.details) ? `: ${plainOf(r.details)}` : ""}`, `Asked ${fmtStamp(r.submitted)}`].filter(Boolean).join(" · "))}</div>
+        ${r.status === "pending" ? "" : `<div class="kit-row-m lt-rq-last">${esc(lastWord(r))}</div>`}</div>
+      <div class="kit-row-r">${r.unread ? Kit.pill("New Reply", "yes") : ""}${Kit.pill(STATUS[r.status] || r.status, r.status === "approved" ? "yes" : r.status === "rejected" ? "grey" : "")}</div></div>`;
   const reqCard = r => `<article class="lx-row lt-req lt-req-item hd-row st-${esc(r.status)}" data-req="${esc(r.id)}" role="button" tabindex="0" title="Open this request">
       <div class="lx-main hd-main"><div class="lt-rq-head">
         <span class="lt-rq-ic" aria-hidden="true">${r.type === "remark" ? ICON.evals : ICON.accom}</span><p class="lx-kind">${r.unread ? `<span class="lt-new">New reply</span>` : ""}${r.type === "remark" ? "Remark Request" : "Accommodation Request"}</p>
@@ -1565,49 +1547,48 @@ async function syncScheme(c, t, o) {
 // part the course doesn't use isn't on its course page at all). It's the course page's own tabs setting
 // (course.json's page.tabs), saved straight away.
 const HUB_PARTS = [["announcements", "Announcements"], ["lectures", "Activities"], ["evaluations", "Evaluations"], ["about", "About the Course"], ["accommodations", "My Requests"]];
-async function partsCard(c, t) {
-  const o = curOwner(), repo = area(Store.PUB, o), path = `${c}/${t}/course.json`, box = $("#lt-parts .pp-body");
+// Who sees each part of the course page (course.json's page.tabs): a corner button on its tile, clicked round
+// public → enrolled → hidden (My Requests: enrolled or hidden). About and the Sign In button: a line under the
+// description. Each click reads the latest course.json and changes just that.
+async function pageVis(c, t) {
+  const o = curOwner(), repo = area(Store.PUB, o), path = `${c}/${t}/course.json`;
   const mine = () => S.route.page === "offering" && S.route.c === c && S.route.t === t;
-  let f = null;
-  try { f = await Store.readFile(repo, path); } catch (e) { if (box) box.innerHTML = `<p class="lt-part-text">${esc(e.message)}</p>`; return; }
-  if (!mine() || !box) return;
-  // No course.json (an offering made in Lectern's parts): its course page is live anyway, every part public;
-  // the first change here makes one, with just these settings.
-  let d; try { d = f ? JSON.parse(f.text) : { page: { sections: [], tabs: {} } }; } catch (_) { box.innerHTML = `<p class="lt-part-text">Its course.json couldn't be read.</p>`; return; }
+  let d = null;
+  try { const f = await Store.readFile(repo, path); d = f ? JSON.parse(f.text) : { page: { sections: [], tabs: {} } }; } catch (e) { return; }
+  if (!mine()) return;
   const tabs = () => (d.page && d.page.tabs) || {};
-  const cur = id => tabs()[id] || (id === "accommodations" ? "signed-in" : "public");
-  const draw = () => {
-    box.innerHTML = `<div class="pp-rows">${HUB_PARTS.map(([id, name]) => `<div class="pp-row${cur(id) === "off" ? " off" : ""}"><b>${esc(name)}</b>
-      <span class="lx-seg" role="group" aria-label="${esc(name)}">${[...(id === "accommodations" ? [] : [["public", "Public"]]), ["signed-in", "Enrolled"], ["off", "Off"]].map(([v, l]) => `<button type="button" data-part="${id}" data-v="${v}" aria-pressed="${cur(id) === v}">${l}</button>`).join("")}</span></div>`).join("")}
-      <div class="pp-row${d.page && d.page.signInButton === false ? " off" : ""}"><b>Sign In Button</b>
-      <span class="lx-seg" role="group" aria-label="Sign In Button">${[["on", "Shown"], ["off", "Hidden"]].map(([v, l]) => `<button type="button" data-signin="${v}" aria-pressed="${(d.page && d.page.signInButton === false ? "off" : "on") === v}">${l}</button>`).join("")}</span></div></div>
-      <p class="lx-help">Public: anyone with the link. Enrolled: students in the course (signed in), and the teaching team. Off: not on the course page. With the Sign In button hidden, discussion is off for the whole course.</p>`;
-    box.querySelectorAll("[data-signin]").forEach(b => { b.onclick = async () => {
-      const off = b.dataset.signin === "off"; if ((d.page && d.page.signInButton === false) === off) return;
-      box.querySelectorAll("[data-part], [data-signin]").forEach(x => { x.disabled = true; });
-      try {
-        const g = await Store.readFile(repo, path), x = g ? JSON.parse(g.text) : { page: { sections: [] } };
-        x.page = x.page || {}; if (!Array.isArray(x.page.sections)) x.page.sections = [];
-        if (off) x.page.signInButton = false; else delete x.page.signInButton;
-        await Store.writeText(repo, path, JSON.stringify(x, null, 1) + "\n", `Course page: Sign In button ${off ? "hidden" : "shown"}`, g ? g.sha : null);
-        d = x; const cp = Lectern.tools.course; if (cp && cp.api && cp.api.state().path === path) cp.stale = true;
-        toast(off ? "The course page has no Sign in button now, and no discussions." : "Saved.");
-      } catch (e) { toast(e.message); }
-      if (mine()) draw();
-    }; });
-    box.querySelectorAll("[data-part]").forEach(b => { b.onclick = async () => {
-      if (cur(b.dataset.part) === b.dataset.v) return;
-      box.querySelectorAll("[data-part]").forEach(x => { x.disabled = true; });
-      try {
-        const g = await Store.readFile(repo, path), x = g ? JSON.parse(g.text) : { page: { sections: [] } };   // the latest, then this one change
-        x.page = x.page || {}; if (!Array.isArray(x.page.sections)) x.page.sections = []; x.page.tabs = { ...(x.page.tabs || {}), [b.dataset.part]: b.dataset.v };
-        await Store.writeText(repo, path, JSON.stringify(x, null, 1) + "\n", `Course page: ${HUB_PARTS.find(p => p[0] === b.dataset.part)[1]} ${b.dataset.v}`, g ? g.sha : null);
-        d = x; const cp = Lectern.tools.course; if (cp && cp.api && cp.api.state().path === path) cp.stale = true;
-        toast(b.dataset.v === "off" ? `${HUB_PARTS.find(p => p[0] === b.dataset.part)[1]} is off: it's not on the course page.` : "Saved.");
-      } catch (e) { toast(e.message); }
-      if (mine()) draw();
-    }; });
-  };
+  const cur = id => ({ public: "public", "signed-in": "enrolled", off: "hidden" }[tabs()[id] || (id === "accommodations" ? "signed-in" : "public")]);
+  const STORE = { public: "public", enrolled: "signed-in", hidden: "off" };
+  const NAME = Object.fromEntries(HUB_PARTS);
+  async function change(fn, msg, said) {
+    $$("#lt-page .kit-vis").forEach(x => { x.disabled = true; });
+    try {
+      const g = await Store.readFile(repo, path), x = g ? JSON.parse(g.text) : { page: { sections: [] } };   // the latest, then this one change
+      x.page = x.page || {}; if (!Array.isArray(x.page.sections)) x.page.sections = []; fn(x.page);
+      await Store.writeText(repo, path, JSON.stringify(x, null, 1) + "\n", msg, g ? g.sha : null);
+      d = x; const cp = Lectern.tools.course; if (cp && cp.api && cp.api.state().path === path) cp.stale = true;
+      toast(said);
+    } catch (e) { toast(e.message); }
+    if (mine()) draw();
+  }
+  const VIS_SAID = { public: "public: anyone with the link", enrolled: "for enrolled students (signed in)", hidden: "hidden: not on the course page" };
+  function draw() {
+    $$("#lt-page [data-vis-part]").forEach(h => {
+      const id = h.dataset.visPart, v = cur(id);
+      h.innerHTML = Kit.visButton(v, "", `data-p="${id}"`);
+      h.firstChild.onclick = e => { e.preventDefault(); e.stopPropagation();
+        const nx = id === "accommodations" ? (v === "hidden" ? "enrolled" : "hidden") : Kit.VIS_NEXT[v];
+        change(pg => { pg.tabs = { ...(pg.tabs || {}), [id]: STORE[nx] }; }, `Course page: ${NAME[id]} ${STORE[nx]}`, `${NAME[id] === "My Requests" ? "Accommodations" : NAME[id]} on the course page: ${VIS_SAID[nx]}.`); };
+    });
+    const line = $("#lt-pagevis"); if (!line) return;
+    const sign = !(d.page && d.page.signInButton === false);
+    line.innerHTML = `<span>On the course page:</span><span class="lt-pv">About ${Kit.visButton(cur("about"), "", 'data-pv="about"')}</span>
+      <span class="lt-pv">Sign In Button ${Kit.visButton(sign ? "public" : "hidden", "", 'data-pv="signin" title="' + (sign ? "Shown. Click to hide it: then there are no discussions either." : "Hidden: no one signs in, so there are no discussions. Click to show it.") + '"')}</span>`;
+    line.querySelector('[data-pv="about"]').onclick = () => { const v = cur("about"), nx = Kit.VIS_NEXT[v];
+      change(pg => { pg.tabs = { ...(pg.tabs || {}), about: STORE[nx] }; }, `Course page: About the Course ${STORE[nx]}`, `About the Course: ${VIS_SAID[nx]}.`); };
+    line.querySelector('[data-pv="signin"]').onclick = () => change(pg => { if (sign) pg.signInButton = false; else delete pg.signInButton; }, `Course page: Sign In button ${sign ? "hidden" : "shown"}`,
+      sign ? "The course page has no Sign in button now, and no discussions." : "The Sign in button is back on the course page.");
+  }
   draw();
 }
 
@@ -1708,17 +1689,13 @@ Lectern.access = () => { const r = S.route; const role = r.c && r.t ? roleIn(r.c
 // A student's attendance (the gradebook's student page): { evalId: { in: {at, by} | null } } for each evaluation it was taken for.
 Lectern.attendanceOf = num => { const r = S.route; if (!r.c || !r.t) return Promise.resolve({});
   return Auth.api(`/api/attendance/student?owner=${encodeURIComponent(curOwner() || "")}&offering=${encodeURIComponent(`${r.c}/${r.t}`)}&num=${encodeURIComponent(num)}`).then(d => d.evals || {}, () => ({})); };
-// An evaluation's attendance: the Attendance section of its editor (above Grading), mounted once and kept while
-// you're in the offering, so the editor redrawing doesn't stop the camera. Take Attendance opens the editor at it.
-const ATT = new Map();
-Lectern.attendanceEl = id => { const r = S.route, key = `${curOwner()}/${r.c}/${r.t}/${id}`;
-  let el = ATT.get(key);
-  if (!el) { el = document.createElement("div"); mountAttendance(el, { esc, toast, api: Auth.api, owner: curOwner() || "", c: r.c, t: r.t, e: String(id), onScan: () => go({ page: "attend", c: r.c, t: r.t, e: String(id) }) }); ATT.set(key, el); }
-  else if (el._back) setTimeout(el._back, 0);
-  return el; };
+// An evaluation's attendance, on its Sessions rows (the editor's [data-at-slot] rows): Take Attendance and each
+// row's count (attendance.js attendRows). Take Attendance opens the scanner page; leaving it comes back here.
+Lectern.fillAttend = (root, id) => { const r = S.route; if (!r.c || !r.t) return;
+  attendRows(root, { esc, toast, api: Auth.api, confirmBox, owner: curOwner() || "", c: r.c, t: r.t, e: String(id), onScan: () => go({ page: "attend", c: r.c, t: r.t, e: String(id) }) }); };
 Lectern.openAttendance = id => { const r = S.route; if (!r.c || !r.t) return;
   go({ page: "tool", tool: "grades", part: "evals", c: r.c, t: r.t }, { where: { view: "evals", evalEd: String(id), groupEd: "", student: "", stAcc: "", stFrom: "" } });
-  let n = 0; const find = () => { const s = document.querySelector(`[data-att-slot="${CSS.escape(String(id))}"]`); if (s) { const h = s.previousElementSibling || s; h.scrollIntoView({ block: "start", behavior: "smooth" }); } else if (++n < 40) setTimeout(find, 100); }; setTimeout(find, 150); };
+  let n = 0; const find = () => { const s = document.querySelector("[data-lt-tool='grades'] .ss-box"); if (s) { const h = s.previousElementSibling || s; h.scrollIntoView({ block: "start", behavior: "smooth" }); } else if (++n < 40) setTimeout(find, 100); }; setTimeout(find, 150); };
 // The Exam Builder's Print and Scan: the open exam on paper.
 // A script's PDF (doc: student, key or guide; v: its version letter, if it has versions), made on the server, in a new tab.
 // print: a student copy, kept as the copy its scans are marked against (only the owner and coordinators keep one).

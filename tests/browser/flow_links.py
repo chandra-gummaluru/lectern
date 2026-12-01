@@ -64,12 +64,13 @@ def main():
         open_eval(page, "a1")
         print("1 A1:", page.inner_text(G + ".editor[data-eval='a1']").split("Points")[1][:80].replace("\n", " "))
         expect(page.locator(G + ".editor[data-eval='a1']")).to_contain_text("Out of 25: the total marks of its assignment")
-        tf = page.locator(G + ".editor[data-eval='a1'] [data-scan-slot] #sc-edit")             # Scripts and Scans: Edit Assignment Script, Upload Scans
+        tf = page.locator(G + ".editor[data-eval='a1'] .ef-list #sc-edit")             # Files and Links: the script, then its PDFs
         expect(tf).to_have_text("Edit Assignment Script")
-        expect(page.locator(G + ".editor[data-eval='a1'] h3.ed-sec", has_text="Scripts")).to_have_text("Scripts and Scans")   # a handout is scanned too
+        assert not page.query_selector(G + ".editor[data-eval='a1'] h3.ed-sec:text('Scripts')"), "no Scripts section: its PDFs are files"
         page.wait_for_selector(G + ".editor[data-eval='a1'] [data-scan-slot] #sc-scan", timeout=15000)   # Mark it from scans: off
         assert not page.is_checked(G + ".editor[data-eval='a1'] #sc-scan") and not page.query_selector(G + ".editor[data-eval='a1'] .ss-dlb")
-        expect(page.locator(G + ".editor[data-eval='a1'] .sc-top .lt-btn")).to_have_text(["Edit Assignment Script", "Student Copy", "Answer Key", "Marking Guide"])
+        expect(page.locator(G + ".editor[data-eval='a1'] .ef-list .kit-rows .kit-row-t")).to_have_text(["Assignment Script", "Student Copy", "Answer Key", "Marking Guide"])
+        assert page.locator(G + ".editor[data-eval='a1'] .ef-list .kit-rows .kit-vis[disabled]").count() == 3, "its PDFs: hidden from students, locked"
         assert not page.query_selector(G + ".editor[data-eval='a1'] .ed-acts [data-act='ev-build']"), "no Open button in the head any more"
         shot("83-grades-build")
 
@@ -86,13 +87,13 @@ def main():
         tex = srv.text("priv", "csc258/f26/a1/a1.tex")
         assert "\n\\ScanCode{" in tex, "saved again: its student copy has the codes the grader needs"
         open_eval(page, "a1")
-        page.wait_for_selector(G + ".editor[data-eval='a1'] [data-scan-list] .sc-qlist", timeout=15000)
+        page.wait_for_selector(G + ".editor[data-eval='a1'] [data-scan-slot] #sc-grade", timeout=15000)   # Grading: Marking, with Grade
         assert not page.query_selector(G + ".editor[data-eval='a1'] [data-scan-slot] .lt-note [data-open]"), "saved: no note"
-        href = page.get_attribute(G + ".editor[data-eval='a1'] .sc-top a[title*='Student Copy']", "href")
+        href = page.get_attribute(G + ".editor[data-eval='a1'] .ef-list a[title*='Student Copy']", "href")
         got = ctx.request.get(srv.base.rstrip("/") + href)
         assert got.ok and got.body()[:4] == b"%PDF", ("the assignment's student copy, with the scan codes, compiles", got.status, got.text()[:300])
-        sc = page.inner_text(G + ".editor[data-eval='a1'] [data-scan-list]")
-        assert "Booklets Scanned" in sc, sc
+        sc = page.inner_text(G + ".editor[data-eval='a1'] .sc-mark")
+        assert "booklets scanned" in sc, sc
         print("1b assignment scans:", sc.replace("\n", " ")[:160])
 
         # 2. Saving the gradebook puts its marking scheme on the course page.
@@ -110,7 +111,7 @@ def main():
 
         # 3. Build the Midterm: a new exam, opened in the exam builder (Build Test Script, with Upload Scans greyed out).
         open_eval(page, "mt")
-        expect(page.locator(G + ".editor[data-eval='mt'] .tf-build")).to_have_text("Build Test Script")
+        expect(page.locator(G + ".editor[data-eval='mt'] [data-act='ev-build']")).to_have_text("Build Test Script")
         assert not page.query_selector(G + ".editor[data-eval='mt'] [data-scan-slot]"), "no script: nothing to scan"
         page.click(G + ".editor[data-eval='mt'] [data-act='ev-build']")
         page.wait_for_selector("body.lt-tool-exams", timeout=15000); page.wait_for_timeout(1500)

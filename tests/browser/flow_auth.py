@@ -55,7 +55,7 @@ def main():
         assert page.evaluate("document.cookie") == "", "the session cookie must not be readable by scripts"
 
         # 3. Two-factor on: password → QR → code → recovery codes.
-        page.wait_for_selector("#ac-on[role=switch][aria-checked=false]"); shot("a03b-2fa-off")
+        page.wait_for_selector("#ac-on"); shot("a03b-2fa-off")
         page.click("#ac-on"); page.fill("#tf-pw", PASSWORD); page.click(".lt-modal [type=submit]")
         page.wait_for_selector(".lt-qr svg"); shot("a04-2fa-qr")
         secret = page.inner_text(".lt-key code").replace(" ", "")
@@ -66,7 +66,7 @@ def main():
         assert page.is_disabled("[data-done]")
         page.check("[data-saved]"); page.click("[data-done]")
         expect(page.locator(".lt-account")).to_contain_text("10 recovery codes left")
-        assert page.get_attribute("#ac-off", "aria-checked") == "true"; shot("a05b-2fa-on")
+        page.wait_for_selector("#ac-off"); assert "On:" in page.inner_text(".lt-account"); shot("a05b-2fa-on")
 
         srv.user = db.one("SELECT * FROM users WHERE email = 'chandra@utoronto.ca'")
         srv.put("priv", {"csc258/f26/grades.json": json.dumps(BOOK)})
@@ -120,8 +120,8 @@ def main():
         page.evaluate("location.hash = '#/'")
         page.wait_for_selector("#ra-pw", timeout=8000); shot("a10-sign-in-again")
         sign_in_again()
-        page.wait_for_selector(".lt-card[data-k]", timeout=8000)
-        print("(a) home after signing in again:", page.inner_text(".lt-card[data-k='0'] .lt-title"))
+        page.wait_for_selector(".lt-ochip[data-k]", timeout=8000)
+        print("(a) home after signing in again:", page.inner_text(".lt-ochip[data-k='0'] .lt-ochip-m b"))
         db.run("DELETE FROM sessions")
         page.evaluate("location.hash = '#/csc258/f26/gradebook'")
         sign_in_again()

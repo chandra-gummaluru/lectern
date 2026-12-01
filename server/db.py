@@ -267,7 +267,8 @@ CREATE TABLE IF NOT EXISTS attendance_sessions (  -- someone taking attendance f
   eval      TEXT NOT NULL,
   user_id   INTEGER NOT NULL,
   user_name TEXT NOT NULL DEFAULT '',
-  note      TEXT NOT NULL DEFAULT '',            -- who they're taking: a room, a range of last names
+  note      TEXT NOT NULL DEFAULT '',            -- which session, as a line (the scanner shows it)
+  slot      TEXT NOT NULL DEFAULT '',            -- which of the evaluation's Sessions: e, or a dates or sittings row's id ('' = e)
   started   REAL NOT NULL,
   stopped   REAL NOT NULL DEFAULT 0
 );
@@ -376,6 +377,7 @@ def _connect(path):
 # Columns added after a database was first made: (table, column, definition).
 MIGRATIONS = [
     ("objects", "uploader", "INTEGER"),   # who uploaded a save's piece (a teaching team member's count separately)
+    ("attendance_sessions", "slot", "TEXT NOT NULL DEFAULT ''"),   # which of the evaluation's Sessions: e, or a dates or sittings row's id ('' = e)
 ]
 
 

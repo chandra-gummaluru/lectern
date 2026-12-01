@@ -42,7 +42,7 @@ def main():
         me.click("#lt-demo2")
         me.wait_for_selector(".lt-off-h1")
         expect(me.locator(".lt-off-h1")).to_contain_text("DEMO101")
-        expect(me.locator("#lt-export")).to_be_visible()
+        expect(me.locator("#lt-export")).to_have_count(0)   # no Export button on the offering's page
         me.wait_for_timeout(800)
         me.screenshot(path=f"{OUT}/701-demo-offering.png")
         book = json.loads(srv.text("priv", f"demo101/{T}/grades.json"))
@@ -61,10 +61,10 @@ def main():
         print("2 settings: Grade So Far is on")
 
         # 3. Export
-        me.evaluate(f"location.hash = '#/demo101/{T}'"); me.wait_for_selector("#lt-export")
-        with me.expect_download() as dl:
-            me.click("#lt-export")
-        path = dl.value.path(); name = dl.value.suggested_filename
+        got = me.request.get(srv.base + f"api/offerings/chandra/demo101/{T}/export", headers={"X-Lectern": "1"})
+        assert got.ok, got.status
+        path = os.path.join(OUT, f"demo101-{T}.lectern.zip"); open(path, "wb").write(got.body())
+        name = re.search(r'filename="?([^";]+)', got.headers.get("content-disposition", "")).group(1) if "filename" in got.headers.get("content-disposition", "") else f"demo101-{T}.lectern.zip"
         assert name == f"demo101-{T}.lectern.zip", name
         z = zipfile.ZipFile(path)
         assert json.loads(z.read("priv/grades.json"))["students"] == [] and "priv/midterm/exam.json" in z.namelist()

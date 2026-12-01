@@ -63,15 +63,15 @@ def main():
         tp.wait_for_selector("#lt-team .lt-orow"); tp.wait_for_timeout(500)
         assert tp.evaluate("location.hash") == "#/~chandra/csc258/f26", tp.evaluate("location.hash")
         tp.evaluate("location.hash = '#/'")
-        tp.wait_for_selector(".lt-card[data-k]"); tp.screenshot(path=f"{OUT}/t03-ta-home.png")
-        cards = tp.eval_on_selector_all(".lt-card[data-k] .lt-strip", "els => els.map(e => e.innerText.replace(/\\n/g, ' '))")
+        tp.wait_for_selector(".lt-ochip[data-k]"); tp.screenshot(path=f"{OUT}/t03-ta-home.png")
+        cards = tp.eval_on_selector_all(".lt-ochip[data-k]", "els => els.map(e => e.getAttribute('aria-label') + ' ' + e.innerText.replace(/\\n/g, ' '))")
         print("TA's home:", cards)
-        assert len(cards) == 1 and "csc258/f26" in cards[0] and "TA" in cards[0], cards     # not csc108
-        tp.click(".lt-card[data-k='0']"); tp.wait_for_selector("#lt-team .lt-orow")
+        assert len(cards) == 1 and "csc258 f26" in cards[0] and "TA" in cards[0], cards     # not csc108
+        tp.click(".lt-ochip[data-k='0']"); tp.wait_for_selector("#lt-team .lt-orow")
         assert tp.evaluate("location.hash") == "#/~chandra/csc258/f26"
-        assert not tp.query_selector("[data-part='settings']") and not tp.query_selector("#lt-del-off") and not tp.query_selector("#lt-accom")
+        assert not tp.query_selector("[data-part='settings']") and not tp.query_selector("#lt-del-off") and not tp.query_selector("[data-tile='accom']")
         tp.screenshot(path=f"{OUT}/t04-ta-offering.png", full_page=True)
-        tp.click("[data-part='book']"); tp.wait_for_selector("body.lt-tool-grades"); tp.wait_for_timeout(1200)
+        tp.click("[data-tile='book']"); tp.wait_for_selector("body.lt-tool-grades"); tp.wait_for_timeout(1200)
         print("TA path:", tp.inner_text("#lt-path").replace("\n", " "))
         before = json.loads(srv.text("priv", "csc258/f26/grades.json"))
         sid = before["students"][0]["num"]
@@ -89,7 +89,7 @@ def main():
         tp.screenshot(path=f"{OUT}/t05-ta-mark-saved.png")
         # A change to an evaluation isn't saved: Lectern says so first, and only the marks go.
         tp.evaluate("location.hash = '#/~chandra/csc258/f26/evaluations'"); tp.wait_for_timeout(1200)
-        tp.click(G + ".erow:has(.er-kind:text-is('Midterm 1'))"); tp.wait_for_timeout(600)
+        tp.click(G + ".erow[data-id]:has(.kit-row-t:text-matches('^Midterm 1'))"); tp.wait_for_timeout(600)
         tp.screenshot(path=f"{OUT}/t06a-ta-eval.png")
         w = tp.query_selector(G + "input[data-ed='weight'], " + G + "input[data-bind$='weight'], " + G + "input[data-f='weight']")
         print("weight field:", bool(w))
@@ -108,7 +108,7 @@ def main():
         ip.wait_for_selector("#lt-team .lt-orow"); ip.wait_for_timeout(500)
         print("instructor lands on:", ip.evaluate("location.hash"))
         assert ip.evaluate("location.hash") == "#/~chandra/csc258/f26"
-        assert ip.query_selector("#lt-accom") and ip.query_selector("#lt-team-new")
+        assert ip.query_selector("[data-tile='accom']") and ip.query_selector("#lt-team-new")
         ip.screenshot(path=f"{OUT}/t07-instructor.png", full_page=True)
         b.close()
     print("\n".join(errors) or "no page errors")

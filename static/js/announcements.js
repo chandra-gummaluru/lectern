@@ -106,15 +106,27 @@ export function announcementsPage(ctx, r) {
   function drawList() {
     renderPath([...steps, { label: "Announcements" }]);
     const list = st.data.items.slice().sort((x, y) => timeOf(y) - timeOf(x));
+    // One list (the Kit's): its count row holds the search and Add an Announcement. Each row: when, who it's for,
+    // whether it's scheduled; then the start of what it says.
+    const gname = id => (((st.groups || []).find(g => String(g.id) === id) || {}).name || "");
+    const who = x => { const G = groupsOf(x).map(gname).filter(Boolean); return G.length ? G.join(", ") : "Everyone"; };
+    const q = (st.q || "").trim().toLowerCase(), shown = list.filter(x => !q || `${x.title} ${plain(x.body)}`.toLowerCase().includes(q));
     pageHTML(`<div class="lt-in"><div class="lx">
-      <div class="lx-head"><h1>Announcements</h1><span class="spacer"></span>${status$()}${mayAdd() ? `<button type="button" class="lx-btn add" id="an-new">${ICON.plus}New Announcement</button>` : ""}</div>
+      <div class="lx-head"><h1>Announcements</h1><span class="spacer"></span>${status$()}</div>
+      <p class="lx-lede">News for the class. Each one goes in the week of its date on the course page, and is emailed to the students it's for.</p>
       ${taNote()}
-      ${list.length ? `<div class="lx-list">${list.map(x => `<div class="lx-row lx-ann hd-row" style="--c:${COLOR}" data-an="${esc(x.id)}" role="button" tabindex="0">
-          <span class="lx-kicon" aria-hidden="true">${MEGAPHONE}</span>
-          <div class="lx-main hd-main"><div class="hd"><p class="lx-kind">Announcement</p><h3>${esc(x.title || "Untitled")}</h3>
-            <p class="lx-when">${esc(whenOf(x))}</p></div>${plain(x.body) ? `<p class="lx-clip">${esc(plain(x.body))}</p>` : ""}</div></div>`).join("")}</div>`
-        : `<div class="lx-empty">No announcements yet.${edit ? " Write the first one: the course page shows it in the week of its date." : ""}</div>`}
+      <div class="kit-list lx-klist"><div class="kit-count"><span>${list.length} announcement${list.length === 1 ? "" : "s"}</span><div class="kit-tools">
+        ${list.length > 3 ? `<label class="kit-find"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" id="an-find" placeholder="Search announcements" value="${esc(st.q || "")}"></label>` : ""}
+        ${mayAdd() ? `<button type="button" class="lt-btn add" id="an-new">${ICON.plus}Add an Announcement</button>` : ""}</div></div>
+      ${shown.map(x => `<div class="kit-row lx-ann" data-an="${esc(x.id)}" role="button" tabindex="0">
+          <span class="kit-row-ic">${MEGAPHONE}</span>
+          <div class="kit-row-main"><div class="kit-row-t">${esc(x.title || "Untitled")}</div>
+            <div class="kit-row-m">${esc([whenOf(x), who(x)].join(" · "))}</div>${plain(x.body) ? `<div class="kit-row-m lx-clip">${esc(plain(x.body))}</div>` : ""}</div>
+          ${later(x) ? `<div class="kit-row-r"><span class="kit-pill grey">Scheduled</span></div>` : ""}</div>`).join("")}
+      ${list.length ? (shown.length ? "" : `<div class="kit-empty">No announcement matches.</div>`) : `<div class="kit-empty">No announcements yet.${edit ? " Write the first one: the course page shows it in the week of its date." : ""}</div>`}</div>
     </div></div>`);
+    const f = $("#an-find");
+    if (f) f.oninput = () => { st.q = f.value; const at = f.selectionStart; drawList(); const g = $("#an-find"); g.focus(); g.setSelectionRange(at, at); };
     document.querySelectorAll("[data-an]").forEach(b => {
       const open = () => go({ page: "announcements", c, t, a: b.dataset.an });
       b.onclick = e => { if (e.target.closest("a, button")) return; open(); };

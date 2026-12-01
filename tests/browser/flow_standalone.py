@@ -25,7 +25,7 @@ def main():
         ctx.route("https://cdnjs.cloudflare.com/**", lambda r: r.abort())
         ctx.route("https://fonts.googleapis.com/**", lambda r: r.abort())
         page = ctx.new_page()
-        page.on("pageerror", lambda e: errors.append(f"pageerror: {e}"))
+        page.on("pageerror", lambda e: errors.append(f"pageerror: {e} {e.stack}"))
         shot = lambda n: page.screenshot(path=f"{OUT}/{n}.png")
         path = lambda: page.inner_text("#pathbar").replace("\n", " ")
         page.goto(BASE + "tools/grades.html")

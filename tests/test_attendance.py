@@ -90,3 +90,21 @@ def test_a_students_attendance(gh):
     g = lambda n: me.get(f"/api/attendance/student?owner=chandra&offering=csc258/f26&num={n}").get_json()["evals"]
     assert g("1001")["mt"]["in"]["by"] == "Chandra Gummaluru" and g("1001")["a1"]["in"] is None and "l1" not in g("1001")
     assert g("1002")["mt"]["in"] is None
+
+
+def test_taken_per_session_and_taken_out_by_who(gh):
+    """Each scanning is for one of the evaluation's Sessions (its slot: "e", or a dates or sittings row's id);
+    an instructor takes out everything one person scanned for one Session, and nothing else."""
+    me, sam = gh.client, ta(gh)
+    a = P(sam, "/start", slot="e").get_json()["session"]; P(sam, "/mark", session=a["id"], student="1001")
+    b = P(sam, "/start", slot="alt1").get_json()["session"]; P(sam, "/mark", session=b["id"], student="1002")
+    P(me, "/start")                                                             # no slot: session 1
+    o = me.get("/api/attendance?owner=chandra&offering=csc258/f26&e=mt").get_json()
+    assert sorted((s["slot"], s["count"]) for s in o["sessions"]) == [("alt1", 1), ("e", 0), ("e", 1)]
+    assert P(me, "/start", slot="no good!").status_code == 400
+    sid = next(s for s in o["sessions"] if s["by"] == "Sam Patel")["uid"]
+    assert P(sam, "/delete", slot="e", by=sid).status_code == 403                 # a TA: no
+    assert P(me, "/delete", slot="e", by=sid).get_json()["removed"] == 1          # Sam's for session 1, not for alt1
+    o = me.get("/api/attendance?owner=chandra&offering=csc258/f26&e=mt").get_json()
+    assert o["total"] == 1 and sorted(s["slot"] for s in o["sessions"]) == ["alt1", "e"]
+    assert P(me, "/delete", slot="e", by=sid).status_code == 404

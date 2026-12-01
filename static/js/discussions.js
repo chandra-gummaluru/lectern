@@ -41,8 +41,8 @@ export function discussionsPage({ $, esc, pageHTML, go, api, renderPath, steps, 
   renderPath([...steps, { label: "Discussions" }]);
   const S = discussionsPage.S = discussionsPage.S && discussionsPage.S.key === `${handle}/${c}/${t}` ? discussionsPage.S : { key: `${handle}/${c}/${t}`, show: "open", item: "", q: "" };
   pageHTML(`<div class="lt-in lt-dc-page"><div class="lx"><div class="lx-head"><h1>Discussions</h1></div>
-    <p class="lx-help">Students' posts on the course page, from every evaluation, activity and announcement. You answer them here: students see your replies on the course page.</p></div>
-    <div class="hb lt-dc" id="dc-all"><p class="dc-none">Reading the discussions…</p></div></div>`);
+    <p class="lx-lede">Students' posts on the course page, from every evaluation, activity and announcement. Students see your replies there.</p></div>
+    <div id="dc-all"><div class="kit-list"><div class="kit-empty">Reading the discussions…</div></div></div></div>`);
   let D = null;
   const box = () => $("#dc-all");
   const nameOf = tg => { const n = (D.names || {})[tg]; return n ? `${n.name}${n.title && n.kind === "eval" && n.title !== n.name ? ` / ${n.title}` : ""}` : KIND[tg.split(":")[0]] || "Discussion"; };
@@ -56,24 +56,26 @@ export function discussionsPage({ $, esc, pageHTML, go, api, renderPath, steps, 
       .filter(p => !S.item || p.target === S.item)
       .filter(p => { const w = `${p.title} ${plain(p.body)} ${p.who && p.who.name} ${p.who && p.who.real || ""} ${nameOf(p.target)}`.toLowerCase(); return qs.every(x => w.includes(x)); })
       .sort((x, y) => (S.show === "open" ? x.at - y.at : y.last - x.last));
-    b.innerHTML = `<section class="dc"><div class="dc-head"><h2 class="ec-sec dc-title">${S.show === "open" ? "Unanswered" : S.show === "all" ? "All posts" : "Removed"} <span>· ${L.length} post${L.length === 1 ? "" : "s"}</span></h2>
-        <div class="dc-tools"><label class="dc-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg><input type="search" placeholder="Search posts" aria-label="Search posts" value="${esc(S.q)}"></label>
-          <select class="lt-dc-item" aria-label="Which item"><option value="">Everything</option>${items.map(tg => `<option value="${esc(tg)}"${S.item === tg ? " selected" : ""}>${esc(`${KIND[tg.split(":")[0]]}: ${nameOf(tg)}`)}</option>`).join("")}</select>
-          <div class="dc-sort" role="tablist"><button data-show="open" aria-pressed="${S.show === "open"}">Unanswered${open.length ? ` ${open.length}` : ""}</button><button data-show="all" aria-pressed="${S.show === "all"}">All</button></div></div></div>
-      <div class="dc-threads">${L.map(p => { const w = p.who;
-        return `<div class="dc-t${w && w.team ? " dc-team" : ""}${p.removed || p.deleted ? " gone" : ""}">
-          <span class="dc-vote dc-up dc-ro"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V6M6 11l6-6 6 6"/></svg><b>${p.votes}</b></span>
-          <button class="dc-t-b" data-open="${esc(p.target)}|${p.id}">
-            <span class="dc-t-flags"><span class="lt-dc-where">${CHAT}Discussion Post</span>${p.answered ? "" : `<span class="lt-dc-open">Unanswered</span>`}${p.removed ? `<span class="dc-flag">Removed</span>` : ""}${p.deleted ? `<span class="dc-flag">Deleted by its author</span>` : ""}</span>
-            <b class="dc-t-title">${esc(p.title || "(untitled)")}<span class="lt-dc-of"> / ${esc(nameOf(p.target))}</span></b>
-            <span class="dc-t-meta">${w ? `${w.team ? `<span class="dc-staffname">${esc(w.name)}</span>` : esc(w.name)}${w.real ? ` <i class="dc-real">${esc(w.real)}</i>` : ""} · ` : ""}${ago(p.at)} · ${p.comments} comment${p.comments === 1 ? "" : "s"}</span>
-            ${p.body ? `<span class="dc-t-clip">${esc(plain(p.body))}</span>` : ""}
-          </button></div>`; }).join("") || `<p class="dc-none">${S.show === "open" ? (D.posts.length ? "Nothing unanswered: every post has a reply from the teaching team." : "No posts yet.") : qs.length || S.item ? "No posts match." : "No posts yet."}</p>`}</div></section>`;
+    // One list (the Kit's): its count row holds the search, which item and Unanswered / All. Each post a row: the
+    // poster's face, its title / what it's under, who, when and how many replies; Unanswered (or Removed).
+    const ini = n => { n = String(n || "?"); return (n.includes(",") ? n.split(",").reverse().join(" ") : n).split(/\s+/).filter(Boolean).map(x => x[0]).slice(0, 2).join("").toUpperCase(); };
+    b.innerHTML = `<div class="kit-list lt-dc-list"><div class="kit-count"><span>${L.length} post${L.length === 1 ? "" : "s"}</span><div class="kit-tools">
+        <label class="kit-find dc-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg><input type="search" placeholder="Search posts" aria-label="Search posts" value="${esc(S.q)}"></label>
+        <select class="lt-dc-item" aria-label="Which item"><option value="">Everything</option>${items.map(tg => `<option value="${esc(tg)}"${S.item === tg ? " selected" : ""}>${esc(`${KIND[tg.split(":")[0]]}: ${nameOf(tg)}`)}</option>`).join("")}</select>
+        <div class="kit-seg dc-sort" role="tablist"><button data-show="open" aria-pressed="${S.show === "open"}">Unanswered${open.length ? ` ${open.length}` : ""}</button><button data-show="all" aria-pressed="${S.show === "all"}">All</button></div></div></div>
+      ${L.map(p => { const w = p.who, name = w ? w.name : "";
+        return `<div class="kit-row lt-dc-row${p.removed || p.deleted ? " gone" : ""}" data-open="${esc(p.target)}|${p.id}" role="button" tabindex="0">
+          <span class="kit-av${w && w.team ? " team" : ""}" aria-hidden="true">${esc(ini(name))}</span>
+          <div class="kit-row-main"><div class="kit-row-t">${esc(p.title || "(untitled)")}<span class="of"> / ${esc(nameOf(p.target))}</span></div>
+            <div class="kit-row-m">${esc([name + (w && w.real ? ` (${w.real})` : ""), ago(p.at), `${p.comments} repl${p.comments === 1 ? "y" : "ies"}`, p.votes ? `${p.votes} vote${p.votes === 1 ? "" : "s"}` : ""].filter(Boolean).join(" · "))}</div></div>
+          <div class="kit-row-r">${p.removed ? `<span class="kit-pill grey">Removed</span>` : p.deleted ? `<span class="kit-pill grey">Deleted</span>` : p.answered ? "" : `<span class="kit-pill">Unanswered</span>`}</div></div>`; }).join("")
+        || `<div class="kit-empty">${S.show === "open" ? (D.posts.length ? "Nothing unanswered: every post has a reply from the teaching team." : "No posts yet.") : qs.length || S.item ? "No posts match." : "No posts yet."}</div>`}</div>`;
     const inp = b.querySelector(".dc-search input");
     inp.oninput = () => { S.q = inp.value; const at = inp.selectionStart; draw(); const i = box().querySelector(".dc-search input"); i.focus(); i.setSelectionRange(at, at); };
     b.querySelector(".lt-dc-item").onchange = e => { S.item = e.target.value; draw(); };
     b.querySelectorAll("[data-show]").forEach(x => { x.onclick = () => { S.show = x.dataset.show; draw(); }; });
-    b.querySelectorAll("[data-open]").forEach(x => { x.onclick = () => { const [tg, id] = x.dataset.open.split("|"); go({ page: "discuss", c, t, tg, id }); }; });
+    b.querySelectorAll("[data-open]").forEach(x => { const o = () => { const [tg, id] = x.dataset.open.split("|"); go({ page: "discuss", c, t, tg, id }); };
+      x.onclick = o; x.onkeydown = e => { if ((e.key === "Enter" || e.key === " ") && e.target === x) { e.preventDefault(); o(); } }; });
   }
   api(`${A}/discussion/all`).then(d => { if (!here()) return; D = d; draw(); }, e => { const b = box(); if (b) b.innerHTML = `<p class="dc-none">${esc(e.message)}</p>`; });
 }

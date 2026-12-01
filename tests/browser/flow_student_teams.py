@@ -59,13 +59,12 @@ def main():
         shot(page, "401-group-teams-on")
         # An evaluation in the group says its teams are the group's.
         page.click(".lt-step:has-text('Evaluations')"); page.wait_for_selector(G + ".erow[data-id='l3']")
-        page.click(G + ".erow[data-id='l3']"); page.wait_for_selector(G + "[data-tm-slot] .btn")
+        page.click(G + ".erow[data-id='l3']"); page.wait_for_selector(G + "[data-tm-slot] [data-tm='group']")
         print("Lab 3:", page.inner_text(G + "[data-tm-slot]"))
-        assert "teams of Labs" in page.inner_text(G + "[data-tm-slot]")
-        page.click(G + "[data-tm-slot] .btn.main"); page.wait_for_selector(".stm-lede")
-        assert re.search(r"#/csc258/f26/student-teams/\d+$", page.url), page.url
-        meta = page.inner_text(".stm-lede"); print("teams page:", meta)
-        assert "every evaluation in Labs (8)" in meta and "Students make them" in meta and "teams of 2" in meta
+        assert "Decided by its evaluation group, Labs" in page.inner_text(G + "[data-tm-slot]")
+        page.click(G + "[data-tm-slot] [data-tm='group']"); page.wait_for_selector(G + "[data-tm-slot] .stm-list")   # back to Labs: its teams, right there
+        assert page.input_value(G + "[data-tm-slot] [data-tm='max']") == "2" and page.inner_text(G + "[data-tm-slot] [data-tm='lock']").strip() == "Always"
+        assert "0 teams" in page.inner_text(G + "[data-tm-slot] .kit-count")
 
         # 2. Two students sign in to the course page; the first makes a team on Lab 1's page, the second joins with its code.
         H = {"X-Lectern": "1", "Origin": srv.base.rstrip("/")}
@@ -103,25 +102,34 @@ def main():
         assert z.inner_text(".tm-row .tm-mine b") == "Night Owls"
 
         # 3. Lectern: the team is there; place everyone else (teams of 2).
-        page.reload(); page.wait_for_selector(".stm-g")
+        page.goto(srv.base + "#/csc258/f26/evaluations"); page.reload(); page.wait_for_selector(G + ".erow[data-act='ed-group'][data-id='glab']")
+        page.click(G + ".erow[data-act='ed-group'][data-id='glab']"); page.wait_for_selector(G + "[data-tm-slot] .kit-count:has-text('1 team')")
         shot(page, "404b-teams-page")
-        assert page.input_value(".stm-g input.stm-tname") == "Night Owls"
-        assert page.locator(".stm-loosebox .stm-card").count() == len(enrolled) - 2 and page.locator(".stm-note").count() == 1   # the warning, with its icon
-        page.click("#stm-fill"); page.wait_for_timeout(1200)
-        nteams = page.locator(".stm-g").count(); print("teams after placing:", nteams)
-        assert nteams == (len(enrolled) + 1) // 2 and page.locator(".stm-loosebox").count() == 0
+        L = G + "[data-tm-slot] "
+        page.fill(L + "[data-tm='find']", "night"); page.wait_for_selector(L + ".stm-trow")   # found: the team the students made
+        assert page.inner_text(L + ".stm-trow .kit-row-t") == "Night Owls" and page.locator(L + ".stm-lrow").count() == 0
+        page.fill(L + "[data-tm='find']", ""); page.wait_for_selector(L + ".stm-lrow")
+        assert f"{len(enrolled) - 2} students" in page.inner_text(L + ".kit-ghead"), page.inner_text(L + ".kit-ghead")   # Without a Team
+        page.click(L + "[data-tm='fill']"); page.wait_for_selector(L + ".kit-ghead", state="detached"); page.wait_for_timeout(500)
+        nteams = int(page.inner_text(L + ".kit-count > span").split()[0]); print("teams after placing:", nteams)
+        assert nteams == (len(enrolled) + 1) // 2
         shot(page, "405-everyone-placed")
-        # Move someone: their team's page lets you pick where.
-        # Drag a student from the second team onto the first; then Move one into a new team.
-        who = page.locator(".stm-g").nth(1).locator(".stm-card").first.get_attribute("data-num")
-        page.locator(".stm-g").nth(1).locator(".stm-card").first.drag_to(page.locator(".stm-g").nth(0).locator(".stm-subs"))
-        page.wait_for_timeout(1200)
-        assert page.locator(f".stm-g >> nth=0 >> .stm-card[data-num='{who}']").count() == 1, "dragged into the first team"
-        shot(page, "405b-dragged")
-        page.locator(".stm-g").nth(1).locator("[data-move]").first.click(); page.wait_for_selector(".stm-picks")
+        sets = lambda: page.request.get(srv.base + "api/student-teams/chandra/csc258/f26", headers={"X-Lectern": "1"}).json()["sets"]
+        # Open the second team: its members as chips. Take one out (Without a Team again), then add them to the first team.
+        page.locator(L + ".stm-trow").nth(1).click(); page.wait_for_selector(L + ".stm-trow.open .stm-chip")
+        shot(page, "405b-opened")
+        who = page.locator(L + ".stm-trow.open [data-out]").first.get_attribute("data-out")
+        page.locator(L + ".stm-trow.open [data-out]").first.click(); page.wait_for_selector(L + f"[data-put='{who}']")
+        first = sets()[0]["teams"][0]
+        page.select_option(L + f"[data-put='{who}']", str(first["id"])); page.wait_for_selector(L + f"[data-put='{who}']", state="detached")
+        assert who in [t_ for t_ in sets()[0]["teams"] if t_["id"] == first["id"]][0]["members"], "added to the first team"
+        # Another out, into A New Team.
+        page.locator(L + ".stm-trow").nth(2).click(); page.wait_for_selector(L + ".stm-trow.open [data-out]")
+        two = page.locator(L + ".stm-trow.open [data-out]").first.get_attribute("data-out")
+        page.locator(L + ".stm-trow.open [data-out]").first.click(); page.wait_for_selector(L + f"[data-put='{two}']")
         shot(page, "406-move")
-        page.click(".stm-picks [data-to='new']"); page.wait_for_timeout(1000)
-        assert page.locator(".stm-g").count() == nteams + 1
+        page.select_option(L + f"[data-put='{two}']", "new"); page.wait_for_selector(L + f"[data-put='{two}']", state="detached")
+        assert len(sets()[0]["teams"]) == nteams + 1
 
         # 4. The Gradebook: Lab 1, By Team; a team's mark goes to each of its students, tagged with the team.
         page.goto(srv.base + "#/csc258/f26/gradebook")
@@ -156,9 +164,9 @@ def main():
         page.check(G + "[data-tm-slot] [data-tm='on']"); page.wait_for_selector(G + "[data-tm-slot] [data-mode='staff']")
         page.click(G + "[data-tm-slot] [data-mode='staff']"); page.wait_for_timeout(1200)
         expect(page.locator(G + "[data-tm-slot] [data-mode='staff']")).to_have_attribute("aria-pressed", "true")
-        assert page.locator(G + "[data-tm-slot] [data-tm='lock']").count() == 0
+        assert page.inner_text(G + "[data-tm-slot] [data-tm='lock']").strip() == "None", "students can't change them"
         shot(page, "409-a1-teams")
-        page.click(G + "[data-tm-slot] .btn.main"); page.wait_for_selector("#stm-fill"); page.click("#stm-fill"); page.wait_for_timeout(1000)
+        page.click(G + "[data-tm-slot] [data-tm='fill']"); page.wait_for_selector(G + "[data-tm-slot] .kit-ghead", state="detached")
         a.goto(srv.base + "c/chandra/csc258/f26/#evaluation/a1"); a.reload(); a.wait_for_selector(".tm-row .tm-mine b")
         print("A1:", a.inner_text(".tm-row .tm-box"))
         assert a.locator(".tm-row [data-tm-act]").count() == 0 and a.locator(".tm-row code").count() == 0

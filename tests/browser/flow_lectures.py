@@ -31,9 +31,9 @@ def main():
         me = ctx.new_page()
         me.on("pageerror", lambda e: errors.append(f"pageerror: {e}"))
         srv.sign_in(me, hash="#/csc258/f26")
-        me.wait_for_selector("#lt-lectures")
+        me.wait_for_selector("[data-tile='lectures']")
         me.screenshot(path=f"{OUT}/180-offering.png")
-        me.click("#lt-lectures")
+        me.click("[data-tile='lectures']")
         me.wait_for_selector(".lx-group")
         assert me.locator(".lx-group").count() == 12 and me.locator(".lx-break").count() == 1
         assert "Activities" in me.inner_text("#lt-path")

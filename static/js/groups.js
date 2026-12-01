@@ -162,9 +162,9 @@ export async function groupsCard(ctx, c, t) {
   const count = id => S.filter(s => !s.dropped && (s.groups || []).includes(id)).length;
   const groups = sortSections(G.data.groups);
   box.innerHTML = `<div class="lt-st-head"><p class="lt-part-text">The course's lecture, tutorial and lab sections, e.g. LEC0101, with their weekly times. A student is in one section of each type; who runs each is set on their page in the teaching team.</p>
-      ${lead ? `<div class="lt-st-acts"><button type="button" class="lt-btn add" id="lt-group-new">${ICON.plus}Add a Section</button></div>` : ""}</div>
-    ${groups.length ? `<div class="lt-olist lt-groups">${groups.map(g => { const n = count(g.id), k = sectionKind(g); return `<div class="lt-orow lt-user lt-sec-row"><button type="button" class="lt-user-who lt-user-open" data-group="${esc(g.id)}"><span class="lt-sec-ic" aria-hidden="true">${SECTION_ICON[k]}</span><span class="lt-sec-t"><small>${esc(SECTION_NAME[k])}</small><b>${esc(sectionLabel(g))}</b><span>${esc(sectionLine(g))}</span></span></button>
-      <span class="lt-orow-r lt-group-n">${n} student${n === 1 ? "" : "s"}</span></div>`; }).join("")}</div>` : `<p class="lt-hint">No sections yet.</p>`}`;
+      </div>
+    <div class="lt-olist lt-groups kit-list"><div class="kit-count"><span>${groups.length} section${groups.length === 1 ? "" : "s"}</span>${lead ? `<div class="kit-tools"><button type="button" class="lt-btn add" id="lt-group-new">${ICON.plus}Add a Section</button></div>` : ""}</div>${groups.length ? `${groups.map(g => { const n = count(g.id), k = sectionKind(g); return `<div class="lt-orow lt-user lt-sec-row"><button type="button" class="lt-user-who lt-user-open" data-group="${esc(g.id)}"><span class="lt-sec-ic" aria-hidden="true">${SECTION_ICON[k]}</span><span class="lt-sec-t"><small>${esc(SECTION_NAME[k])}</small><b>${esc(sectionLabel(g))}</b><span>${esc(sectionLine(g))}</span></span></button>
+      <span class="lt-orow-r lt-group-n">${n} student${n === 1 ? "" : "s"}</span></div>`; }).join("")}` : `<div class="kit-empty">No sections yet.</div>`}</div>`;
   box.querySelectorAll("[data-group]").forEach(b => { b.onclick = () => go({ page: "groups", c, t, g: b.dataset.group }); });
   const add = box.querySelector("#lt-group-new");
   if (add) add.onclick = () => modal(`<h2>Add a Section</h2>

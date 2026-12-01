@@ -92,7 +92,7 @@ def main():
 
         # 4. Staff: the Accommodations.
         sp = browser("staff@utoronto.ca")
-        sp.evaluate("location.hash = '#/~chandra/csc258/f26'"); sp.wait_for_selector("#lt-accom")
+        sp.evaluate("location.hash = '#/~chandra/csc258/f26'"); sp.wait_for_selector("[data-tile='accom']")
         print("4 staff see the Accommodations")
         b.close()
     print("\n".join(errors) or "no page errors")

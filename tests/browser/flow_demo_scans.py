@@ -23,20 +23,24 @@ def main():
         G = "[data-lt-tool='grades'] "
         me.evaluate(f"location.hash = '#/{off}/evaluations'"); me.evaluate("location.reload()")
         me.wait_for_selector(G + ".erow[data-id='mt']", timeout=20000); me.click(G + ".erow[data-id='mt']")
-        L = G + ".editor[data-eval='mt'] [data-scan-list] "
+        me.wait_for_selector(G + ".editor[data-eval='mt'] #sc-grade", timeout=30000)
+        slot = G + ".editor[data-eval='mt'] [data-scan-slot]"
+        print("sections:", me.locator(G + ".editor[data-eval='mt'] h3.ed-sec").all_inner_texts(), "| marking:", " ".join(me.inner_text(slot).split()))
+        me.locator(slot).first.scroll_into_view_if_needed(); me.screenshot(path=f"{OUT}/demo-scans-0-scripts.png")
+        assert "Edit Test Script" in me.inner_text(G + ".editor[data-eval='mt'] .ef-list")   # Files and Links: the script, then its PDFs
+        secs = [x.strip().title() for x in me.locator(G + ".editor[data-eval='mt'] h3.ed-sec").all_inner_texts()]
+        assert "Marks" not in secs and "Scripts And Scans" not in secs, secs
+        me.click(G + ".editor[data-eval='mt'] #sc-grade")                                   # Grade: the Grading page
+        L = ".sc-marker "
         me.wait_for_selector(L + ".sc-qlist:not(.off) [data-gq]", timeout=180000)
         me.wait_for_selector(L + ".sc-scan-row .sc-spin", state="detached", timeout=180000)
         me.wait_for_timeout(500)
-        slot = G + ".editor[data-eval='mt'] [data-scan-slot]"
-        print("scripts:", me.locator(G + ".editor[data-eval='mt'] h3.ed-sec").all_inner_texts(), "| slot:", me.locator(slot).count() and " ".join(me.inner_text(slot).split()))
-        me.locator(slot).first.scroll_into_view_if_needed() if me.locator(slot).count() else None
-        me.screenshot(path=f"{OUT}/demo-scans-0-scripts.png")
+        me.screenshot(path=f"{OUT}/demo-scans-0b-grading.png", full_page=True)
         scanned = " ".join(me.inner_text(L + ".sc-scan-row").split())
         print("scanned:", scanned)
+        me.locator("#lt-path button", has_text="Test 1").first.click(); me.wait_for_selector(slot + " .sc-mark:has-text('10 of 30 booklets scanned')", timeout=15000)   # back on Test 1: Marking says so too
+        me.click(G + ".editor[data-eval='mt'] #sc-grade"); me.wait_for_selector(L + ".sc-qlist [data-gpk]", timeout=15000)
         assert "10 / 30 scanned" in scanned, scanned
-        secs = [x.strip().title() for x in me.locator(G + ".editor[data-eval='mt'] h3.ed-sec").all_inner_texts()]
-        assert secs.index("Scripts And Scans") + 1 == secs.index("Marks"), secs        # its script, then its marks
-        assert "Edit Test Script" in me.inner_text(slot)
         assert not me.query_selector(L + "[data-assign]"), "no Assign Graders button: the dropdowns are there"
         assert me.locator(L + "[data-gpk]").count() >= 10, "a graders dropdown on each question (the demo has a TA)"
         me.locator(L).scroll_into_view_if_needed(); me.screenshot(path=f"{OUT}/demo-scans-1.png")

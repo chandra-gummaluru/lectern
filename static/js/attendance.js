@@ -1,12 +1,12 @@
-/* Attendance: who was there for a test, taken by the teaching team scanning students' ID cards with a phone's
-   camera (server/attendance.py). A section of the evaluation's editor, above Grading (the test card's Take
-   Attendance button opens it).
+/* Attendance: who was there for a test, a lab or another session, taken by the teaching team scanning students'
+   ID cards with a phone's camera (server/attendance.py).
 
-   + Take Attendance (with Session Information: the room, or the last names you're taking) begins your session;
-   each card held up shows who it is (by its printed name and number, read with OCR), and Correct puts them in.
-   Not Them (or Enter by Hand) finds the student by name or number: the best match, and Correct. A student is in once, whoever scans them: the second time says who entered them.
-   Leaving the page ends your session, with its count. The section shows every session (each person's, with its
-   note and count) and the total, as they happen. */
+   It's taken per Session (the evaluation editor's Sessions, in grade-builder.html): each row has Take Attendance
+   and, once anyone has scanned for it, "98 of 106 in · Ana 52 · Sam 46" (attendRows). Take Attendance starts
+   your scanning for that row and opens the scanner page (mountAttendance): each card held up shows who it is (by
+   its printed name and number, read with OCR), and Correct puts them in. Not Them (or Enter by Hand) finds the
+   student by name or number. A student is in once, whoever scans them: the second time says who entered them.
+   Leaving the page ends your scanning, with its count. */
 
 const SVG = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 export const ATTEND_ICON = SVG('<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1"/><path d="m9 13 2 2 4-4.5"/>');
@@ -45,63 +45,23 @@ function cardFrame(v, cv) {
   return cv;
 }
 
-// The evaluation editor's Attendance section (above Grading): mounted once per evaluation (Lectern.attendanceEl)
-// and kept, so the editor redrawing (as you change things) doesn't stop the camera.
-// Two ways: the section (scan: false), with the total, + Take Attendance and the sessions; and the page that taking it
-// opens (scan: true), with the camera, until you leave it (which ends your session).
-export function mountAttendance(host, { esc, toast, api, owner, c, t, e, scan = false, onScan = () => {}, onDone: done = () => {}, path = () => {} }) {
+// The scanner page (Take Attendance on a Session's row opens it), with the camera, until you leave it (which ends
+// your scanning). onDone: there's no scanning of yours going on (back to the evaluation).
+export function mountAttendance(host, { esc, toast, api, owner, c, t, e, onDone: done = () => {}, path = () => {} }) {
   const Q = `owner=${encodeURIComponent(owner)}&offering=${encodeURIComponent(`${c}/${t}`)}&e=${encodeURIComponent(e)}`;
   const B = x => ({ owner: owner || undefined, offering: `${c}/${t}`, e, ...x });
-  let O = null, S = null, timer = 0, cam = null, busy = false, polling = false;
+  let O = null, S = null, timer = 0, cam = null, busy = false;
   const $ = s => host.querySelector(s);
   const onDone = () => { clearTimeout(timer); stopCam(); host.innerHTML = ""; done(); };   // (the page: its camera off, and gone)
   const here = () => host.isConnected;
-  if (!scan) host.classList.add("at-sec");
   // Its typing is its own: not the editor's (which would take it as a change to the gradebook).
   ["input", "change", "keydown"].forEach(k => host.addEventListener(k, ev => ev.stopPropagation()));
   host.innerHTML = `<p class="ed-help">Reading attendance…</p>`;
 
   const load = () => api(`/api/attendance?${Q}`).then(d => { O = d; return d; });
-  function poll() { if (scan && !S) return; clearTimeout(timer); polling = true; timer = setTimeout(() => { if (!here()) { polling = false; return; } load().then(() => { if (S) drawCounts(); else refreshOverview(); poll(); }, () => poll()); }, 5000); }
+  function poll() { if (!S) return; clearTimeout(timer); timer = setTimeout(() => { if (!here()) return; load().then(() => { drawCounts(); poll(); }, () => poll()); }, 5000); }
 
-  // ── The overview: the total; a new session's information and + Take Attendance (or, yours still going, Continue
-  // Scanning); and every session. It's kept up to date in place, so what's being typed stays. ──
-  const metaHTML = () => `${O.total} of ${O.enrolled} students in · ${O.sessions.length} session${O.sessions.length === 1 ? "" : "s"}`;
-  const sessHTML = () => O.sessions.length ? `<div class="at-sess">${O.sessions.slice().reverse().map(s => `<div class="at-row${s.stopped ? "" : " live"}">
-      <span class="lt-cmt-av" aria-hidden="true">${esc(ini(s.by))}</span>
-      <div class="at-rb"><p><b>${esc(s.note || s.by)}</b></p><p class="at-when">${s.note ? `${esc(s.by)} · ` : ""}${s.stopped ? `${hm(s.started)}–${hm(s.stopped)}` : `<span class="at-dot"></span>Scanning now, since ${hm(s.started)}`} · ${s.count} student${s.count === 1 ? "" : "s"} in</p></div>${O.canDelete ? `<button type="button" class="lx-ic quiet at-del" data-at-del="${s.id}" title="Delete this session (and the ${s.count} student${s.count === 1 ? "" : "s"} it put in)" aria-label="Delete this session">${TRASH}</button>` : ""}</div>`).join("")}</div>`
-    : `<p class="ed-help">No one has taken attendance yet. Each person who takes it starts their own session, so each has its own count.</p>`;
   const mine = () => O.sessions.find(s => s.mine && !s.stopped);
-  function bindSessions(box) {
-    // Delete: Lectern asks first (its delete dialog), then it goes.
-    box.querySelectorAll("[data-at-del]").forEach(b => { b.onclick = () => {
-      const se = O.sessions.find(x => String(x.id) === b.dataset.atDel); if (!se) return;
-      b.disabled = true;
-      api("/api/attendance/delete", B({ session: se.id })).then(d => { toast(`Session deleted: ${d.removed} student${d.removed === 1 ? "" : "s"} taken out.`); return load().then(drawOverview); }, x => { b.disabled = false; toast(x.message); });
-    }; });
-  }
-  function refreshOverview() {   // the poll: the total and the sessions, in place
-    if (scan) return;
-    const m = $("#at-meta"), l = $("#at-sess-box"); if (!m || !l) return drawOverview();
-    if (!!mine() !== !!$("#at-resume") && !(($("#at-note") || {}).value)) return drawOverview();
-    m.textContent = metaHTML();
-    l.innerHTML = sessHTML(); bindSessions(l);
-  }
-  function drawOverview() {
-    const open = mine();
-    host.innerHTML = `<p class="ed-help at-sum" id="at-meta">${metaHTML()}</p>
-      <h4 class="ed-sub">Sessions</h4>
-      <div id="at-sess-box">${sessHTML()}</div>
-      ${open ? `<div class="at-acts"><button type="button" class="lt-btn" id="at-resume">${SCAN}Continue Scanning</button></div>`
-        : `<div class="at-start"><label class="pf"><span>Session Information</span><input type="text" id="at-note" maxlength="120" placeholder="e.g. BA 1170, last names A–L" autocomplete="off"></label>
-          <p class="ed-help">Who you're taking attendance of, so it's easy to tell the sessions apart later.</p>
-          <div class="at-go-row"><button type="button" class="lt-btn add" id="at-go">${PLUS}Take Attendance</button></div></div>`}`;
-    bindSessions(host);
-    if (open) { $("#at-resume").onclick = () => onScan(); return; }
-    const goB = $("#at-go"), note = $("#at-note");
-    const startIt = () => { goB.disabled = true; api("/api/attendance/start", B({ note: note.value })).then(() => { note.value = ""; goB.disabled = false; onScan(); }, x => { goB.disabled = false; toast(x.message); }); };
-    goB.onclick = startIt; note.onkeydown = ev => { if (ev.key === "Enter") { ev.preventDefault(); startIt(); } };
-  }
 
   // ── Scanning: the evaluation, with Enter by Hand; this session's line; the camera ──
   function scanner() {
@@ -168,8 +128,7 @@ export function mountAttendance(host, { esc, toast, api, owner, c, t, e, scan = 
     api("/api/attendance/stop", B({ session: se.id })).then(d => { toast(`Stopped: ${d.count} student${d.count === 1 ? "" : "s"} in this session.`); }, x => toast(x.message))
       .finally(() => window.dispatchEvent(new CustomEvent("lt-attendance", { detail: e })));
   }
-  if (scan) { const off = () => { window.removeEventListener("hashchange", off); stopping(); }; window.addEventListener("hashchange", off); }
-  else window.addEventListener("lt-attendance", ev => { if (ev.detail === e && here() && O) load().then(refreshOverview); });
+  { const off = () => { window.removeEventListener("hashchange", off); stopping(); }; window.addEventListener("hashchange", off); }
   // Who it is (or what's wrong) covers the camera, until it's dealt with.
   const res = html => { const r = $("#at-res"); if (r) { r.innerHTML = html; const c = $("#at-cam"); if (c) c.scrollIntoView({ block: "nearest" }); } return r; };
   const resume = (after = 0) => setTimeout(() => { busy = false; const r = $("#at-res"); if (r && !r.querySelector("input")) r.innerHTML = ""; }, after);
@@ -231,11 +190,61 @@ export function mountAttendance(host, { esc, toast, api, owner, c, t, e, scan = 
     });
   }
 
-  // The page: your session (one you started, still going), or, none, back to the section.
-  load().then(() => { if (!scan) { drawOverview(); poll(); return; } S = mine(); if (!S) return onDone(); scanner(); poll(); },
+  // The page: your scanning (started from a Session's row, still going), or, none, back to the evaluation.
+  load().then(() => { S = mine(); if (!S) return onDone(); scanner(); poll(); },
     x => { host.innerHTML = `<p class="ed-help err">Couldn't read the attendance. ${esc(x.message)}</p>`; });
-  // The section, put back (the editor redrawing, or back from taking attendance): up to date.
-  host._back = () => { if (scan || !O) return; if (!polling) poll(); load().then(refreshOverview); };
   host._stop = stopCam;
   return host;
+}
+
+// ── An evaluation's Sessions rows (grade-builder's sessionsHTML): on each row ([data-at-slot], its key: e, or its
+// dates or sittings row id), Take Attendance (or Continue, yours going) in its .ss-at, and its count (.ss-count, data-n: how many
+// write it) as "98 of 106 in · Ana 52 · Sam 46" once anyone has scanned for it; an instructor's × takes one
+// person's scanning (and who it put in) out. Scanning from before Sessions (no slot) counts in session 1.
+// A removed session's scanning counts in session 1 too. Kept up to date every few seconds while the rows are on the page. ──
+const LIVE = new Map();   // eval key → its last overview, and a timer
+export function attendRows(root, { esc, toast, api, confirmBox, owner, c, t, e, onScan }) {
+  const rows = [...root.querySelectorAll("[data-at-slot]")]; if (!rows.length) return;
+  const key = `${owner}/${c}/${t}/${e}`, Q = `owner=${encodeURIComponent(owner)}&offering=${encodeURIComponent(`${c}/${t}`)}&e=${encodeURIComponent(e)}`;
+  const B = x => ({ owner: owner || undefined, offering: `${c}/${t}`, e, ...x });
+  const st = LIVE.get(key) || { d: null, timer: 0 }; LIVE.set(key, st);
+  const X = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+  const draw = () => { const d = st.d; if (!d) return;
+    const known = new Set(rows.map(r => r.dataset.atSlot));   // (a removed session's scanning: under session 1)
+    d.sessions.forEach(x => { if (!known.has(x.slot)) x.slot = "e"; });
+    rows.forEach(r => {
+      if (!r.isConnected) return;
+      const slot = r.dataset.atSlot, cnt = r.querySelector(".ss-count"), btn = r.querySelector(".ss-at");
+      const mineHere = d.sessions.find(x => x.mine && !x.stopped && x.slot === slot);
+      const by = new Map();
+      d.sessions.filter(x => x.slot === slot).forEach(x => { const k = x.mine ? "me" : x.uid; const p = by.get(k) || { name: x.mine ? "You" : x.by, uid: x.uid, n: 0, live: false }; p.n += x.count; p.live = p.live || (!x.stopped && x.mine); by.set(k, p); });
+      const tot = [...by.values()].reduce((n, p) => n + p.n, 0);
+      if (cnt) {
+        if (!cnt.dataset.base) cnt.dataset.base = cnt.innerHTML;
+        cnt.innerHTML = by.size ? `<b>${tot} of ${cnt.dataset.n} in</b>${[...by.values()].map(p => ` · ${esc(p.name)} ${p.n}${p.live ? ", scanning now" : d.canDelete ? `<button type="button" class="ss-at-x" data-at-by="${p.uid}" title="Take out ${esc(p.name === "You" ? "your" : `${p.name}'s`)} scanning for this session" aria-label="Take out ${esc(p.name === "You" ? "your" : `${p.name}'s`)} scanning">${X}</button>` : ""}`).join("")}` : cnt.dataset.base;
+        cnt.querySelectorAll("[data-at-by]").forEach(b => { b.onclick = async () => {
+          const p = [...by.values()].find(x => String(x.uid) === b.dataset.atBy); if (!p) return;
+          if (confirmBox && !await confirmBox("Remove this scanning?", `${esc(p.name === "You" ? "Your" : `${p.name}'s`)} ${p.n} student${p.n === 1 ? "" : "s"} for this session will be marked not in.`, "Remove It")) return;
+          api("/api/attendance/delete", B({ slot, by: p.uid })).then(x => { toast(`Taken out: ${x.removed} student${x.removed === 1 ? "" : "s"}.`); refresh(); }, x => toast(x.message));
+        }; });
+      }
+      if (btn) {
+        const was = btn.dataset.mode, now = mineHere ? "go" : "take";
+        if (was !== now) {
+          btn.dataset.mode = now;
+          btn.innerHTML = `<button type="button" class="lt-btn sc-sm ss-atb${mineHere ? " on" : ""}">${ATTEND_ICON}${mineHere ? "Continue" : "Take Attendance"}</button>`;
+        }
+        btn.firstElementChild.onclick = ev => { const b = ev.currentTarget;
+          if (mineHere) return onScan();
+          b.disabled = true;
+          api("/api/attendance/start", B({ slot, note: r.dataset.atLabel || "" })).then(() => onScan(), x => { b.disabled = false; toast(x.message); });
+        };
+      }
+    });
+  };
+  const refresh = () => api(`/api/attendance?${Q}`).then(d => { st.d = d; draw(); }, () => {});
+  const tick = () => { clearTimeout(st.timer); st.timer = setTimeout(() => { if (!rows.some(r => r.isConnected)) return; refresh().then(tick); }, 5000); };
+  st.refresh = refresh;
+  if (!st.heard) { st.heard = true; window.addEventListener("lt-attendance", ev => { if (ev.detail === e && st.refresh) st.refresh(); }); }   // your scanning stopped
+  draw(); refresh().then(tick);
 }

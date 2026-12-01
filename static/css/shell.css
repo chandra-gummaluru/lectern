@@ -1964,3 +1964,192 @@ body.stm-dragging .stm-g .stm-subs { min-height: 44px; }
 .sc-bk .lt-modal-acts { margin-top: 18px; }
 .sc-bk a.lt-btn { text-decoration: none; }
 .lt-btn.sc-dis { opacity: .45; pointer-events: none; }
+
+/* ── The Kit (docs/ui-patterns.md, "The Kit"): one way to do each thing, on every page ──────────────────────
+   Buttons: two types. Add (dashed gold, "Add a …") for anything that adds to a list; outlined for everything
+   else, dialogs included. .primary and .lt-btn-danger look outlined too (danger: red text). */
+.lt-btn.primary, .lt-save, .lt-modal .lt-btn.primary { background: var(--home-card) !important; border: 1px solid var(--home-line-2) !important; color: var(--home-ink) !important; }
+.lt-btn.primary:hover:not(:disabled), .lt-modal .lt-btn.primary:hover:not(:disabled) { background: var(--accent-bg) !important; border-color: var(--accent) !important; opacity: 1; }
+.lt-btn.lt-btn-danger, .lt-modal .lt-btn.lt-btn-danger { background: var(--home-card) !important; border: 1px solid var(--danger-line) !important; color: var(--danger) !important; }
+.lt-btn.lt-btn-danger:hover:not(:disabled) { background: var(--danger-bg) !important; filter: none; }
+/* A list: rows in one box. Its first row (.kit-count) holds the count, and on the right its search, filters and
+   Add; an "And N more" row (.kit-more) ends it and, clicked, opens the rest (the box then scrolls). */
+.kit-list { background: var(--home-card); border: 1px solid var(--home-line-2); border-radius: 10px; overflow: hidden; display: block !important; }
+.kit-list > * { margin: 0 !important; border: 0 !important; border-top: 1px solid var(--home-line) !important; border-radius: 0 !important; box-shadow: none !important; }
+.kit-list > :first-child { border-top: 0 !important; }
+.kit-list.open { max-height: 70vh; overflow-y: auto; }
+.kit-count { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 9px 12px 9px 18px; background: #fcfbf9; font: 13px var(--font-ui); color: var(--home-ink-3); min-height: 52px; box-sizing: border-box; }
+.kit-count > .kit-tools { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+.kit-more { display: flex !important; width: 100%; align-items: center; gap: 6px; padding: 10px 18px !important; background: transparent; font: 13px var(--font-ui); color: var(--home-ink-2); text-align: left; cursor: pointer; }
+.kit-more:hover { background: var(--home-strip); }
+.kit-more svg { width: 13px; height: 13px; color: var(--home-ink-3); }
+.kit-empty { padding: 22px; text-align: center; color: var(--home-ink-3); font: 13.5px var(--font-ui); }
+.kit-ghead { background: #f8f4e6 !important; }
+/* Status: waiting is white, approved (answered) yellow, rejected grey. */
+.kit-pill { display: inline-flex; align-items: center; height: 22px; padding: 0 9px; border-radius: 999px; border: 1px solid var(--home-line-2); background: var(--home-card); color: var(--home-ink); font: 600 11.5px var(--font-ui); white-space: nowrap; }
+.kit-pill.yes { background: #fbf0d2; border-color: #e8cf7c; color: #8a6800; }
+.kit-pill.no, .kit-pill.grey { background: #f1f1ef; border-color: var(--home-line-2); color: var(--home-ink-2); }
+/* Avatars: yellow for the owner, coordinators and instructors; grey for TAs and students. */
+.kit-av { width: 30px; height: 30px; border-radius: 50%; background: #eeedea; border: 1px solid #dcdbd6; color: var(--home-ink-2); display: inline-grid; place-items: center; font: 700 10px var(--font-ui); flex: none; }
+.kit-av.team { background: #fbf0d2; border-color: #e8cf7c; color: #9a7400; }
+/* Who sees it: one icon button, clicked to go round public (eye), enrolled (lock), hidden (eye with a line). */
+.kit-vis { width: 30px; height: 30px; border: 1px solid var(--home-line-2); border-radius: 8px; background: var(--home-card); color: var(--home-ink-2); display: inline-grid; place-items: center; cursor: pointer; flex: none; padding: 0; }
+.kit-vis:hover:not(:disabled) { border-color: var(--accent); background: var(--accent-bg); }
+.kit-vis:disabled { background: var(--home-strip); color: #9a9da3; cursor: default; }
+.kit-vis svg { width: 15px; height: 15px; }
+/* A thread (a request and its decisions, a post and its replies, a student's notes): messages, then one reply box. */
+.kit-msg { display: flex; gap: 12px; padding: 14px 18px; }
+.kit-msg-h { display: flex; gap: 8px; align-items: center; font: 13.5px var(--font-ui); }
+.kit-msg-h b { color: var(--home-ink); }
+.kit-msg-h b.team { color: #9a7400; }
+.kit-msg-h time { color: var(--home-ink-3); }
+.kit-msg-t { font: 14.5px/1.55 var(--font-ui); color: var(--home-ink); margin-top: 3px; }
+.kit-reply { padding: 12px 18px 16px; background: #fcfbf9; }
+/* A list row (the Kit's): icon or avatar, a serif title and a grey meta line, things on the right. */
+.kit-row { display: flex; gap: 14px; align-items: center; padding: 12px 16px 12px 18px; border-top: 1px solid var(--home-line); }
+.kit-list > .kit-row:first-child, .kit-list > .kit-rows:first-child > .kit-row:first-child { border-top: 0; }
+.kit-rows { display: block; border: 0 !important; }
+.kit-row-ic { color: var(--home-ink-2); display: flex; flex: none; }
+.kit-row-ic svg { width: 17px; height: 17px; }
+.kit-row-main { flex: 1; min-width: 0; }
+.kit-row-t { font: 500 17px/1.25 var(--font-serif); color: var(--home-ink); }
+.kit-row-t .of { color: var(--home-ink-3); }
+.kit-row-m { font: 13px/1.45 var(--font-ui); color: var(--home-ink-3); margin-top: 2px; }
+.kit-row-r { display: flex; gap: 8px; align-items: center; flex: none; }
+.kit-bar { height: 5px; border-radius: 3px; background: #ecebe7; margin-top: 8px; max-width: 420px; }
+.kit-bar > span { display: block; height: 5px; border-radius: 3px; background: #e0b93f; }
+.kit-bar.done > span { background: #8ccaa3; }
+/* Search in a list's count row, and a quiet icon button (a row's bin). */
+.kit-find { display: inline-flex; align-items: center; gap: 7px; height: 34px; padding: 0 10px; border: 1px solid var(--home-line-2); border-radius: 8px; background: var(--home-card); color: var(--home-ink-3); }
+.kit-find svg { width: 15px; height: 15px; flex: none; }
+.kit-find input { border: 0 !important; outline: none; background: transparent; font: 13.5px var(--font-ui); color: var(--home-ink); width: 180px; padding: 0 !important; height: auto !important; box-shadow: none !important; }
+.kit-ic { width: 32px; height: 32px; border: 1px solid transparent; border-radius: 8px; background: transparent; color: var(--home-ink-3); display: inline-grid; place-items: center; cursor: pointer; padding: 0; }
+.kit-ic:hover { border-color: var(--home-line-2); background: var(--home-strip); color: var(--home-ink); }
+.kit-ic svg { width: 16px; height: 16px; }
+/* A date field's choices (None, Always), above its calendar. */
+.lxw-pre { display: flex; gap: 6px; padding-bottom: 10px; margin-bottom: 8px; border-bottom: 1px solid var(--home-line); }
+.lxw-pre button { flex: 1; height: 32px; border: 1px solid var(--home-line-2); border-radius: 8px; background: var(--home-card); font: 600 13px var(--font-ui); color: var(--home-ink); cursor: pointer; }
+.lxw-pre button[aria-pressed="true"] { background: #fbf0d2; border-color: #e8cf7c; }
+/* Teams, on an evaluation's page: who makes them, their size, until when; then the list of teams. */
+.stm-sec .stm-opts { display: flex; flex-wrap: wrap; gap: 14px 18px; align-items: flex-end; margin: 12px 0 14px; }
+.stm-sec .stm-opts .pf { display: grid; gap: 5px; margin: 0; }
+.stm-sec .stm-opts .pf > span { font: 600 13px var(--font-ui); color: var(--home-ink); }
+.stm-sec .stm-opts select { height: 36px; min-width: 0; width: 190px; }
+.stm-size { display: flex; gap: 8px; align-items: center; }
+.stm-size input { width: 64px; height: 36px; }
+.stm-size i { font-style: normal; color: var(--home-ink-3); font-size: 13px; }
+.stm-sec .stm-lock .lxw-btn { width: 200px; }
+.stm-sec .stm-st { font-size: 12.5px; color: var(--home-ink-3); align-self: center; }
+.stm-sec .stm-st.bad { color: var(--danger); }
+.stm-stack { display: flex; width: 98px; flex: none; }
+.stm-stack .kit-av { width: 28px; height: 28px; margin-right: -9px; border: 2px solid var(--home-card); font-size: 9.5px; }
+.stm-stack .kit-av.more { background: var(--home-strip); }
+.stm-stack .kit-av.none { border: 1.5px dashed #c9cbcf; background: transparent; }
+.stm-lrow .kit-av { margin-left: 0; }
+.stm-trow { cursor: pointer; }
+.stm-trow:hover { background: #fcfbf8; }
+.stm-trow.open { background: #fcfbf8; align-items: flex-start; }
+.stm-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; }
+.stm-chip { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 6px 0 12px; border: 1px solid var(--home-line-2); border-radius: 999px; background: var(--home-card); font: 13.5px var(--font-ui); color: var(--home-ink); }
+.stm-chip button { border: 0; background: transparent; color: var(--home-ink-3); display: flex; padding: 3px; border-radius: 50%; cursor: pointer; }
+.stm-chip button:hover { background: var(--home-strip); color: var(--home-ink); }
+.stm-chip button svg { width: 12px; height: 12px; }
+.stm-put { height: 34px; min-width: 170px; }
+.stm-filter button { height: 34px; }
+/* The offering's parts: tiles (the whole card opens it). The corner: who sees it on the course page. The last
+   line: a fact about it. From Students: the same tiles, three to a row. */
+.lt-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-top: 28px; }
+.lt-tiles.lt-tiles3 { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 0; }
+@media (max-width: 900px) { .lt-tiles, .lt-tiles.lt-tiles3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.lt-tile { display: flex; flex-direction: column; gap: 6px; min-height: 150px; box-sizing: border-box; padding: 18px 20px; background: var(--home-card); border: 1px solid var(--home-line-2); border-radius: 12px; color: inherit; text-decoration: none; transition: border-color .12s, box-shadow .12s; }
+.lt-tile:hover { border-color: #cfc9b8; box-shadow: 0 2px 10px rgb(0 0 0 / .04); }
+.lt-tile.off { opacity: .6; cursor: default; }
+.lt-tile-top { display: flex; justify-content: space-between; align-items: center; height: 30px; }
+.lt-tile-ic { display: flex; color: var(--home-ink-2); }
+.lt-tile-ic svg { width: 22px; height: 22px; }
+.lt-tile-t { font: 500 24px/1.15 var(--font-serif); color: var(--home-ink); margin-top: 6px; }
+.lt-tile-s { font: 13.5px/1.45 var(--font-ui); color: var(--home-ink-2); flex: 1; }
+.lt-tile-m { font: 12.5px var(--font-ui); color: var(--home-ink-3); margin-top: 10px; min-height: 16px; }
+.lt-tile.hot .lt-tile-m { color: #8a6800; font-weight: 600; }
+.lt-blk-h { margin: 30px 0 10px; font: 600 12px/1 var(--font-ui); letter-spacing: .12em; text-transform: uppercase; color: var(--home-ink-3); }
+.lt-pagevis { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; margin: 10px 0 0; font: 13px var(--font-ui); color: var(--home-ink-3); }
+.lt-pv { display: inline-flex; align-items: center; gap: 8px; color: var(--home-ink-2); }
+.lt-pv .kit-vis { width: 28px; height: 28px; }
+/* The offering's lists (Teaching Team, Sections, Students, Email): a small heading, a line of help, then the list
+   (the Kit's), its count row holding its search and Add. */
+.lt-blocks { display: block; }
+.lt-blocks > .lt-part { display: block; border: 0; background: none; border-radius: 0; overflow: visible; margin-top: 30px; box-shadow: none; }
+.lt-blocks > .lt-part > .lt-part-head { padding: 0 0 6px; }
+.lt-blocks > .lt-part > .lt-part-head svg { display: none; }
+.lt-blocks > .lt-part > .lt-part-head h2 { font: 600 12px/1 var(--font-ui); letter-spacing: .12em; text-transform: uppercase; color: var(--home-ink-3); }
+.lt-blocks .lt-team-body { padding: 0; }
+.lt-blocks .lt-part-text { padding: 0; font-size: 13px; color: var(--home-ink-3); }
+.lt-blocks .lt-st-head { margin-bottom: 10px; }
+.lt-blocks .lt-olist.kit-list { margin-top: 0; border-radius: 10px; }
+.lt-blocks .kit-list .lt-orow { padding: 12px 16px 12px 18px; }
+.lt-blocks .kit-list .lt-user-who b { font: 500 17px/1.25 var(--font-serif); color: var(--home-ink); }
+.lt-blocks .kit-list .lt-user-who span { font: 13px/1.45 var(--font-ui); color: var(--home-ink-3); }
+.lt-blocks .kit-list .lt-orow[hidden] { display: none; }
+.lt-blocks .lt-st-note { margin: 0 0 12px; }
+.lt-blocks .em-rows { background: var(--home-card); }
+.lt-blocks .em-txt b { font: 500 17px/1.25 var(--font-serif); color: var(--home-ink); }
+.lt-blocks .em-val, .lt-blocks .em-none { font-size: 13px; color: var(--home-ink-3); }
+.lt-blocks .lt-st-list { max-height: none; }
+.lt-blocks .lt-st-list.open { max-height: 70vh; overflow-y: auto; }
+.lt-blocks > .lt-part > .lt-part-text { padding: 0; margin: 0 0 10px; }
+/* Home: the offerings as tiles, like the offering's own parts (no large icon or term behind them). */
+.lt-ochip-bg, .lt-tbox-bg { display: none !important; }
+.lt-older { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+@media (max-width: 900px) { .lt-older { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.lt-ochip { border-radius: 12px; padding: 18px 20px; min-height: 150px; gap: 6px; }
+.lt-ochip .lt-oicon svg { width: 22px; height: 22px; }
+.lt-ochip-m b { font: 500 24px/1.15 var(--font-serif); }
+.lt-ochip-t { font: 13.5px/1.45 var(--font-ui); color: var(--home-ink-2); }
+.lt-ochip-st { margin-top: auto; font: 12.5px var(--font-ui) !important; color: var(--home-ink-3) !important; }
+.lt-blk-h + .lt-src { margin-top: 0; }
+.lt-src + .lt-sec { margin-top: 30px; }
+/* Your Account: a profile card (initials, name, how many offerings), then lists. */
+.lt-blk-help { margin: -4px 0 10px; font: 13px/1.5 var(--font-ui); color: var(--home-ink-3); }
+.ac-card { display: flex; gap: 20px; align-items: center; margin-top: 26px; padding: 22px 24px; background: var(--home-card); border: 1px solid var(--home-line-2); border-radius: 12px; }
+.ac-av { width: 64px !important; height: 64px !important; font-size: 20px !important; }
+.ac-who { flex: 1; min-width: 0; }
+.ac-name { font: 500 30px/1.1 var(--font-serif); color: var(--home-ink); }
+.ac-meta { margin-top: 4px; font: 13.5px var(--font-ui); color: var(--home-ink-3); }
+.ac-stats { display: flex; gap: 26px; text-align: center; }
+.ac-stats b { display: block; font: 500 26px/1 var(--font-serif); color: var(--home-ink); }
+.ac-stats span { display: block; margin-top: 4px; font: 12.5px var(--font-ui); color: var(--home-ink-3); }
+.ac-open { border: 0; background: none; padding: 0; font: inherit; color: inherit; cursor: pointer; text-align: left; }
+.ac-open:hover { text-decoration: underline; }
+.lt-account .kit-row .lt-btn svg { width: 15px; height: 15px; }
+@media (max-width: 700px) { .ac-card { flex-wrap: wrap; } }
+/* Activities: one list. A week is a tinted row, its activities (and evaluations) under it, flat; a divider, a grey row. */
+.lx-lede { margin: -4px 0 20px; font: 14.5px/1.5 var(--font-ui); color: var(--home-ink-2); }
+.lx-klist .lx-list { display: block; margin: 0; }
+.lx-klist .lx-group { border: 0; border-radius: 0; background: none; overflow: visible; }
+.lx-klist .lx-group > .lx-row.grp { border-top: 1px solid var(--home-line); background: #f8f4e6; }
+.lx-klist .lx-group > .lx-row.grp:hover { background: #f5efdb; }
+.lx-klist .lx-subs, .lx-klist .lx-evs { display: block; padding: 0; margin: 0; gap: 0; }
+.lx-klist .lx-subs .lx-row, .lx-klist .lx-evs .lx-row { border: 0; border-top: 1px solid var(--home-line); border-radius: 0; box-shadow: none; padding: 12px 20px 12px 46px; }
+.lx-klist .lx-subs .lx-row:hover, .lx-klist .lx-evs .lx-row:hover { background: #fcfbf8; box-shadow: none; }
+.lx-klist .lx-subs .lx-none { margin: 0; border: 0; border-top: 1px solid var(--home-line); border-radius: 0; padding: 12px 46px; text-align: left; }
+.lx-klist .lx-foot { display: none; }
+.lx-klist .lx-break { border: 0; border-top: 1px solid var(--home-line); border-radius: 0; background: var(--home-strip); padding: 10px 18px; }
+.lx-klist .lx-break input { background: transparent; border: 0; font-weight: 600; }
+.lx-klist .lx-subs .lx-row, .lx-klist .lx-evs .lx-row { gap: 20px; }
+.lx-klist .lx-subs .lx-main p, .lx-klist .lx-evs .lx-main p { color: var(--home-ink-3); font-size: 13px; }
+.lx-klist .lx-ann { cursor: pointer; align-items: flex-start; }
+.lx-klist .lx-ann:hover { background: #fcfbf8; }
+.lx-klist .lx-ann .kit-row-ic { margin-top: 3px; }
+.lx-klist .lx-ann .lx-clip { color: var(--home-ink-2); margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 880px; }
+/* Requests and Discussions: one list each; a row opens it. */
+.lt-rq-list .kit-row, .lt-dc-list .kit-row { cursor: pointer; }
+.lt-rq-list .kit-row:hover, .lt-dc-list .kit-row:hover { background: #fcfbf8; }
+.lt-rq-list .lt-rq-last { color: var(--home-ink-2); }
+.lt-dc-list .kit-row.gone { opacity: .6; }
+.lt-rq-list .lt-dc-item, .lt-dc-list .lt-dc-item { height: 34px; border: 1px solid var(--home-line-2); border-radius: 8px; padding: 0 30px 0 10px; font: 13.5px var(--font-ui); background-color: var(--home-card); }
+.lt-rq-list .seg button, .lt-dc-list .seg button { height: 30px; }
+.lt-accom .lt-note, .lt-dc-page .lt-note { margin-bottom: 12px; }
+/* A choice of a few (Waiting / Decided / All): a grey track, the chosen one white. */
+.kit-seg { display: inline-flex; gap: 2px; padding: 3px; border-radius: 9px; background: var(--home-strip); border: 1px solid var(--home-line); }
+.kit-seg button { height: 28px; padding: 0 11px; border: 0; border-radius: 7px; background: transparent; font: 600 13px var(--font-ui); color: var(--home-ink-3); cursor: pointer; }
+.kit-seg button[aria-pressed="true"] { background: var(--home-card); color: var(--home-ink); box-shadow: 0 1px 2px rgb(0 0 0 / .08); }

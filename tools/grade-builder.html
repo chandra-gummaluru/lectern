@@ -146,13 +146,44 @@ body.gb-limited #view button.add:disabled, body.gb-limited #view [data-ed=mkadd]
 .ss-where .plc { grid-template-columns: minmax(0, 1fr) 84px !important; }
 .ss-where input { height: 38px !important; }
 .ss-line .pk1-btn, .ss-line .when-btn { height: 38px; }
-.ss-box.has-dl .ss-acts { min-width: 184px; justify-content: flex-end; }
+.ss-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.ss-btns > span:empty { display: none; }
+.ss-atb.on { background: #fdf8e8 !important; border-color: #c99a06 !important; color: #8a6800 !important; }
+.ss-atb svg, .ss-dlb svg { width: 15px; height: 15px; }
+.ss-at-x { border: 0; background: transparent; color: var(--ink-3, #80848b); padding: 0 2px; margin-left: 2px; cursor: pointer; vertical-align: -2px; }
+.ss-at-x svg { width: 12px; height: 12px; }
+.ss-at-x:hover { color: #b42318; }
+.ss-count b { color: var(--ink, #1f2329); font-weight: 600; }
 .ss-dlb { white-space: nowrap; background: var(--field, #fff) !important; border: 1px solid var(--line) !important; color: var(--ink) !important; font-weight: 600; }
 .ss-count { margin: 0; font-size: 13px; color: var(--ink-3, #80848b); }
 .ss-count:empty { display: none; }
 .ss-acts { display: flex; align-items: center; gap: 4px; padding-top: 2px; }
 .ss-gap { width: 36px; }
 .ss-dl:empty { display: none; }
+
+/* If a student misses it: a radio list (Grade Zero, Shift Weight, Makeup); the chosen one opens its control. */
+.miss { margin-top: 4px; overflow: visible !important; }
+.miss-opt:first-child { border-radius: 10px 10px 0 0; } .miss-opt:last-child { border-radius: 0 0 10px 10px; }
+.miss-opt { display: flex; gap: 12px; align-items: flex-start; padding: 12px 16px; border-top: 1px solid var(--home-line, #e6e5e1); cursor: pointer; }
+.miss-opt:first-child { border-top: 0; }
+.miss-opt.on { background: #fcfbf8; }
+.miss-opt > input { margin: 4px 0 0; accent-color: var(--ink, #1f2329); width: 16px; height: 16px; flex: none; }
+.miss-b { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.miss-t { font: 500 18px/1.2 var(--font-serif, "EB Garamond", Georgia, serif); color: var(--ink, #1f2329); }
+.miss-s { font-size: 13px; color: var(--ink-3, #7a7f87); }
+.miss-ctl { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 8px; }
+.miss-ctl > div { min-width: 260px; }
+.miss-l { font-size: 13px; color: var(--ink-2, #4a4f57); }
+.miss-shares { margin-top: 10px; }
+.miss-shares .kit-row { padding: 8px 14px; }
+.miss-shares .kit-row.rw-row.on:not(.rw-stay) { background: var(--home-card, #fff); }
+.miss-shares .kit-row-t .of { color: var(--ink-3, #7a7f87); }
+.miss-shares .kit-row-t { font-size: 16px; }
+/* Files and Links: a list; each file's button text and address typed in place. */
+.ef-list .ef-fields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 8px; }
+.ef-list .ef-fields input { height: 34px; }
+.ef-list .ef-label { font: 500 16px var(--font-serif, "EB Garamond", Georgia, serif) !important; }
+
 </style>
 <style>
 /* Layout: a slim tool bar over a "stage" that shows the course page at
@@ -1872,6 +1903,38 @@ button.btn.main:hover:not(:disabled), button.btn.primary:hover:not(:disabled), b
   background: var(--accent-bg) !important; border-color: var(--ink) !important; color: var(--ink) !important; }
 button.btn.add.add { background: transparent !important; border: 1.5px dashed var(--accent) !important; color: var(--accent) !important; }
 button.btn.add.add:hover:not(:disabled) { background: var(--accent-bg) !important; border-style: solid !important; color: var(--accent) !important; }
+
+/* Evaluations: one list. A group's row is tinted, its evaluations under it, indented. */
+.pg-lede { max-width: 640px; margin: -6px 0 22px; font-size: 14.5px; line-height: 1.5; color: var(--ink-2, #4a4f57); }
+.ev-list .elist { display: block; gap: 0; }
+.ev-list .egroup { border: 0; border-radius: 0; background: none; padding: 0; margin: 0; box-shadow: none; }
+.ev-list .esubs { display: block; padding: 0; margin: 0; gap: 0; }
+.ev-list .erow { border: 0; border-top: 1px solid var(--home-line, #e6e5e1); border-radius: 0; box-shadow: none; margin: 0; cursor: pointer; }
+.ev-list .erow:hover { background: #fcfbf8; }
+.ev-list .erow.sub { padding-left: 46px; }
+.ev-list .erow.grp { background: #f8f4e6; }
+.ev-list .erow.grp:hover { background: #f5efdb; }
+.ev-list .er-kind { margin: 0 0 2px; font: 600 10.5px/1.2 var(--font-ui, Inter, sans-serif); letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3, #7a7f87); }
+.ev-list .kit-row-ic .dot.ic { background: none; border: 0; width: auto; height: auto; color: var(--ink-2, #4a4f57); }
+.ev-list .kit-row-ic svg { width: 17px; height: 17px; }
+.ev-list .grp-viz { margin: 0; --c: #c99a06; }
+.ev-list .grp-viz span { width: 16px; height: 16px; border-radius: 4px; }
+.ev-list .erow.grp .kit-row-t { font-size: 20px; }
+.ev-list .erow.dragging { opacity: .4; }
+
+/* Grade Settings: blocks (a small heading, a line of help, then a list whose count row holds its Add). */
+.blk-h { margin: 28px 0 6px; font: 600 12px/1 var(--font-ui, Inter, sans-serif); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-3, #7a7f87); }
+.blk-help { margin: 0 0 10px; font-size: 13px; line-height: 1.5; color: var(--ink-3, #7a7f87); max-width: 900px; }
+.set-list .set-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px 18px; margin: 0; border: 0; border-top: 1px solid var(--home-line, #e6e5e1); border-radius: 0; background: none; }
+.set-list .set-foot { padding: 10px 18px; }
+.set-list .set-foot .set-show { margin: 0; }
+.set-list.set-pad { padding: 14px 18px; }
+.set-list.set-pad .set-line { margin: 0; }
+.set-list.set-pad .set-help { margin: 10px 0 0; }
+.set-show.set-big { display: flex; gap: 12px; align-items: flex-start; margin: 0; }
+.set-show.set-big input { margin-top: 3px; }
+.set-show.set-big span { display: grid; gap: 3px; }
+.set-show.set-big small { font-size: 13px; color: var(--ink-3, #7a7f87); }
 </style>
 </head>
 <body>
@@ -1920,6 +1983,7 @@ const ratio = (pts, e) => (totalSet(e) ? num(pts) / num(e.total) : null);
 const pct = n => `${fmtNum(n)}%`;
 
 const ICON = {
+  link: '<path d="M10 14a5 5 0 0 0 7.1 0l3-3a5 5 0 0 0-7.1-7.1l-1.2 1.2"/><path d="M14 10a5 5 0 0 0-7.1 0l-3 3a5 5 0 0 0 7.1 7.1l1.2-1.2"/>',
   up: '<path d="m6 15 6-6 6 6"/>',
   chev: '<path d="m9 6 6 6-6 6"/>',
   filter: '<path d="M3 5h18l-7 8v6l-4-2v-4z"/>',
@@ -2837,7 +2901,7 @@ function lockDown() {
   const mode = ACCESS(); if (mode === "all") return;
   document.body.classList.add("gb-limited");
   document.querySelectorAll("#view, .modal, #tb-right").forEach(root => {
-    root.querySelectorAll("input, select, textarea").forEach(x => { if (x.matches("[type=search], .gfind, [data-att-slot] *, [data-tm-slot] *, [data-dc-slot] *, [data-scan-slot] *, [data-scan-list] *") || (mode === "marks" && x.matches(".mk, .mk-team"))) return; x.disabled = true; });
+    root.querySelectorAll("input, select, textarea").forEach(x => { if (x.matches("[type=search], .gfind, [data-att-slot] *, [data-tm-slot] *, [data-dc-slot] *, [data-scan-slot] *, [data-scan-list] *, .kit-rows *") || (mode === "marks" && x.matches(".mk, .mk-team"))) return; x.disabled = true; });
     root.querySelectorAll("[contenteditable=true]").forEach(x => { if (!x.closest("[data-dc-slot]")) x.setAttribute("contenteditable", "false"); });
     root.querySelectorAll("[data-ed]").forEach(b => { if (!ED_OK.has(b.dataset.ed)) b.disabled = true; });
     root.querySelectorAll("[data-act]").forEach(b => { if (!ACT_OK[mode].has(b.dataset.act)) b.disabled = true; });
@@ -3159,7 +3223,7 @@ function parseCell(v) {   // a number, or a status in words: missing / unsubmitt
 const STATUS_ICON = { missed: "ban", aiv: "shield", excused: "dashcircle", deferred: "clock" };
 const statusIco = st => `<span class="ns-ico st-${st}" title="${STATUSES[st]}">${svg(STATUS_ICON[st])}</span>`;
 stage.addEventListener("input", e => {
-  if (e.target.closest && e.target.closest("[data-scan-slot], [data-scan-list], [data-dc-slot], [data-tm-slot]")) return;   // Lectern's own parts (Scans, a discussion): not the gradebook
+  if (e.target.closest && e.target.closest("[data-scan-slot], [data-scan-list], .kit-rows, [data-dc-slot], [data-tm-slot]")) return;   // Lectern's own parts (Scans, a discussion): not the gradebook
   const t = e.target;
   if (t.matches(".mk-team")) {
     const p = parseCell(t.value); t.classList.toggle("bad-input", !p); if (!p) return;
@@ -3184,7 +3248,7 @@ stage.addEventListener("input", e => {
 
 });
 stage.addEventListener("change", e => {
-  if (e.target.closest && e.target.closest("[data-scan-slot], [data-scan-list], [data-dc-slot], [data-tm-slot]")) return;   // Lectern's own parts (Scans, a discussion): not the gradebook
+  if (e.target.closest && e.target.closest("[data-scan-slot], [data-scan-list], .kit-rows, [data-dc-slot], [data-tm-slot]")) return;   // Lectern's own parts (Scans, a discussion): not the gradebook
   if (e.target.dataset && e.target.dataset.fl === "emailDomain") { e.target.value = emailDomain(); return; }   // shown tidied: mail.utoronto.ca
   const t = e.target;
   if (t.dataset.pol && t.tagName === "SELECT") { const row = t.closest("[data-fail]"), x = model.policies.autofail.find(y => y.id === row.dataset.fail); if (x) change(() => { x[t.dataset.pol] = t.value; }); return; }
@@ -3239,27 +3303,41 @@ function evalsHTML() {
   if (ui.evalEd && evalById(ui.evalEd)) return `<div class="page-in st-page">${crumbsHTML([{ label: "Evaluations", to: "evals" }, { label: evalById(ui.evalEd).name }])}<div class="editor on-page" data-eval="${esc(ui.evalEd)}"><div id="ed-in"></div></div></div>`;
   if (ui.groupEd && (model.groups || []).some(g => g.id === ui.groupEd)) { const g = model.groups.find(x => x.id === ui.groupEd); return `<div class="page-in st-page">${crumbsHTML([{ label: "Evaluations", to: "evals" }, { label: g.name }])}<div class="editor on-page" data-group="${esc(ui.groupEd)}"><div id="ed-in"></div></div></div>`; }
   ui.evalEd = ui.groupEd = "";
-  return `<div class="page-in wide"><div class="pg-head"><h1>Evaluations</h1><span class="spacer"></span>
-      <button type="button" class="btn add" data-act="grpadd" title="Like the best 5 of 7 assignments">${PIC.group}Add a Group</button><button type="button" class="btn add" data-act="evadd">${svg("plus")}Add an Evaluation</button></div>
-    ${units().length ? `<div class="elist">${units().map(u => (u.g ? groupRowHTML(u.g) : evalRowHTML(u.e) + makeupsOf(u.e).map(x => evalRowHTML(x, false, u.e)).join(""))).join("")}</div>` : `<div class="ep-empty">No evaluations yet. Add the course's assignments, tests and exams.</div>`}</div>`;
+  // One list (the Kit's): its count row holds Add a Group and Add an Evaluation; a group is a tinted row with its
+  // evaluations under it. Drag a row (or a group) to reorder.
+  const n = counted().length;
+  return `<div class="page-in wide"><div class="pg-head"><h1>Evaluations</h1></div>
+    <p class="pg-lede">Each one's weight, sessions or due dates, script and files. A group, like Quizzes, counts its best few.</p>
+    <div class="kit-list ev-list"><div class="kit-count"><span>${n} evaluation${n === 1 ? "" : "s"}</span><div class="kit-tools">
+      <button type="button" class="btn add" data-act="grpadd" title="Like the best 5 of 7 assignments">${svg("plus")}Add a Group</button><button type="button" class="btn add" data-act="evadd">${svg("plus")}Add an Evaluation</button></div></div>
+    ${units().length ? `<div class="elist">${units().map(u => (u.g ? groupRowHTML(u.g) : evalRowHTML(u.e) + makeupsOf(u.e).map(x => evalRowHTML(x, false, u.e)).join(""))).join("")}</div>` : `<div class="kit-empty">No evaluations yet. Add the course's assignments, tests and exams.</div>`}</div></div>`;
 }
-// One evaluation as a long card: what it is on the left, marks and actions on the right.
-// Inside a group it's a smaller sub-card.
+// One evaluation as a row: its name / title, then a line of facts (when, weight, what happens if it's missed).
+// In a group, indented under the group's row.
+const whenShort = e => whenSentence(e).replace(/ at /g, ", ").replace(/^Released (.+) · Due (.+)$/, "$1 to $2");
+function missShort(e) {
+  const p = e.missed, parts = shareParts(p, e);
+  if (p.mode !== "reweight" || (!parts.mk.length && !parts.to.length)) return "Counts as zero if not submitted";
+  const nm = x => shortName(evalById(x.id)), and = a => (a.length > 1 ? `${a.slice(0, -1).join(", ")} and ${a[a.length - 1]}` : a[0]);
+  return parts.mk.length ? `Makeup: ${and(parts.mk.map(nm))}` : `Moves to ${and(parts.to.map(nm))} if missed`;
+}
 function evalRowHTML(e, sub = false, of = null) {   // of: the evaluation it's a makeup for
-  const g = sub && groupOf(e);
-  return `<div class="erow hd-row${sub ? " sub" : ""}${of ? " mkrow" : ""}" style="--c:${colorOf(e)}" data-act="ed-eval" data-id="${esc(e.id)}" role="button" tabindex="0"${of ? "" : ` draggable="true"`} ${sub ? `data-member="${esc(e.id)}" data-group="${esc(g.id)}"` : of ? "" : `data-unit="e:${esc(e.id)}"`}>
-    ${evIcon(e, true)}<div class="er-main hd-main"><div class="hd"><div class="er-top"><div class="er-tt"><p class="er-kind">${esc(e.name)}</p><h3>${esc(titleOf(e) || e.name)}</h3></div>${of ? `<span class="er-mk">${PIC.makeup}Makeup for ${esc(shortName(of))}</span>` : ""}</div>
-      <p class="er-when">${esc(whenSentence(e))}${secDatesNote(e) ? `<span class="er-sd">${esc(secDatesNote(e))}</span>` : ""}</p></div>
-      <p>${of ? `Only for students who don't submit ${esc(shortName(of))}.` : `Worth ${fmtNum(sub ? Math.round(num(g.weight) / Math.max(1, num(g.keep)) * 100) / 100 : num(e.weight))}%.${sub ? "" : ` ${policySentence(e)}`}`}</p></div></div>`;
+  const g = sub && groupOf(e), t = titleOf(e);
+  const w = sub ? Math.round(num(g.weight) / Math.max(1, num(g.keep)) * 100) / 100 : num(e.weight);
+  const facts = [whenShort(e), secDatesNote(e), of ? `Only for students who don't submit ${shortName(of)}` : `${fmtNum(w)}%`, sub || of ? "" : missShort(e)].filter(Boolean).join(" · ");
+  const pills = [of ? `<span class="kit-pill">Makeup for ${esc(shortName(of))}</span>` : "", !fmtWhen(e) && !isDue(e) ? `<span class="kit-pill">No date</span>` : ""].join("");
+  return `<div class="erow kit-row${sub ? " sub" : ""}${of ? " mkrow" : ""}" style="--c:${colorOf(e)}" data-act="ed-eval" data-id="${esc(e.id)}" role="button" tabindex="0"${of ? "" : ` draggable="true"`} ${sub ? `data-member="${esc(e.id)}" data-group="${esc(g.id)}"` : of ? "" : `data-unit="e:${esc(e.id)}"`}>
+    <span class="kit-row-ic">${evIcon(e)}</span><div class="kit-row-main"><div class="kit-row-t">${esc(e.name)}${t && t !== e.name ? `<span class="of"> / ${esc(t)}</span>` : ""}</div><div class="kit-row-m">${esc(facts)}</div></div>
+    ${pills ? `<div class="kit-row-r">${pills}</div>` : ""}</div>`;
 }
-// A group as a long card, with its members as sub-cards inside it.
+// A group: a tinted row (how it counts, which of its evaluations count), then its evaluations.
 function groupRowHTML(g) {
   const n = g.members.length, keep = num(g.keep), each = num(g.weight) / Math.max(1, keep);
-  return `<div class="egroup" style="--c:#c99a06" draggable="true" data-unit="g:${esc(g.id)}">
-    <div class="erow grp hd-row" data-act="ed-group" data-id="${esc(g.id)}" role="button" tabindex="0">
-      ${evIcon(g, true)}<div class="er-main hd-main"><div class="er-top hd"><div class="er-tt"><p class="er-kind">Group${g.members.length ? ` of ${esc(typeOf(g) === "other" ? "Evaluations" : TYPE_NAME[typeOf(g)] + "s")}` : ""}</p><h3>${esc(g.name)}</h3></div></div>
-        <p>Worth ${fmtNum(num(g.weight))}%${n ? `: the best ${fmtNum(keep)} of ${n} count, ${fmtNum(Math.round(each * 100) / 100)}% each.` : ". No evaluations in it yet."}</p></div>
-      <div class="er-side hd-side">${n ? `<div class="grp-viz">${g.members.map((id, k) => `<span class="${k < keep ? "gv-keep" : "gv-drop"}"></span>`).join("")}</div>` : ""}</div></div>
+  return `<div class="egroup" draggable="true" data-unit="g:${esc(g.id)}">
+    <div class="erow grp kit-row kit-ghead" data-act="ed-group" data-id="${esc(g.id)}" role="button" tabindex="0">
+      <span class="kit-row-ic">${PIC.group}</span><div class="kit-row-main"><p class="er-kind">Group${n ? ` of ${esc(typeOf(g) === "other" ? "Evaluations" : TYPE_NAME[typeOf(g)] + "s")}` : ""}</p><div class="kit-row-t">${esc(g.name)}</div>
+        <div class="kit-row-m">Worth ${fmtNum(num(g.weight))}%${n ? `: the best ${fmtNum(keep)} of ${n} count, ${fmtNum(Math.round(each * 100) / 100)}% each.` : ". No evaluations in it yet."}</div></div>
+      ${n ? `<div class="kit-row-r"><div class="grp-viz">${g.members.map((id, k) => `<span class="${k < keep ? "gv-keep" : "gv-drop"}"></span>`).join("")}</div></div>` : ""}</div>
     ${n ? `<div class="esubs">${g.members.map(evalById).filter(Boolean).map(e => evalRowHTML(e, true)).join("")}</div>` : ""}
   </div>`;
 }
@@ -3339,7 +3417,6 @@ function drawEvalEditor() {
 </div>
     <p class="ed-help" id="name-help">${nameHelp(e)}</p>
     ${sessionsHTML(e)}
-    ${HOSTED && window.Lectern.attendanceEl && sat(e) ? `<h3 class="ed-sec">Attendance</h3><div data-att-slot="${esc(e.id)}"></div>` : ""}
     <h3 class="ed-sec">Grading</h3>
     <div class="ed-grid pw">
       ${docLinks.has(e.id) ? `<label class="pf"><span>Points</span><input type="number" value="${esc(e.total)}" disabled title="The total of its ${docWord(docLinks.get(e.id).layout)}"></label>` : fld("total", "Points", e.total == null || e.total === "" ? "?" : e.total, "text", ' inputmode="decimal" placeholder="e.g. 20, or ? for not yet" autocomplete="off"')}
@@ -3347,11 +3424,11 @@ function drawEvalEditor() {
     ${docLinks.has(e.id) ? `<p class="ed-help">Out of ${fmtNum(e.total)}: the total marks of its ${docWord(docLinks.get(e.id).layout)}, <code>${esc(docLinks.get(e.id).folder)}</code>.</p>` : ""}
     ${e.makeupFor && evalById(e.makeupFor) ? `<h4 class="ed-sub">A Makeup</h4>
     <p class="ed-help">${PIC.makeup} A makeup for <b>${esc(evalById(e.makeupFor).name)}</b>: it only counts for students who don't submit ${esc(shortName(evalById(e.makeupFor)))}, for the part its policy gives it. <button type="button" class="link" data-act="ed-eval" data-id="${esc(e.makeupFor)}">Open ${esc(shortName(evalById(e.makeupFor)))}</button></p>` : `
-    <h4 class="ed-sub">If a Student Doesn't Submit It</h4>
-    ${g ? `<p class="ed-help">It counts as zero, so it's usually one of the lowest, which ${esc(g.name)} doesn't count.</p>` : `
-    ${policyHTML(e, p, num(e.weight), "")}`}`}
-    ${scriptsHTML(e)}
+    ${gradingScansHTML(e)}
     ${releaseHTML(e)}
+    <h4 class="ed-sub">If a Student ${sat(e) ? "Misses" : "Doesn't Submit"} It</h4>
+    ${g ? `<p class="ed-help">It counts as zero, so it's usually one of the lowest, which ${esc(g.name)} doesn't count.</p>` : `
+    ${missHTML(e, p, num(e.weight))}`}`}
     ${accomHTML(e)}
     ${remarkHTML(e)}
     ${filesHTML(e)}
@@ -3362,9 +3439,9 @@ function drawEvalEditor() {
 `;
   if (HOSTED && window.Lectern.fillDiscussions) window.Lectern.fillDiscussions(m);
   if (HOSTED && window.Lectern.fillScans) window.Lectern.fillScans(m);
-  const att = $("[data-att-slot]", m); if (att) att.appendChild(window.Lectern.attendanceEl(e.id));
   const tms = $("[data-tm-slot]", m); if (tms) tms.appendChild(window.Lectern.teamsEl(tms.dataset.tmSlot, e.name));   // Lectern's: done in teams?
   mountSecDates(m, e);
+  mountPolicy(m, e);
   drawNotices(e);
 }
 // ── Marks on the course page ─────────────────────────────────────────
@@ -3372,10 +3449,8 @@ function drawEvalEditor() {
 // students whose mark is out; a mark changed after that waits for Email Them (Lectern's grade notices).
 let NOTICES = null;
 function releaseHTML(e) {
-  // Marks: its Grading list (Lectern's, for a script marked from scans) first; then whether students see them.
-  return `<h3 class="ed-sec">Marks</h3>
-    ${HOSTED && docLinks.has(e.id) && window.Lectern.fillScans ? `<div data-scan-list="${esc(docLinks.get(e.id).folder)}"></div>` : ""}
-    <label class="acm-tick"><input type="checkbox" data-rel="1"${e.released ? " checked" : ""}><b>Students can see their marks</b><span>On the course page, each student sees their own. Off, only the teaching team sees them.${HOSTED ? " Once it's on and the gradebook is saved, the students with a mark are emailed that it's out." : ""}</span></label>
+  // In Grading: whether students see their marks (and their marked booklets).
+  return `<label class="acm-tick"><input type="checkbox" data-rel="1"${e.released ? " checked" : ""}><b>Students can see their marks</b><span>On the course page, each student sees their own. Off, only the teaching team sees them.${HOSTED ? " Once it's on and the gradebook is saved, the students with a mark are emailed that it's out." : ""}</span></label>
     ${HOSTED && docLinks.has(e.id) ? `<label class="acm-tick"><input type="checkbox" data-relb="1"${e.booklets ? " checked" : ""}><b>Students can get their marked booklet</b><span>Once their marks are out, a button on the course page emails each student their own pages, marked, to the address on the class list.</span></label>` : ""}
     <div class="rel-note" id="rel-note"></div>`;
 }
@@ -3439,24 +3514,30 @@ function sessionsHTML(e) {
   const secTaken = D.reduce((n, o) => n + inSecs(o.groups || []), 0), accTaken = S_.reduce((n, o) => n + (accN(o) || 0), 0);
   const count = n => n == null ? "" : `${n} student${n === 1 ? "" : "s"}`;
   const folder = docLinks.has(e.id) ? docLinks.get(e.id).folder : "";
+  // Attendance: taken per session (Take Attendance on its row; Lectern fills in the button and its count).
+  const att = !rel && HOSTED && !!(window.Lectern && window.Lectern.fillAttend);
   let n = 0;
-  const row = ({ k, i, whenHTML, whereKey, whoHTML, cnt, del }) => { n++;
-    return `<div class="ss-row" data-k="${k}"${i != null ? ` data-i="${i}"` : ""}>
+  const row = ({ k, i, slot, w, pl, whenHTML, whereKey, whoHTML, cnt, num, del }) => { n++;
+    const dl = !rel && folder ? `<span class="ss-dl" data-dl-slot="${n}" data-dl-folder="${esc(folder)}"></span>` : "", at = att ? `<span class="ss-at"></span>` : "";
+    const label = `Session ${n} · ${whenLabel(w)}${[pl.where, pl.room].filter(Boolean).length ? ` · ${[pl.where, pl.room].filter(Boolean).join(", ")}` : ""}`;
+    return `<div class="ss-row" data-k="${k}"${i != null ? ` data-i="${i}"` : ""}${att ? ` data-at-slot="${esc(slot)}" data-at-label="${esc(label)}"` : ""}>
       <span class="ss-n" aria-label="${rel ? "Due date" : "Session"} ${n}">${n}</span>
-      <div class="ss-body"><div class="ss-line${wh ? " wh" : ""}${rel ? " rel" : ""}">${whenHTML}${wh ? `<div class="ss-where sd-where"><div data-${whereKey}></div></div>` : ""}<div class="ss-who">${whoHTML}</div><p class="ss-count">${cnt}</p></div></div>
-      <div class="ss-acts">${!rel && folder ? `<span class="ss-dl" data-dl-slot="${n}" data-dl-folder="${esc(folder)}"></span>` : ""}${del || `<span class="ss-gap" aria-hidden="true"></span>`}</div></div>`; };
+      <div class="ss-body"><div class="ss-line${wh ? " wh" : ""}${rel ? " rel" : ""}">${whenHTML}${wh ? `<div class="ss-where sd-where"><div data-${whereKey}></div></div>` : ""}<div class="ss-who">${whoHTML}</div><p class="ss-count"${num != null ? ` data-n="${num}"` : ""}>${cnt}</p></div>${at || dl ? `<div class="ss-btns">${at}${dl}</div>` : ""}</div>
+      <div class="ss-acts">${del || `<span class="ss-gap" aria-hidden="true"></span>`}</div></div>`; };
   const range = (relW, dueW, ar, ad, i) => rel ? `<div class="ss-when two">${when(relW, ar, i)}<span class="ss-to">to</span>${when(dueW, ad, i)}</div>` : `<div class="ss-when">${when(dueW, ad, i)}</div>`;
   const trash = (act, i, what) => `<button type="button" class="ic trash sd-del" data-ed="${act}" data-i="${i}" title="Remove this ${what}" aria-label="Remove this ${what}">${svg("trash")}</button>`;
   const everyone = `<div class="pk pk1"><button type="button" class="pk-btn pk1-btn" disabled><span class="pk1-cur"><span class="pk1-ic">${PEOPLE_IC}</span><span class="pk1-t"><b>Everyone</b></span></span></button></div>`;
-  const rows = [row({ k: "e", whenHTML: range(relWhen(e), e, "rel", "when"), whereKey: `sd-where="e"`, whoHTML: everyone,
-      cnt: count(Math.max(0, studs.length - secTaken - accTaken)) })]
-    .concat(D.map((o, i) => row({ k: "d", i, whenHTML: range(relWhen(o), sdWhen(e, o), "sd-rel", "sd-when", i), whereKey: `sd-where="${i}"`, whoHTML: `<div data-ss-who="d${i}"></div>`,
-      cnt: count(inSecs(o.groups || [])), del: trash("sd-del", i, rel ? "due date" : "session") })))
-    .concat(S_.map((o, i) => row({ k: "s", i, whenHTML: range(null, stWhen(o), "", "st-when", i), whereKey: `st-where="${i}"`, whoHTML: `<div data-ss-who="s${i}"></div>`,
-      cnt: lists ? (REQS == null ? "…" : count(accN(o))) : "", del: trash("st-del", i, "session") })));
+  const n1 = Math.max(0, studs.length - secTaken - accTaken);
+  const rows = [row({ k: "e", slot: "e", w: e, pl: e, whenHTML: range(relWhen(e), e, "rel", "when"), whereKey: `sd-where="e"`, whoHTML: everyone, cnt: count(n1), num: n1 })]
+    .concat(D.map((o, i) => { const k = inSecs(o.groups || []);
+      return row({ k: "d", i, slot: o.id, w: sdWhen(e, o), pl: o, whenHTML: range(relWhen(o), sdWhen(e, o), "sd-rel", "sd-when", i), whereKey: `sd-where="${i}"`, whoHTML: `<div data-ss-who="d${i}"></div>`,
+        cnt: count(k), num: k, del: trash("sd-del", i, rel ? "due date" : "session") }); }))
+    .concat(S_.map((o, i) => { const k = lists && REQS != null ? accN(o) : null;
+      return row({ k: "s", i, slot: o.id, w: stWhen(o), pl: o, whenHTML: range(null, stWhen(o), "", "st-when", i), whereKey: `st-where="${i}"`, whoHTML: `<div data-ss-who="s${i}"></div>`,
+        cnt: lists ? (REQS == null ? "…" : count(k)) : "", num: k, del: trash("st-del", i, "session") }); }));
   const canAdd = secs || sessioned(e);
   return `<h3 class="ed-sec">${rel ? "Due Dates" : "Sessions"}</h3>
-    <div class="ss-box${!rel && folder ? " has-dl" : ""}">${rows.join("")}</div>
+    <div class="ss-box">${rows.join("")}</div>
     ${canAdd ? `<div class="sd-adds"><button type="button" class="add-mk" data-ed="ss-add">${svg("plus")}${rel ? "Add Due Dates" : "Add a Session"}</button></div>` : ""}`;
 }
 function mountSessions(m, e) {
@@ -3471,7 +3552,7 @@ function mountSessions(m, e) {
       pushUndo();
       if (v.includes(ACC)) {   // → a session for students with accommodations
         e.dates.splice(i, 1); if (!e.dates.length) delete e.dates;
-        (e.sittings = e.sittings || []).push({ id: uid(), date: o.date || "", time: o.time || "", ...(o.where ? { where: o.where } : {}), ...(o.room ? { room: o.room } : {}), ...(o.place ? { place: o.place } : {}) });
+        (e.sittings = e.sittings || []).push({ id: o.id || uid(), date: o.date || "", time: o.time || "", ...(o.where ? { where: o.where } : {}), ...(o.room ? { room: o.room } : {}), ...(o.place ? { place: o.place } : {}) });
         unsaved = true; refreshSoon(); return drawEvalEditor();
       }
       o.groups = v; unsaved = true; refreshSoon(); drawEvalEditor();
@@ -3484,7 +3565,7 @@ function mountSessions(m, e) {
       if (REQS && sitReqs(e, o, "approved").length) { toast("Students with accommodations are in this session: reject their requests in Accommodations first, then change it."); return drawEvalEditor(); }
       pushUndo();
       e.sittings.splice(i, 1); if (!e.sittings.length) delete e.sittings;
-      (e.dates = e.dates || []).push({ id: uid(), groups: g, date: o.date || "", time: o.time || "", ...(o.where ? { where: o.where } : {}), ...(o.room ? { room: o.room } : {}), ...(o.place ? { place: o.place } : {}) });
+      (e.dates = e.dates || []).push({ id: o.id || uid(), groups: g, date: o.date || "", time: o.time || "", ...(o.where ? { where: o.where } : {}), ...(o.room ? { room: o.room } : {}), ...(o.place ? { place: o.place } : {}) });
       unsaved = true; refreshSoon(); drawEvalEditor();
     } });
   });
@@ -3492,6 +3573,7 @@ function mountSessions(m, e) {
 function mountSecDates(m, e) {
   mountSessions(m, e);
   const L = window.Lectern;
+  if (L && L.fillAttend && $("[data-at-slot]", m)) L.fillAttend(m, e.id);
   // Where: the evaluation's own (everyone's), and each section date's.
   if (L && L.placeField) m.querySelectorAll("[data-sd-where]").forEach(h => {
     const k = h.dataset.sdWhere, o = k === "e" ? e : (e.dates || [])[+k]; if (!o) return;
@@ -3559,11 +3641,29 @@ const secDatesNote = e => (e.dates || []).filter(o => o.groups.length).map(o => 
 // What students get for it: files and links, each a button on the course page (Evaluations and This week).
 // An uploaded file goes into the offering's public files (Lectern.uploadPublic); a link is any address.
 function filesHTML(e) {
-  const fs = e.files || [];
+  const fs = e.files || [], d = docLinks.get(e.id), what = docWord(d ? d.layout : sat(e) ? "exam" : "assignment"), name = `${what[0].toUpperCase() + what.slice(1)} Script`;
+  const K = window.Lectern && window.Lectern.kit;
+  const n = fs.length + (d ? (what === "handout" ? 3 : 4) : 1);
+  const script = !HOSTED ? "" : d && window.Lectern.fillScans ? `<div data-scan-files="${esc(d.folder)}"></div>`
+    : `<div class="kit-row"><span class="kit-row-ic">${svg("doc")}</span><div class="kit-row-main"><div class="kit-row-t">${name}</div><div class="kit-row-m">${d ? "Its PDFs are in the Exam Builder." : `Write it in the Exam Builder: its student copy, answer key${what === "handout" ? "" : " and marking guide"} come from it.`}</div></div>
+        <div class="kit-row-r"><button type="button" class="lt-btn${d ? "" : " add"}" data-act="ev-build" data-id="${esc(e.id)}">${svg(d ? "doc" : "plus")}${d ? "Edit" : "Build"} ${name}</button></div></div>`;
+  const vis = f => (K ? K.visButton(f.vis === "signed-in" ? "enrolled" : f.vis === "off" ? "hidden" : "public", "", `data-ed="ef-vis" data-i="${fs.indexOf(f)}"`) : "");
+  const rows = fs.map((f, i) => `<div class="kit-row ef-row"><span class="kit-row-ic">${svg(/^https?:/.test(f.url || "") && !/\/files\//.test(f.url || "") ? "link" : "doc")}</span>
+      <div class="kit-row-main ef-fields"><input type="text" class="ef-label" data-ed="ef-label" data-i="${i}" value="${esc(f.label || "")}" placeholder="Button text, e.g. Handout" aria-label="Button text" autocomplete="off">
+        <input type="url" class="ef-url" data-ed="ef-url" data-i="${i}" value="${esc(f.url || "")}" placeholder="https://…" aria-label="Link" autocomplete="off"></div>
+      <div class="kit-row-r">${vis(f)}<button type="button" class="ic trash" data-ed="ef-del" data-i="${i}" title="Remove it" aria-label="Remove it">${svg("trash")}</button></div></div>`).join("");
+  const adds = `${HOSTED && window.Lectern.uploadPublic ? `<button type="button" class="lt-btn add" data-ed="ef-up">${svg("plus")}Upload a File</button><input type="file" id="ef-file" hidden>` : ""}<button type="button" class="lt-btn add" data-ed="ef-add">${svg("plus")}Add a Link</button>`;
   return `<h3 class="ed-sec">Files and Links</h3>
-    <p class="ed-help">Each one is a button students click on the course page, with this evaluation.</p>
-    ${fs.map((f, i) => `<div class="ef-row"><input type="text" data-ed="ef-label" data-i="${i}" value="${esc(f.label || "")}" placeholder="Button text, e.g. Handout" aria-label="Button text" autocomplete="off"><input type="url" data-ed="ef-url" data-i="${i}" value="${esc(f.url || "")}" placeholder="https://…" aria-label="Link" autocomplete="off"><button type="button" class="ic trash" data-ed="ef-del" data-i="${i}" title="Remove it" aria-label="Remove it">${svg("trash")}</button></div>`).join("")}
-    <div class="ef-acts">${HOSTED && window.Lectern.uploadPublic ? `<button type="button" class="btn add" data-ed="ef-up">${svg("plus")}Upload a File</button><input type="file" id="ef-file" hidden>` : ""}<button type="button" class="btn add" data-ed="ef-add">${svg("plus")}Add a Link</button></div>`;
+    <p class="ed-help">The ones students can see are buttons on the course page, with this evaluation. The eye on each says who sees it.</p>
+    <div class="kit-list ef-list"><div class="kit-count"><span>${n} file${n === 1 ? "" : "s"} and link${n === 1 ? "" : "s"}</span><div class="kit-tools">${adds}</div></div>${script}${rows}</div>`;
+}
+// In Grading, for a linked script: Mark it from scans, and Marking (how far it's got; Grade opens the Grading page).
+// Lectern draws them in data-scan-slot (scans.js); the script and its PDFs are rows of Files and Links (data-scan-files).
+function gradingScansHTML(e) {
+  const d = docLinks.get(e.id);
+  if (!HOSTED || !d || !window.Lectern.fillScans) return "";
+  const what = docWord(d.layout), name = `${what[0].toUpperCase() + what.slice(1)} Script`;
+  return `<div class="tf-scans" data-scan-slot="${esc(d.folder)}" data-scan-name="${name}"></div>`;
 }
 // Scripts, for the teaching team (never students), with a test's Scans in it: its test or handout script (made in the Exam Builder; there by
 // itself once it's linked to this evaluation; its PDFs are in the Exam Builder); then its Scans (in data-scan-slot).
@@ -3645,6 +3745,48 @@ function nameHelp(e) {
   return `Called <b>${esc(e.name)}</b> everywhere${same > 1 ? `: number ${labelNum.get(e)} of the ${same} labelled ${esc(lab)}, in course order` : ""}.${String(e.title || "").trim() ? ` Its title, <b>${esc(String(e.title).trim())}</b>, is shown under it.` : ""}`;
 }
 // What happens if it isn't submitted: two tiles, and for a move, where the weight goes.
+// If a student misses it: Grade Zero, Shift Weight (to one or more evaluations: with more than one, how much each
+// takes) or Makeup (one of its own makeups, or Add a Makeup). The chosen one opens its control (mountPolicy).
+const missKind = p => (p.mode !== "reweight" ? "zero" : (p.makeups || []).length || p.as === "makeup" ? "makeup" : "shift");
+function missHTML(e, p, w) {
+  const k = missKind(p), W = `${fmtNum(w)}%`, parts = shareParts(p, e), r2 = x => fmtNum(Math.round(x * 100) / 100);
+  // With more than one taking its weight: how much each takes (a makeup's own weight; another evaluation's, added to it).
+  const shareRows = (list, min = 2) => list.length >= min ? `<div class="kit-list miss-shares">${list.map(([t, mk]) => { const c = evalById(t.id); if (!c) return "";
+      const f = ((mk ? parts.mk : parts.to).find(x => x.id === t.id) || { f: 0 }).f;
+      return `<div class="kit-row rw-row on" data-v="${esc(t.id)}">${evIcon(c)}<div class="kit-row-main"><div class="kit-row-t">${esc(c.name)}${c.title ? `<span class="of"> / ${esc(c.title)}</span>` : ""}</div></div>
+        <div class="kit-row-r"><span class="rw-share"><input type="number" class="num xs" min="0" step="any" data-ed="share" data-v="${esc(t.id)}" value="${esc(r2(w * num(t.share) / 100))}" placeholder="0">%</span>
+        ${mk ? "" : `<span class="rw-was">${fmtNum(c.weight)}%</span>${ARROW()}<span class="rw-now">${r2(num(c.weight) + w * f)}%</span>`}</div></div>`; }).join("")}${stayRowHTML(e, p, w).replace('class="rw-row rw-stay', 'class="kit-row rw-row rw-stay')}</div>` : "";
+  const opt = (v, title, sub, ctl) => `<label class="miss-opt${k === v ? " on" : ""}"><input type="radio" name="miss-${esc(e.id)}" data-ed="miss" data-v="${v}"${k === v ? " checked" : ""}>
+      <div class="miss-b"><div class="miss-t">${title}</div><div class="miss-s">${sub}</div>${k === v ? ctl : ""}</div></label>`;
+  const mine = model.evals.filter(x => x.makeupFor === e.id);
+  return `<div class="kit-list miss">
+    ${opt("zero", "Grade Zero", `The ${W} stays, with a mark of 0.`, "")}
+    ${opt("shift", "Shift Weight", `Its ${W} moves to other evaluations, so they count for more.`, `<div class="miss-ctl"><div data-miss="to"></div></div>${shareRows((p.to || []).map(t => [t, false]))}`)}
+    ${opt("makeup", "Makeup", "A separate evaluation, for the students who missed it.", `<div class="miss-ctl">${mine.length ? `<div data-miss="mk"></div>` : ""}<button type="button" class="lt-btn add" data-ed="mkadd">${svg("plus")}Add a Makeup</button></div>
+      ${(p.makeups || []).length ? `<div class="miss-ctl"><span class="miss-l">What it doesn't take moves to</span><div data-miss="to"></div></div>` : ""}
+      ${shareRows([...(p.makeups || []).map(t => [t, true]), ...(p.to || []).map(t => [t, false])], 1)}`)}
+  </div>`;
+}
+function mountPolicy(m, e) {
+  const L = window.Lectern; if (!L || !L.pickMany) return;
+  const p = e.missed, opt = x => ({ value: x.id, label: x.name + (x.title ? ` / ${x.title}` : ""), kick: `${fmtNum(x.weight)}%` });
+  const set = (key, ids) => editPolicy(m, false, (q, ev) => {
+    const list = q[key], keep = list.filter(t => ids.includes(t.id));
+    ids.filter(id => !keep.some(t => t.id === id)).forEach(id => keep.push({ id, share: 0 }));
+    const other = (key === "to" ? q.makeups : q.to) || [], used = other.reduce((a, t) => a + num(t.share), 0);
+    if (key === "to" && other.length) { keep.filter(t => !num(t.share)).forEach((t, _, z) => { t.share = Math.max(0, 100 - used - keep.reduce((a, x) => a + num(x.share), 0)) / z.length; }); q[key] = keep; return; }
+    if (keep.length === 1) keep[0].share = 100;
+    else { const sum = keep.reduce((a, t) => a + num(t.share), 0); if (sum <= 0) keep.forEach(t => { t.share = 100 / keep.length; }); else if (keep.some(t => !num(t.share))) { const rest = Math.max(0, 100 - sum), z = keep.filter(t => !num(t.share)); z.forEach(t => { t.share = rest / z.length; }); } }
+    q[key] = keep;
+  });
+  // A pick list stays open while you tick: what's ticked is kept when it closes (a redraw would close it).
+  const pick = (host, key, options, empty, label) => { if (!host) return; let ids = null;
+    L.pickMany(host, { options, value: (p[key] || []).map(t => t.id), empty, label, noun: "evaluations", emptyIcon: "", allowEmpty: false, onChange: v => { ids = v; } });
+    const btn = $("button", host);
+    new MutationObserver(() => { if (btn.getAttribute("aria-expanded") === "false" && ids) { const v = ids; ids = null; set(key, v); } }).observe(btn, { attributes: true, attributeFilter: ["aria-expanded"] }); };
+  pick($('[data-miss="to"]', m), "to", model.evals.filter(x => x.id !== e.id && !groupOf(x) && !x.makeupFor).map(opt), "Pick the evaluations", "Shift its weight to");
+  pick($('[data-miss="mk"]', m), "makeups", model.evals.filter(x => x.makeupFor === e.id).map(opt), "Pick its makeup", "Its makeup");
+}
 function policyHTML(e, p, w, pfx) {
   return `<div class="opt-tiles">
       <button type="button" class="opt" data-ed="${pfx}mode" data-v="zero" aria-pressed="${p.mode !== "reweight"}"><b>Counts as zero</b><span>The ${fmtNum(w)}% stays, with a mark of 0.</span></button>
@@ -3702,7 +3844,7 @@ function drawGroupEditor() {
 // Editing in the windows: typing updates as you go; choices redraw the window.
 const redrawEditor = () => { drawEvalEditor(); drawGroupEditor(); drawStudentEditor(); };
 document.addEventListener("input", ev => {
-  if (ev.target.closest && ev.target.closest("[data-scan-slot], [data-scan-list], [data-dc-slot], [data-tm-slot]")) return;   // Lectern's own parts (Scans, a discussion): not the gradebook
+  if (ev.target.closest && ev.target.closest("[data-scan-slot], [data-scan-list], .kit-rows, [data-dc-slot], [data-tm-slot]")) return;   // Lectern's own parts (Scans, a discussion): not the gradebook
   const t = ev.target, m = t.closest && t.closest(".editor"); if (!m) return;
   if (t.type === "checkbox") return;   // ticks are handled on "change"
   if (t.dataset.ed === "nt-text") return;   // a note being written: added with Add note
@@ -3726,7 +3868,7 @@ document.addEventListener("input", ev => {
     if (tg.share > room + 1e-9) { tg.share = room; t.value = fmtNum(Math.round(w * room) / 100); t.classList.add("capped"); setTimeout(() => t.classList.remove("capped"), 700); }   // never more than its weight in all
     // the "after" numbers and the total follow, without redrawing under the cursor
     const parts = shareParts(p, e);
-    $$(".rw-row.on", m).forEach(r => { const id = $("input[type=checkbox]", r).dataset.v, x = [...parts.mk, ...parts.to].find(q => q.id === id), now = $(".rw-now", r); if (now && x) now.textContent = `${fmtNum(Math.round(((parts.mk.includes(x) ? 0 : num(evalById(id).weight)) + w * x.f) * 100) / 100)}%`; });
+    $$(".rw-row.on", m).forEach(r => { const cb = $("input[type=checkbox]", r), id = r.dataset.v || (cb && cb.dataset.v), x = [...parts.mk, ...parts.to].find(q => q.id === id), now = $(".rw-now", r); if (now && x) now.textContent = `${fmtNum(Math.round(((parts.mk.includes(x) ? 0 : num(evalById(id).weight)) + w * x.f) * 100) / 100)}%`; });
     const st = $(".rw-stay", m); if (st) st.outerHTML = stayRowHTML(e, p, w);
     unsaved = true; refreshSoon(); return;
   }
@@ -3842,6 +3984,11 @@ document.addEventListener("click", ev => {
   }
   if (a === "ef-add") { change(() => { e.files = [...(e.files || []), { label: (e.files || []).length ? "" : sat(e) ? "Practice" : "Handout", url: "" }]; }); const ins = $$('[data-ed="ef-url"]', $(".editor[data-eval]")); if (ins.length) ins[ins.length - 1].focus(); return; }
   if (a === "ef-del") { change(() => { e.files.splice(+b.dataset.i, 1); if (!e.files.length) delete e.files; }); return; }
+  if (a === "ef-vis") {   // who sees it on the course page: public → enrolled (signed in) → hidden → public
+    const f = (e.files || [])[+b.dataset.i]; if (!f) return;
+    change(() => { const nx = { undefined: "signed-in", public: "signed-in", "signed-in": "off", off: undefined }[f.vis]; if (nx) f.vis = nx; else delete f.vis; });
+    return drawEvalEditor();
+  }
   if (a === "ef-up") {   // choose a file; it's uploaded straight away (to the public files), then listed here
     const inp = $("#ef-file", m); if (!inp) return;
     inp.onchange = async () => {
@@ -3875,7 +4022,7 @@ document.addEventListener("click", ev => {
   redrawEditor();
 });
 document.addEventListener("change", ev => {
-  if (ev.target.closest && ev.target.closest("[data-scan-slot], [data-scan-list], [data-dc-slot], [data-tm-slot]")) return;   // Lectern's own parts (Scans, a discussion): not the gradebook
+  if (ev.target.closest && ev.target.closest("[data-scan-slot], [data-scan-list], .kit-rows, [data-dc-slot], [data-tm-slot]")) return;   // Lectern's own parts (Scans, a discussion): not the gradebook
   const t = ev.target, m = t.closest && t.closest(".editor"); if (!m) return;
   if (t.dataset.ed === "fg-grade") return m.classList.contains("on-page") ? render() : drawStudentEditor();   // done typing: tidy the box
   if (t.dataset.ed === "acc-mark") return m.classList.contains("on-page") ? render() : drawStudentEditor();   // done typing: tidy the box (a status shows by its name)
@@ -3887,6 +4034,13 @@ document.addEventListener("change", ev => {
     if (t.checked) ex.add(t.dataset.v); else ex.delete(t.dataset.v);
     change(() => setGroupOverride(n, g, { excused: [...ex] }));
     return m.classList.contains("on-page") ? render() : drawStudentEditor();
+  }
+  if (t.dataset.ed === "miss") {   // Grade Zero, Shift Weight or Makeup
+    const e = evalById(m.dataset.eval); if (!e) return;
+    change(() => { const p = e.missed; p.makeups = p.makeups || []; p.to = p.to || []; p.split = "custom";
+      if (t.dataset.v === "zero") { p.mode = "zero"; delete p.as; }
+      else { p.mode = "reweight"; p.as = t.dataset.v; if (t.dataset.v === "shift") p.makeups = []; else { const mine = model.evals.filter(x => x.makeupFor === e.id); if (!p.makeups.length && mine.length === 1) p.makeups = [{ id: mine[0].id, share: 100 }]; } } });
+    return drawEvalEditor();
   }
   if (t.dataset.ed === "rwto" || t.dataset.ed === "acc-rwto") {   // tick an evaluation: a makeup (if it's one of this one's) or a shift; untick: neither
     const acc = t.dataset.ed === "acc-rwto";
@@ -4102,14 +4256,14 @@ function histPlaceholder() {
 // Average on each evaluation for these students, with a tick at the class average.
 // How each evaluation went, for a group of students: on one 0–100% scale, a line from the lowest to the
 // highest mark, a band over the middle half, a dot for the average and a tick for the median.
-function spreadRowHTML(label, color, vals, clsMean, extra = "") {
+function spreadRowHTML(label, color, vals, clsMean, extra = "", x = null) {   // x: its evaluation (for its icon)
   const su = summarize(vals), at = x => `${Math.max(0, Math.min(100, x))}%`;
   const fig = su.n ? `<span class="sp-whisk" style="left:${at(su.min)};width:${Math.max(0.6, su.max - su.min)}%"></span>
       <span class="sp-band" style="left:${at(quantile(su.vals, 0.25))};width:${Math.max(1, quantile(su.vals, 0.75) - quantile(su.vals, 0.25))}%"></span>
       <span class="sp-med" style="left:${at(su.med)}" title="Median ${r1(su.med)}%"></span>
       ${clsMean != null ? `<span class="sp-cls" style="left:${at(clsMean)}" title="Whole class: ${r1(clsMean)}%"></span>` : ""}
       <span class="sp-avg" style="left:${at(su.mean)}" title="Average ${r1(su.mean)}% · lowest ${r1(su.min)}% · highest ${r1(su.max)}%"></span>` : `<span class="sp-none">Not marked yet</span>`;
-  return `<div class="sp-row" style="--c:${color}"><span class="sp-n">${evIcon(id)}${label}</span><span class="sp-track">${fig}</span>
+  return `<div class="sp-row" style="--c:${color}"><span class="sp-n">${x ? evIcon(x) : ""}${label}</span><span class="sp-track">${fig}</span>
     <span class="sp-v">${su.n ? `<b class="${band(su.mean)}">${r1(su.mean)}%</b><small>median ${r1(su.med)}%${extra}</small>` : `<b>—</b>`}</span></div>`;
 }
 const spreadHead = compare => `<span class="sp-key"><span class="k-whisk"></span>lowest to highest<span class="k-band"></span>middle half<span class="k-avg"></span>average<span class="k-med"></span>median${compare ? `<span class="k-cls"></span>whole class` : ""}</span>
@@ -4118,7 +4272,7 @@ const spreadHead = compare => `<span class="sp-key"><span class="k-whisk"></span
 function evalSpreadHTML(people, all, compare) {
   const row = (id, name, color) => {
     const vals = people.map(s => statValue(s, id)), ns = vals.filter(x => x === "missed").length, cls = compare ? summarize(all.map(s => statValue(s, id))) : null;
-    return spreadRowHTML(name, color, vals, cls && cls.n ? cls.mean : null, ns ? ` · ${ns} not submitted` : "");
+    return spreadRowHTML(name, color, vals, cls && cls.n ? cls.mean : null, ns ? ` · ${ns} not submitted` : "", evalById(id) || model.groups.find(g => g.id === id));
   };
   return `<div class="scard sp-card"><h3>By Evaluation</h3>${spreadHead(compare)}${counted().map(e => row(e.id, esc(e.name), colorOf(e))).join("")}</div>`;
 }
@@ -4148,7 +4302,7 @@ function settingsHTML() {
   const targets = [...counted().filter(e => !groupOf(e)).map(e => [e.id, e.name]), ...(model.groups || []).map(g => [`g:${g.id}`, `${g.name} (group)`]), ...counted().filter(e => groupOf(e)).map(e => [e.id, e.name])];
   const F = model.fields, sh = P.show || {};
   const showBox = (k, on, what) => `<label class="set-show"><input type="checkbox" data-pshow="${k}"${on ? " checked" : ""}> Show ${what} on the course page (its About tab)</label>`;
-  return `<div class="page-in st-page">${HOSTED ? crumbsHTML([{ label: "Gradebook", to: "grades" }, { label: "Settings" }]) : ""}<div class="pg-head"><h1>${HOSTED ? "Grade Settings" : "Settings"}</h1></div>
+  return `<div class="page-in st-page">${HOSTED ? crumbsHTML([{ label: "Gradebook", to: "grades" }, { label: HOSTED ? "Grade Settings" : "Settings" }]) : ""}<div class="pg-head"><h1>${HOSTED ? "Grade Settings" : "Settings"}</h1></div>
     ${HOSTED ? "" : `<section class="set-card"><h2>Students</h2><p class="set-help">Each student is identified by one field. It must be unique, and it's how students are matched in class lists and mark files. Every student needs an email, at the domain you set (Lectern emails the class with them). A field called Section lets you filter students by section.</p>
       <div class="fld-row"><span class="fld-k">Identifier</span><input type="text" data-fl="idLabel" value="${esc(F.idLabel)}" placeholder="Student Identifier" aria-label="The identifier's name"></div>
       <div class="fld-row"><span class="fld-k">Name</span><span class="fld-fixed">First Name</span><span class="fld-fixed">Last Name</span></div>
@@ -4158,24 +4312,29 @@ function settingsHTML() {
       <button type="button" class="add-mk" data-act="fld-add">${svg("plus")}Add a Field</button>
 </section>
     <h3 class="set-sub">Course Grades</h3>`}
-    <p class="pg-lede">Course-wide rules, applied in this order: ranges, then rounding, then the rules.</p>
-    <section class="set-card"><h2>1 · Ranges</h2><p class="set-help">Grades in a range become a set grade, e.g. 48 to 49.9 becomes 50.</p>
-      ${P.buckets.map(x => `<div class="set-row" data-bucket="${esc(x.id)}">From <input type="number" class="num" step="any" data-pol="from" value="${esc(x.from)}">% to <input type="number" class="num" step="any" data-pol="to" value="${esc(x.to)}">% ${ARROW()} becomes <input type="number" class="num" step="any" data-pol="value" value="${esc(x.value)}">%
+    <p class="pg-lede">Course-wide rules for the final grade, applied in this order: ranges, then rounding, then the rules.</p>
+    <h3 class="blk-h">Ranges</h3><p class="blk-help">Grades in a range become a set grade, e.g. 48 to 49.9 becomes 50.</p>
+    <div class="kit-list set-list"><div class="kit-count"><span>${P.buckets.length} range${P.buckets.length === 1 ? "" : "s"}</span><div class="kit-tools"><button type="button" class="btn add" data-act="pol-badd">${svg("plus")}Add a Range</button></div></div>
+      ${P.buckets.length ? "" : `<div class="kit-empty">No ranges yet.</div>`}
+      ${P.buckets.map(x => `<div class="set-row kit-row" data-bucket="${esc(x.id)}">From <input type="number" class="num" step="any" data-pol="from" value="${esc(x.from)}">% to <input type="number" class="num" step="any" data-pol="to" value="${esc(x.to)}">% ${ARROW()} becomes <input type="number" class="num" step="any" data-pol="value" value="${esc(x.value)}">%
         <span class="spacer"></span><button type="button" class="ic trash" data-act="pol-bdel" data-id="${esc(x.id)}" title="Delete this range" aria-label="Delete this range">${svg("trash")}</button></div>`).join("")}
-      ${overlaps.length ? notice("<b>Some ranges overlap.</b> A grade in two ranges uses the first one.") : ""}
-      <button type="button" class="add-mk" data-act="pol-badd">${svg("plus")}Add a Range</button>${P.buckets.length ? showBox("ranges", sh.ranges, "the ranges") : ""}</section>
-    <section class="set-card"><h2>2 · Rounding</h2>
+      ${P.buckets.length ? `<div class="kit-row set-foot">${showBox("ranges", sh.ranges, "the ranges")}</div>` : ""}</div>
+    ${overlaps.length ? notice("<b>Some ranges overlap.</b> A grade in two ranges uses the first one.") : ""}
+    <h3 class="blk-h">Rounding</h3>
+    <div class="kit-list set-list set-pad">
       <div class="set-line"><span class="set-l">Round to</span>${segR("step", [[0, "Don't Round"], [1, "1"], [5, "5"], [10, "10"]], R.step)}</div>
       ${num(R.step) > 0 ? `<div class="set-line"><span class="set-l">Direction</span>${segR("dir", [["nearest", "Nearest"], ["up", "Always Up"], ["down", "Always Down"]], R.dir)}</div>
-      <p class="set-help">For example, ${fmtNum(ex)}% ${ARROW()} <b>${fmtNum(roundGrade(ex, R))}%</b></p>${showBox("round", sh.round, "the rounding")}` : ""}</section>
-    <section class="set-card"><h2>3 · Rules</h2><p class="set-help">If a student is below a mark on an evaluation, or doesn't submit it, or has it deferred, their course grade is capped, set, or becomes a special grade like IPR (in progress). For "is below", not submitted counts as 0 (unless a makeup counts); excused, deferred or not-yet-marked work doesn't trigger it. A grade set by hand on a student's page always wins.</p>
-      ${P.autofail.map(a => `<div class="set-row" data-fail="${esc(a.id)}">If <select data-pol="target"><option value="">Choose…</option>${targets.filter(([v2]) => a.when === "below" || !v2.startsWith("g:")).map(([v2, l]) => `<option value="${esc(v2)}"${a.target === v2 ? " selected" : ""}>${esc(l)}</option>`).join("")}</select>
+      <p class="set-help">For example, ${fmtNum(ex)}% ${ARROW()} <b>${fmtNum(roundGrade(ex, R))}%</b></p>${showBox("round", sh.round, "the rounding")}` : ""}</div>
+    <h3 class="blk-h">Rules</h3><p class="blk-help">If a student is below a mark on an evaluation, or doesn't submit it, or has it deferred, their course grade is capped, set, or becomes a special grade like IPR. For "is below", not submitted counts as 0 (unless a makeup counts); excused, deferred or unmarked work doesn't trigger it. A grade set by hand always wins.</p>
+    <div class="kit-list set-list"><div class="kit-count"><span>${P.autofail.length} rule${P.autofail.length === 1 ? "" : "s"}</span><div class="kit-tools"><button type="button" class="btn add" data-act="pol-fadd">${svg("plus")}Add a Rule</button></div></div>
+      ${P.autofail.length ? "" : `<div class="kit-empty">No rules yet.</div>`}
+      ${P.autofail.map(a => `<div class="set-row kit-row" data-fail="${esc(a.id)}">If <select data-pol="target"><option value="">Choose…</option>${targets.filter(([v2]) => a.when === "below" || !v2.startsWith("g:")).map(([v2, l]) => `<option value="${esc(v2)}"${a.target === v2 ? " selected" : ""}>${esc(l)}</option>`).join("")}</select>
         <select data-pol="when"><option value="below"${a.when === "below" ? " selected" : ""}>is below</option><option value="missed"${a.when === "missed" ? " selected" : ""}>isn't submitted</option><option value="deferred"${a.when === "deferred" ? " selected" : ""}>is deferred</option></select>${a.when === "below" ? `<input type="number" class="num" step="any" data-pol="below" value="${esc(a.below)}">%` : ""}, the grade is
         <select data-pol="effect"><option value="cap"${a.effect === "cap" ? " selected" : ""}>capped at</option><option value="set"${a.effect === "set" ? " selected" : ""}>set to</option><option value="code"${a.effect === "code" ? " selected" : ""}>a special grade:</option></select>${a.effect === "code" ? `<select data-pol="code">${CODES.map(([c2, l]) => `<option value="${c2}"${a.code === c2 ? " selected" : ""}>${c2} (${esc(l)})</option>`).join("")}</select>` : `<input type="number" class="num" step="any" data-pol="value" value="${esc(a.value)}">%`}
         <span class="spacer"></span><button type="button" class="ic trash" data-act="pol-fdel" data-id="${esc(a.id)}" title="Delete this rule" aria-label="Delete this rule">${svg("trash")}</button></div>`).join("")}
-      <button type="button" class="add-mk" data-act="pol-fadd">${svg("plus")}Add a Rule</button>${P.autofail.length ? showBox("rules", sh.rules !== false, "these rules") : ""}</section>
-    <section class="set-card"><h2>Grade So Far</h2><p class="set-help">On the course page, My Marks lists each student's released marks. It can also show them their grade so far: the average of what's been released, worked out as the Grades tab does (best of, makeups, their accommodations). The ranges, rounding and rules above apply only to the final grade, so they aren't in it.</p>
-      <label class="set-show"><input type="checkbox" data-pshow="sofar"${sh.sofar ? " checked" : ""}> Show each student their grade so far on the course page (My Marks)</label></section>
+      ${P.autofail.length ? `<div class="kit-row set-foot">${showBox("rules", sh.rules !== false, "these rules")}</div>` : ""}</div>
+    <h3 class="blk-h">Grade So Far</h3>
+    <div class="kit-list set-list set-pad"><label class="set-show set-big"><input type="checkbox" data-pshow="sofar"${sh.sofar ? " checked" : ""}><span><b>Show each student their grade so far on the course page</b><small>The average of what's been released (in My Marks), worked out as the Gradebook does. Ranges, rounding and rules apply only to the final grade.</small></span></label></div>
   </div>`;
 }
 

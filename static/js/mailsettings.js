@@ -43,7 +43,7 @@ export function emailCard({ box, esc, toast, api, owner, c, t }) {
         </div>${editing ? senderForm() : ""}</div>
       <div class="em-row${sigEditing ? " open" : ""}"><div class="em-line">
           <div class="em-txt"><b>Signature</b>${sigEditing ? `<span class="em-via">Added to the end of every email to students.</span>` : sig ? `<div class="em-val em-sig">${md(sig)}</div>` : `<span class="em-val em-none">None</span>`}</div>
-          ${sigEditing ? "" : `<div class="em-btns"><button type="button" class="lt-btn" id="em-sedit">${sig ? "Edit" : "Add"}</button></div>`}
+          ${sigEditing ? "" : `<div class="em-btns"><button type="button" class="lt-btn" id="em-sedit">${sig ? "Edit" : "Add a Signature"}</button></div>`}
         </div>${sigEditing ? `<div class="em-form"><div id="em-sig"></div>
           <div class="lt-part-acts em-acts"><button type="button" class="lt-btn" id="em-scancel">Cancel</button><button type="button" class="lt-btn primary" id="em-psave">Save</button></div></div>` : ""}</div>
     </div>

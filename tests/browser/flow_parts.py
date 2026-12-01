@@ -34,11 +34,11 @@ def main():
         me = ctx.new_page()
         me.on("pageerror", lambda e: errors.append(f"pageerror: {e}"))
         srv.sign_in(me, hash="#/csc258/f26")
-        me.wait_for_selector("#lt-anns")
+        me.wait_for_selector("[data-tile='anns']")
         me.screenshot(path=f"{OUT}/200-offering.png", full_page=True)
 
         # 1. Announcements
-        me.click("#lt-anns"); me.wait_for_selector("[data-an]")
+        me.click("[data-tile='anns']"); me.wait_for_selector("[data-an]")
         expect(me.locator("[data-an]").first).to_contain_text("Welcome to CSC258!")
         me.click("#an-new"); me.wait_for_selector("#an-title")
         me.fill("#an-title", "Midterm rooms posted")
@@ -64,7 +64,7 @@ def main():
         me.locator("#lt-path button", has_text="csc258 / f26").click()
         me.wait_for_selector("#lt-desc")
         assert not me.query_selector("#lt-about-open, [data-go=course], [data-part=settings].lt-off-acts, .lt-off-acts [data-part]"), "old cards or Settings are still there"
-        assert me.locator(".lt-part-head h2").all_inner_texts()[:4] == ["Announcements", "Activities", "Evaluations", "Gradebook"], me.locator(".lt-part-head h2").all_inner_texts()
+        assert me.locator(".lt-tile-t").all_inner_texts()[:4] == ["Announcements", "Activities", "Evaluations", "Gradebook"], me.locator(".lt-tile-t").all_inner_texts()
         expect(me.locator("#lt-title")).to_have_text("Computer Organization")
         me.fill("#lt-title", "Computer Organization and Design")
         me.fill("#lt-desc .rt-ed", "From transistors to processors.")

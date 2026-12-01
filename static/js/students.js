@@ -126,14 +126,14 @@ export async function studentsCard(ctx, c, t) {
     const fixedRow = (n, note) => `<div class="lt-orow lt-sf-row fixed"><span class="lt-sf-n">${esc(n)}</span><span class="lt-sf-note">${esc(note)}</span></div>`;
     const fields = "";   // (what each student has is set when the offering is made)
 
-    box.innerHTML = `<div class="lt-st-head"><p class="lt-part-text">The class list: each student here can sign in to the course page, with their email and a code it emails them, and the gradebook has them for marks.</p>
-      ${lead ? `<div class="lt-st-acts"><button type="button" class="lt-btn add" id="st-add"${dis}>${ICON.plus}Add a Student</button><button type="button" class="lt-btn" id="st-import"${dis}>${ICON.upload || ""}Import a Class List</button></div>` : ""}</div>
+    box.innerHTML = `<div class="lt-st-head"><p class="lt-part-text">The class list: each student here can sign in to the course page, with their email and a code it emails them, and the gradebook has them for marks.</p></div>
       ${held ? `<p class="lt-note lt-st-note">${UNSAVED}</p>` : ""}
       ${lead && !info.email ? `<p class="lt-note lt-st-note">Email isn't set up on this server, so Lectern can't email students their link or a sign-in code.</p>` : ""}
       ${fields}
-      <div class="lt-st-bar"><p class="lt-part-text lt-st-count">${all.length ? `${enrolled.length} student${enrolled.length === 1 ? "" : "s"}${all.length > enrolled.length ? ` · ${all.length - enrolled.length} dropped` : ""}` : "No students yet."}${lead && canMail ? ` · <button type="button" class="lt-link" id="st-all">Send the link to the ${waiting.length} who haven't joined</button>` : ""}</p>
-        ${all.length > 8 ? `<input type="search" class="lt-st-find" id="st-find" placeholder="Find a student" value="${esc(st.find)}" aria-label="Find a student">` : ""}</div>
-      ${all.length ? `<div class="lt-olist lt-st-list">${all.map(s => {
+      <div class="lt-olist lt-st-list kit-list${st.all ? " open" : ""}"><div class="kit-count"><span class="lt-st-count">${all.length ? `${enrolled.length} student${enrolled.length === 1 ? "" : "s"}${all.length > enrolled.length ? ` · ${all.length - enrolled.length} dropped` : ""}` : "No students yet."}${lead && canMail ? ` · <button type="button" class="lt-link" id="st-all">Send the link to the ${waiting.length} who haven't joined</button>` : ""}</span><div class="kit-tools">
+        ${all.length > 8 ? `<label class="kit-find">${FIND}<input type="search" id="st-find" placeholder="Find a student" value="${esc(st.find)}" aria-label="Find a student"></label>` : ""}
+        ${lead ? `<button type="button" class="lt-btn" id="st-import"${dis}>${ICON.upload || ""}Import a Class List</button><button type="button" class="lt-btn add" id="st-add"${dis}>${ICON.plus}Add a Student</button>` : ""}</div></div>
+      ${all.length ? `${all.map(s => {
         const mail = emailOf(s), ok = !s.dropped && !emailProblem(mail, F.emailDomain), q = [s.name, s.first, s.last, s.num, mail, ...custom.map(f => fieldOf(s, f.id))].join(" ").toLowerCase();
         const gs = groupNames(s);
         const who = `<b>${esc(s.name || [s.last, s.first].filter(Boolean).join(", ") || s.num)}</b><span>${esc(s.num)}${mail ? ` · ${esc(mail)}` : ""} · <em>${esc(stateOf(s, F))}</em>${G.length ? ` · ${gs.length ? esc(gs.join(", ")) : `<em class="lt-st-nogroup">No section</em>`}` : ""}</span>`;
@@ -141,15 +141,20 @@ export async function studentsCard(ctx, c, t) {
         return `<div class="lt-orow lt-user${s.dropped ? " lt-st-dropped" : ""}" data-q="${esc(q)}">
           <button type="button" class="lt-user-who lt-user-open" data-st-open="${esc(s.num)}" title="Their page in the gradebook">${who}</button>
           ${lead && ok && info.email && !joined(s) ? `<span class="lt-orow-r"><button type="button" class="lt-btn lt-st-send" data-st-invite="${esc(mail)}">${ICON.mail}${sent ? "Resend the Link" : "Send the Link"}</button></span>` : ""}</div>`;
-      }).join("")}</div>` : ""}`;
+      }).join("")}<button type="button" class="kit-more" data-kit-more hidden></button>` : `<div class="kit-empty">No students yet.</div>`}</div>`;
     wire(F);
     filter();
   }
+  const FIND = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>';
   const groupNames = s => (s.groups || []).map(id => (G.find(g => g.id === id) || {}).name).filter(Boolean);
   const joined = s => !!((info.state || {})[emailOf(s).toLowerCase()] || {}).last_in;
   function filter() {
     const q = st.find.trim().toLowerCase();
-    box.querySelectorAll(".lt-st-list [data-q]").forEach(r => { r.hidden = !!q && !r.dataset.q.includes(q); });
+    // Eight at first (unless finding one); And N more opens the rest, and the list scrolls in its box.
+    let k = 0, rest = 0;
+    box.querySelectorAll(".lt-st-list [data-q]").forEach(r => { const hit = !q || r.dataset.q.includes(q); if (hit) k++; r.hidden = !hit || (!q && !st.all && k > 8); if (hit && r.hidden) rest++; });
+    const more = box.querySelector(".lt-st-list [data-kit-more]");
+    if (more) { more.hidden = !rest; more.textContent = `And ${rest} more`; more.onclick = () => { st.all = true; box.querySelector(".lt-st-list").classList.add("open"); filter(); }; }
   }
 
   function wire(F) {

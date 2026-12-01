@@ -96,7 +96,7 @@ def main():
         assert not me.query_selector("[data-lt-tool=grades] #tb-view button"), "the gradebook still has Grades | Settings tabs"
         me.click("#st-add"); me.fill("#sd-num", "1004"); me.fill("#sd-first", "Raj"); me.fill("#sd-last", "Patel"); me.fill("#sd-email", "raj.patel@mail.utoronto.ca")
         me.click(".lt-modal [data-ok]"); me.wait_for_timeout(900)
-        me.click("[data-part=book]"); me.wait_for_timeout(1200)
+        me.click("[data-tile='book']"); me.wait_for_timeout(1200)
         expect(g).to_contain_text("Patel, Raj")
         me.click("[data-lt-tool=grades] [data-act=view][data-v=settings]")   # Settings, beside Upload Marks
         expect(g.locator("h1")).to_have_text("Grade Settings")

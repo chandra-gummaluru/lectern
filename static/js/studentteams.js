@@ -4,11 +4,10 @@
 
    It's set where the evaluation is: its page in Evaluations (or its group's) has a Teams section
    (mountTeamsSection, drawn into the Gradebook by Lectern.teamsEl): whether it's done in teams, who makes them
-   (the teaching team, or students on the course page until a date), their sizes and sections. Its Open Teams
-   button opens the teams themselves:
-
-     #/<course>/<term>/student-teams/<id>   the teams of one evaluation or group: who's in each, who isn't in one
-                                            yet, Place Students Without a Team (studentTeamsPage)
+   (you, or students on the course page: None, Always or until a date), their sizes and sections, and the teams
+   themselves, edited right there (who isn't in one, Place Them Randomly, each team's members).
+   The older page of one set's teams is still at #/<course>/<term>/student-teams/<id> (studentTeamsPage), with
+   nothing linking to it.
 
    A group's teams are each of its evaluations' (the same lab partners for every lab).
    Kept on the server, in its database (server/studentteams.py, where each is a "team set"): students write to it
@@ -62,29 +61,41 @@ export function mountTeamsSection(el, ctx, c, t) {
   }
   const enrolled = () => ((B && B.students) || []).filter(s => !s.dropped).map(s => String(s.num));
   const counts = s => { const placed = new Set(s.teams.flatMap(x => x.members)); return { n: s.teams.length, loose: enrolled().filter(n => !placed.has(n)).length }; };
-  const summary = s => { const k = counts(s); return `${k.n} team${k.n === 1 ? "" : "s"}${k.loose ? ` · <b class="stm-loose">${k.loose} student${k.loose === 1 ? "" : "s"} without one</b>` : k.n ? " · every student is in one" : ""}`; };
   function draw() {
     if (inherited) {
-      el.innerHTML = `<p class="ed-help">Done in the teams of <b>${esc(inherited.for || "its group")}</b>: the same teams for every evaluation in the group. ${summary(inherited)}.</p>
-        <div class="stm-row"><button type="button" class="btn" data-tm="group">Open ${esc(inherited.for || "the Group")}</button><button type="button" class="btn main" data-tm="teams">Open Teams</button></div>`;
+      el.innerHTML = `<p class="ed-help">Decided by its evaluation group, <b>${esc(inherited.for || "its group")}</b>.</p>
+        <div class="stm-row"><button type="button" class="lt-btn" data-tm="group">Open ${esc(inherited.for || "the Group")}</button></div>`;
       el.querySelector('[data-tm="group"]').onclick = () => ctx.openGroup(inherited.applies.slice(2));
-      el.querySelector('[data-tm="teams"]').onclick = () => ctx.openTeams(inherited.id);
       return;
     }
     const dis = lead ? "" : " disabled";
     const isG = ctx.applies.startsWith("g:");
-    el.innerHTML = `<label class="acm-tick"><input type="checkbox" data-tm="on"${S ? " checked" : ""}${dis}><b>Done in teams</b><span>${isG ? "Students work in teams, the same teams for every evaluation in the group." : "Students work in teams."} In the Gradebook, a team's mark goes to each of its students.</span></label>
-      ${S ? `<div class="stm-set">
-        <div class="pf"><span>Who Makes the Teams</span><div class="seg ed-seg stm-seg" role="group" aria-label="Who makes the teams">${[["students", "Students, Then You"], ["staff", "The Teaching Team"]].map(([v, l]) => `<button type="button" data-mode="${v}" aria-pressed="${S.mode === v}"${dis}>${esc(l)}</button>`).join("")}</div></div>
-        <p class="ed-help">${S.mode === "students" ? "On the course page, a student makes a team and gets its code; teammates join with the code. After the date below, only the teaching team changes teams, and places whoever has none." : "Students see their team on the course page, but can't change it."}</p>
-        <div class="ed-grid stm-grid4">
-          <label class="pf"><span>Smallest Team</span><input type="number" data-tm="min" min="1" max="50" value="${S.min}"${dis}></label>
-          <label class="pf"><span>Largest Team</span><input type="number" data-tm="max" min="1" max="50" value="${S.max}"${dis}></label>
-          <label class="pf"><span>Teammates</span><select data-tm="sec"${dis}><option value="">From any section</option>${Object.entries(SEC_NAME).map(([k, n]) => `<option value="${k}"${S.section === k ? " selected" : ""}>In the same ${n} section</option>`).join("")}</select></label>
-          ${S.mode === "students" ? `<div class="pf stm-lock"><span>Students Can Change Teams Until</span><div data-tm="lock"></div></div>` : ""}
-        </div>
-        <div class="stm-row"><span class="stm-sum">${summary(S)}</span><span class="stm-st" aria-live="polite"></span><button type="button" class="btn main" data-tm="teams">Open Teams</button></div>
-      </div>` : ""}`;
+    const tick = `<label class="acm-tick"><input type="checkbox" data-tm="on"${S ? " checked" : ""}${dis}><b>Done in teams</b><span>${isG ? "Students work in teams, the same teams for every evaluation in the group." : "Students work in teams."} In the Gradebook, a team's mark goes to each of its students.</span></label>`;
+    if (!S) { el.innerHTML = tick; wireOn(); return; }
+    // Who makes them, their size, until when students can change them; then the teams themselves, right here.
+    el.innerHTML = `${tick}
+      <div class="stm-opts">
+        <div class="pf"><span>Who Makes Them</span><div class="seg ed-seg stm-seg" role="group" aria-label="Who makes the teams">${[["students", "Students"], ["staff", "You"]].map(([v, l]) => `<button type="button" data-mode="${v}" aria-pressed="${S.mode === v}"${dis}>${esc(l)}</button>`).join("")}</div></div>
+        <div class="pf"><span>Size</span><div class="stm-size"><input type="number" data-tm="min" min="1" max="50" value="${S.min}" aria-label="Smallest team"${dis}><i>to</i><input type="number" data-tm="max" min="1" max="50" value="${S.max}" aria-label="Largest team"${dis}></div></div>
+        <label class="pf"><span>Teammates</span><select data-tm="sec"${dis}><option value="">From any section</option>${Object.entries(SEC_NAME).map(([k, n]) => `<option value="${k}"${S.section === k ? " selected" : ""}>In the same ${n} section</option>`).join("")}</select></label>
+        <div class="pf stm-lock"><span>Students Can Change Teams</span><div data-tm="lock"></div></div>
+        <span class="stm-st" aria-live="polite"></span>
+      </div>
+      <div class="stm-box"></div>`;
+    wireOn();
+    whenField(el.querySelector('[data-tm="lock"]'), { date: S.mode === "students" ? S.lockDate : "", time: S.lockTime, label: "Students Can Change Teams", empty: "Always", timeLabel: "Until", disabled: !lead,
+      choices: [["none", "None"], ["always", "Always"]], choice: S.mode === "students" ? "always" : "none",
+      onChoice: k => { if (k === "none") S.mode = "staff"; else { S.mode = "students"; S.lockDate = ""; S.lockTime = ""; } save(true, true); },
+      onChange: ({ date, time }) => { if (!date) return; const was = S.mode; S.mode = "students"; S.lockDate = date; S.lockTime = time || ""; save(true, was !== "students"); } });
+    drawTeams();
+    if (!lead) return;
+    el.querySelectorAll("[data-mode]").forEach(b => { b.onclick = () => { if (S.mode === b.dataset.mode) return; S.mode = b.dataset.mode; save(true, true); }; });
+    const size = () => { const lo = Math.max(1, Number(el.querySelector('[data-tm="min"]').value) || 1), hi = Math.max(1, Number(el.querySelector('[data-tm="max"]').value) || 1);
+      if (lo > hi) return status("The smallest is more than the largest", true); S.min = lo; S.max = hi; save(); };
+    el.querySelector('[data-tm="min"]').oninput = size; el.querySelector('[data-tm="max"]').oninput = size;
+    el.querySelector('[data-tm="sec"]').onchange = e => { S.section = e.target.value; save(true); };
+  }
+  function wireOn() {
     const on = el.querySelector('[data-tm="on"]');
     on.onchange = async () => {
       if (on.checked) {
@@ -97,16 +108,70 @@ export function mountTeamsSection(el, ctx, c, t) {
       try { await call(`/sets/${S.id}/delete`, {}); } catch (e) { toast(e.message); }
       load();
     };
-    if (!S) return;
-    el.querySelector('[data-tm="teams"]').onclick = () => ctx.openTeams(S.id);
-    if (S.mode === "students") whenField(el.querySelector('[data-tm="lock"]'), { date: S.lockDate, time: S.lockTime, label: "Students Can Change Teams Until", empty: "No end", timeLabel: "At", disabled: !lead,
-      onChange: ({ date, time }) => { S.lockDate = date || ""; S.lockTime = date ? (time || "") : ""; save(true); } });
+  }
+  // The teams: a list (the Kit's). Its count row: find, All / Not Full, Add a Team. Then Without a Team (each loose
+  // student with Add to a team, and Place Them Randomly), then each team: its members' faces, opened (clicked) its
+  // members as chips to take out. Ten at first; And N more opens the rest.
+  const ui = { q: "", notFull: false, open: 0, all: false };
+  const PEOPLE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>';
+  const BIN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>';
+  const X = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+  const PLUS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
+  async function act(path, body, done) {
+    try { const res = await call(`/sets/${S.id}${path}`, body || {}); if (done) done(res); }
+    catch (e) { toast(e.message); }
+    const d = await call("").catch(() => null); if (d) { S = d.sets.find(x => x.id === S.id) || null; }
+    S ? drawTeams() : draw();
+  }
+  function drawTeams() {
+    const box = el.querySelector(".stm-box"); if (!box || !S) return;
+    const ini = n => String(n || "").replace(/,/g, "").split(/\s+/).filter(Boolean).map(w => w[0]).slice(0, 2).join("").toUpperCase() || "?";
+    const byNum = new Map(((B && B.students) || []).map(s => [String(s.num), s]));
+    const secName = new Map(); ((B && B.groupsList) || []).forEach(g => secName.set(String(g.id), g.name));
+    const kindOf = id => (B.sectionKinds || {})[id];
+    const secOf = n => { const st = byNum.get(n); if (!st) return ""; const G = (st.groups || []).map(String);
+      const id = (S.section && G.find(x => kindOf(x) === S.section)) || ["tutorial", "lab", "lecture"].map(k => G.find(x => kindOf(x) === k)).find(Boolean) || ""; return secName.get(id) || ""; };
+    const full = n => { const st = byNum.get(n); return st ? [st.last, st.first].filter(Boolean).join(", ") || nameOf(st) : n; };
+    const placed = new Set(S.teams.flatMap(x => x.members));
+    const q = ui.q.trim().toLowerCase(), hit = n => !q || `${full(n)} ${n}`.toLowerCase().includes(q);
+    const loose = ((B && B.students) || []).filter(st => !st.dropped && !placed.has(String(st.num))).slice().sort(sortName).map(st => String(st.num)).filter(hit);
+    const teams = S.teams.filter(x => (!ui.notFull || x.members.length < S.max) && (!q || x.name.toLowerCase().includes(q) || x.members.some(hit)));
+    const stack = ms => `<span class="stm-stack" aria-hidden="true">${ms.slice(0, 4).map(n => `<span class="kit-av">${esc(ini(full(n)).split("").reverse().join(""))}</span>`).join("")}${ms.length > 4 ? `<span class="kit-av more">+${ms.length - 4}</span>` : ""}${ms.length ? "" : `<span class="kit-av none"></span>`}</span>`;
+    const pickFor = n => `<select class="stm-put" data-put="${esc(n)}" aria-label="Add ${esc(full(n))} to a team"><option value="">Add to a team</option>${S.teams.map(x => `<option value="${x.id}">${esc(x.name)} (${x.members.length} of ${S.max}${x.members.length >= S.max ? ", full" : ""})</option>`).join("")}<option value="new">A New Team</option></select>`;
+    const looseRow = n => `<div class="kit-row stm-lrow"><span class="kit-av" aria-hidden="true">${esc(ini(full(n)).split("").reverse().join(""))}</span><div class="kit-row-main"><div class="kit-row-t">${esc(full(n))}</div><div class="kit-row-m">${esc([n, secOf(n)].filter(Boolean).join(" · "))}</div></div>${lead ? `<div class="kit-row-r">${pickFor(n)}</div>` : ""}</div>`;
+    const teamRow = x => { const n = x.members.length, open = ui.open === x.id, secs = [...new Set(x.members.map(secOf).filter(Boolean))];
+      const meta = [`${n} student${n === 1 ? "" : "s"}`, secs.length === 1 ? secs[0] : "", S.mode === "students" ? `Code ${x.code}` : "", n && n < S.min ? `Fewer than ${S.min}` : "", n > S.max ? `More than ${S.max}` : ""].filter(Boolean).join(" · ");
+      return `<div class="kit-row stm-trow${open ? " open" : ""}" data-team="${x.id}" tabindex="0" role="button" aria-expanded="${open}">${stack(x.members)}<div class="kit-row-main"><div class="kit-row-t">${esc(x.name)}</div>
+        ${open ? `<div class="stm-chips">${x.members.map(m => `<span class="stm-chip">${esc(full(m))}${lead ? `<button type="button" data-out="${esc(m)}" title="Take ${esc(full(m))} out of the team" aria-label="Take ${esc(full(m))} out of the team">${X}</button>` : ""}</span>`).join("") || `<span class="kit-row-m">No one yet. Add students from Without a Team.</span>`}</div>` : `<div class="kit-row-m">${esc(meta)}</div>`}</div>
+        ${lead ? `<div class="kit-row-r"><button type="button" class="kit-ic stm-del" data-del-team="${x.id}" title="Delete this team" aria-label="Delete ${esc(x.name)}">${BIN}</button></div>` : ""}</div>`; };
+    // Ten rows at first (the students without a team, then the teams); And N more opens the rest.
+    const LIM = 10, looseShown = ui.all ? loose : loose.slice(0, LIM), shown = ui.all ? teams : teams.slice(0, Math.max(0, LIM - looseShown.length)), hiddenN = loose.length - looseShown.length + teams.length - shown.length;
+    const tools = `<label class="kit-find">${PEOPLE}<input type="search" data-tm="find" placeholder="Find a team or student" value="${esc(ui.q)}"></label>
+      <div class="seg stm-filter" role="group" aria-label="Which teams">${[["", "All"], ["1", "Not Full"]].map(([v, l]) => `<button type="button" data-nf="${v}" aria-pressed="${ui.notFull === !!v}">${l}</button>`).join("")}</div>
+      ${lead ? `<button type="button" class="lt-btn add" data-tm="add">${PLUS}Add a Team</button>` : ""}`;
+    box.innerHTML = `<div class="kit-list stm-list${ui.all ? " open" : ""}">
+      <div class="kit-count"><span>${S.teams.length} team${S.teams.length === 1 ? "" : "s"}</span><div class="kit-tools">${tools}</div></div>
+      ${loose.length ? `<div class="kit-row kit-ghead"><div class="kit-row-main"><div class="kit-row-t">Without a Team</div><div class="kit-row-m">${loose.length} student${loose.length === 1 ? "" : "s"}${lead ? " · Put each in a team, or place them all at random." : ""}</div></div>${lead ? `<div class="kit-row-r"><button type="button" class="lt-btn" data-tm="fill">Place Them Randomly</button></div>` : ""}</div>${looseShown.map(looseRow).join("")}` : ""}
+      ${shown.map(teamRow).join("")}
+      ${!S.teams.length && !loose.length ? `<div class="kit-empty">No teams yet.</div>` : !teams.length && S.teams.length ? `<div class="kit-empty">No team matches.</div>` : ""}
+      ${hiddenN ? `<button type="button" class="kit-more" data-kit-more>And ${hiddenN} more</button>` : ""}
+    </div>`;
+    const f = box.querySelector('[data-tm="find"]');
+    f.oninput = () => { ui.q = f.value; const at = f.selectionStart; drawTeams(); const g = el.querySelector('[data-tm="find"]'); g.focus(); g.setSelectionRange(at, at); };
+    box.querySelectorAll("[data-nf]").forEach(b => { b.onclick = () => { ui.notFull = !!b.dataset.nf; drawTeams(); }; });
+    const more = box.querySelector("[data-kit-more]"); if (more) more.onclick = () => { ui.all = true; drawTeams(); };
+    box.querySelectorAll(".stm-trow").forEach(r => { const t = () => { ui.open = ui.open === Number(r.dataset.team) ? 0 : Number(r.dataset.team); drawTeams(); };
+      r.onclick = e => { if (!e.target.closest("button, select, input")) t(); }; r.onkeydown = e => { if ((e.key === "Enter" || e.key === " ") && e.target === r) { e.preventDefault(); t(); } }; });
     if (!lead) return;
-    el.querySelectorAll("[data-mode]").forEach(b => { b.onclick = () => { if (S.mode === b.dataset.mode) return; S.mode = b.dataset.mode; save(true, true); }; });
-    const size = () => { const lo = Math.max(1, Number(el.querySelector('[data-tm="min"]').value) || 1), hi = Math.max(1, Number(el.querySelector('[data-tm="max"]').value) || 1);
-      if (lo > hi) return status("The smallest is more than the largest", true); S.min = lo; S.max = hi; save(); };
-    el.querySelector('[data-tm="min"]').oninput = size; el.querySelector('[data-tm="max"]').oninput = size;
-    el.querySelector('[data-tm="sec"]').onchange = e => { S.section = e.target.value; save(true); };
+    box.querySelector('[data-tm="add"]').onclick = () => act("/teams", {}, res => { if (res && res.id) ui.open = res.id; });
+    const fill = box.querySelector('[data-tm="fill"]');
+    if (fill) fill.onclick = () => act("/fill", {}, res => toast(res.placed ? `Placed ${res.placed} student${res.placed === 1 ? "" : "s"}${res.made ? ` (${res.made} new team${res.made === 1 ? "" : "s"})` : ""}.` : "Nobody to place."));
+    box.querySelectorAll("[data-put]").forEach(sel => { sel.onchange = () => { if (sel.value) act("/move", { num: sel.dataset.put, team: sel.value === "new" ? "new" : Number(sel.value) }); }; });
+    box.querySelectorAll("[data-out]").forEach(b => { b.onclick = () => act("/move", { num: b.dataset.out, team: 0 }); });
+    box.querySelectorAll("[data-del-team]").forEach(b => { b.onclick = async () => {
+      const x = S.teams.find(y => String(y.id) === b.dataset.delTeam);
+      if (x.members.length && !await confirmBox(`Delete ${x.name}?`, `Its ${x.members.length} student${x.members.length === 1 ? " is" : "s are"} left without a team.`, "Delete")) return;
+      act(`/teams/${x.id}/delete`, {}); }; });
   }
   function status(text, bad) { const s = el.querySelector(".stm-st"); if (s) { s.textContent = text; s.classList.toggle("bad", !!bad); } }
   function save(now, redraw) {

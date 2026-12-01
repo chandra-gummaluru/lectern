@@ -2,6 +2,22 @@
 
 Named patterns for Lectern and the course page (hub). When a request says "use the X style", it means one of these.
 
+## The Kit
+
+One way to do each thing, on every page (agreed on the "Lectern: every page, made consistent" mockups, Nov 2026). A change to one of these is a change everywhere. Styles: static/css/shell.css, "The Kit"; HTML helpers: static/js/kit.js.
+
+- **Three page kinds.** List pages (Home, the offering, Evaluations, Activities, Announcements, Accommodations, Remark Requests, Discussions, Grade Settings, Your Account): 1040px, a serif title, one grey help line, and on the right of the title only actions about the page itself (View Course Page, the bin). Item pages (an evaluation, a group, a student, a request, a post): the 860px white card with the Item Head, then sections split by rules. Workspaces (Gradebook, Exam Builder, Exam Marker, the course page): full width.
+- **Sections.** A grey caps heading, an optional grey help line, then the content.
+- **Lists.** Rows in one bordered box (`.kit-list`). Each row: an icon or avatar, a kicker only when kinds mix, a serif title (its second part grey: "Test 1 / Midterm"), a grey meta line, and numbers, a pill or actions on the right. The first row (`countRow`) holds the count ("3 requests") and, on the right, the list's search, filters and Add. When not everything shows, an "And 26 more" row (`moreRow`) ends it; clicked, the rest opens in place and the box scrolls. Groups and weeks get a tinted head row (`.kit-ghead`). An empty list says so inside the box, under its count row.
+- **Meta lines.** Facts joined by " · ", each starting with a capital ("Everyone · Emailed to 106"), but never an email or a link.
+- **Buttons: two types.** Add: dashed gold, "Add a …", for anything that adds to a list, in that list's count row (a section with no list: at its top right). Outlined, with an icon where it helps, for everything else, dialogs and replies included. Title Case.
+- **Tiles.** For places to go (your offerings, an offering's tools): icon, serif name, a line on what it is, and a grey fact as the last line (so it lines up across a row). The whole card opens it; no Open button. Who sees it on the course page is the visibility button in its corner.
+- **Who sees it** (`visButton`). One icon button, clicked to go round: eye (public), lock (enrolled), eye with a line (hidden). Its tooltip says which. One that can't change (a test's PDFs) is greyed out, its tooltip says why.
+- **Status pills.** Waiting (or unanswered) is white, approved (or answered) yellow, rejected grey.
+- **Avatars.** Initials in a circle: yellow for the owner, coordinators and instructors; grey for TAs and students.
+- **Threads** (`message`). A request and its decisions, a discussion post and its replies, a student's notes: a list box whose rows are messages (avatar, name, time, an optional role tag, the text, no bubble), then one reply box at the bottom. A request's reply box has Approve / Reject / Just Reply in its footer.
+- **Controls.** Tick boxes for on/off (bold label, grey line). Segmented pills for 2–4 short choices. A radio list in a box, with serif titles, when the chosen option opens its own control (Grade Zero / Shift Weight / Makeup).
+
 ## Item Head
 
 The head of a page for one thing: a request, an announcement, a section, an evaluation, a discussion post.

@@ -33,7 +33,7 @@ def main():
         page.goto(BASE + "#/csc258/f26/gradebook"); page.reload(); page.wait_for_timeout(2500)
         G = "[data-lt-tool='grades'] "
         page.evaluate(r"location.hash = location.hash.replace(/\/(grades|gradebook)$/, '/evaluations')"); page.wait_for_timeout(1200); page.wait_for_timeout(400); shot("60-evals-list")
-        rows = page.eval_on_selector_all(G + ".erow", "els => els.map(e => e.querySelector('h3').textContent + ' | ' + (e.querySelector('.er-when')||{}).textContent)")
+        rows = page.eval_on_selector_all(G + ".erow", "els => els.map(e => e.querySelector('.kit-row-t').textContent + ' | ' + (e.querySelector('.kit-row-m')||{}).textContent)")
         print("migrated:", rows)
         # A new evaluation: same type and label as the last one (Final Exam, a Test)
         page.click(G + "[data-act='evadd']"); page.wait_for_timeout(500)
@@ -61,7 +61,7 @@ def main():
 
         page.click("#lt-path button.lt-step >> text=Evaluations") if page.query_selector("#lt-path button.lt-step >> text=Evaluations") else None
         page.wait_for_timeout(400); shot("62-evals-after")
-        print("list:", page.eval_on_selector_all(G + ".erow h3", "els => els.map(e => e.textContent)"))
+        print("list:", page.eval_on_selector_all(G + ".erow .kit-row-t", "els => els.map(e => e.textContent)"))
         # Save, and look at the file
         page.keyboard.press("Control+s"); page.wait_for_timeout(2000)
         okb = page.query_selector(G + "#pl-ok")

@@ -1,11 +1,11 @@
 """Attendance at a test, end to end against the real server (harness.Server), with a fake camera.
 
-1. The owner opens the Midterm in Evaluations, writes a session note and takes attendance. The camera
+1. The owner opens the Midterm in Evaluations and clicks Take Attendance on session 1 (its Sessions row). The camera
    (a made-up printed student card, played as a fake video) is read in the browser (OCR) and matched to
    the class list: they confirm it's Maya, and the same card read again says she's already in.
-2. A TA, on a phone, starts their own session and enters Zoë by hand (the best match for "ng"); Maya,
-   already in, can't be entered twice.
-3. Back in the owner's editor: both sessions and their counts; deleting one takes its students out.
+2. A TA, on a phone, takes attendance for the same session and enters Zoë by hand (the best match for "ng");
+   Maya, already in, can't be entered twice.
+3. Back in the owner's editor: session 1's row says "2 of 2 in", by who; taking the TA's scanning out takes Zoë out.
 
     python tests/browser/flow_attendance.py
 Asserts as it goes; screenshots in shots/.
@@ -65,24 +65,33 @@ def main():
         me = ctx.new_page(); me.on("pageerror", lambda e: errors.append(f"owner: {e}"))
         srv.sign_in(me, hash="#/csc258/f26/evaluations")
         me.wait_for_selector("[data-lt-tool='grades'] .erow")
-        me.locator("[data-lt-tool='grades'] .erow", has_text="Midterm").first.click(); me.wait_for_selector("#at-note")
-        me.fill("#at-note", "BA 1170, last names A-L"); me.wait_for_timeout(1500)
-        assert me.input_value("#at-note") == "BA 1170, last names A-L", "the note stays while it's written"
-        me.screenshot(path=f"{OUT}/att-1-overview.png")
-        me.click("#at-go"); me.wait_for_selector(".at-panel.ask", timeout=60000)   # reading the card (OCR) takes a moment
-        who = me.inner_text(".at-panel.ask h3"); print("1 the camera read:", who); me.screenshot(path=f"{OUT}/att-2-ask.png")
-        assert "Castillo" in who, who
-        me.click(".at-panel [data-yes]"); me.wait_for_selector(".at-panel.ok")
-        me.wait_for_selector(".at-panel.bad", timeout=30000)   # the same card, read again
-        again = me.inner_text(".at-panel.bad .at-why"); print("  read again:", again); me.screenshot(path=f"{OUT}/att-3-already.png")
-        assert "already" in again.lower(), again
-        me.click(".at-panel [data-next]")
+        me.locator("[data-lt-tool='grades'] .erow", has_text="Midterm").first.click()
+        G = "[data-lt-tool='grades'] "
+        me.wait_for_selector(G + ".ss-row[data-at-slot='e'] .ss-atb"); me.wait_for_timeout(600)
+        assert not me.locator(G + "h3.ed-sec", has_text="Attendance").count(), "no Attendance section: it's on the Sessions rows"
+        assert me.inner_text(G + ".ss-row[data-at-slot='e'] .ss-atb").strip() == "Take Attendance"
+        me.locator(G + ".ss-box").screenshot(path=f"{OUT}/att-1-overview.png")
+        me.click(G + ".ss-row[data-at-slot='e'] .ss-atb"); me.wait_for_selector("#at-hand")
+        assert "Session 1" in me.inner_text(".at-scan .lt-req-meta"), me.inner_text(".at-scan .lt-req-meta")
+        if os.path.isdir(os.path.join(ROOT, "static/vendor/tesseract")):   # the card reader (not in every checkout)
+            me.wait_for_selector(".at-panel.ask", timeout=60000)   # reading the card (OCR) takes a moment
+            who = me.inner_text(".at-panel.ask h3"); print("1 the camera read:", who); me.screenshot(path=f"{OUT}/att-2-ask.png")
+            assert "Castillo" in who, who
+            me.click(".at-panel [data-yes]"); me.wait_for_selector(".at-panel.ok")
+            me.wait_for_selector(".at-panel.bad", timeout=30000)   # the same card, read again
+            again = me.inner_text(".at-panel.bad .at-why"); print("  read again:", again); me.screenshot(path=f"{OUT}/att-3-already.png")
+            assert "already" in again.lower(), again
+            me.click(".at-panel [data-next]")
+        else:
+            print("1 (no static/vendor/tesseract here: Maya entered by hand)")
+            me.click("#at-hand"); me.fill("#at-q", "cast"); me.wait_for_selector("#at-best h3"); me.keyboard.press("Enter"); me.wait_for_selector(".at-panel.ok")
 
         # 2. A TA, on a phone, enters a student by hand.
         c2 = b.new_context(viewport={"width": 420, "height": 860}, permissions=["camera"]); block_cdns(c2)
         ta = c2.new_page(); ta.on("pageerror", lambda e: errors.append(f"ta: {e}"))
-        srv.sign_in(ta, email="sam@utoronto.ca", hash="#/~chandra/csc258/f26/attendance/mt")
-        ta.wait_for_selector("#at-note"); ta.fill("#at-note", "BA 1180"); ta.click("#at-go"); ta.wait_for_timeout(1500)
+        srv.sign_in(ta, email="sam@utoronto.ca", hash="#/~chandra/csc258/f26/evaluations")
+        ta.locator(G + ".erow", has_text="Midterm").first.click(); ta.wait_for_selector(G + ".ss-row[data-at-slot='e'] .ss-atb")
+        ta.click(G + ".ss-row[data-at-slot='e'] .ss-atb"); ta.wait_for_selector("#at-hand"); ta.wait_for_timeout(1500)
         ta.click("#at-hand"); ta.fill("#at-q", "ng"); ta.wait_for_selector("#at-best h3")
         assert "Ng" in ta.inner_text("#at-best"), ta.inner_text("#at-best")
         ta.keyboard.press("Enter"); ta.wait_for_selector(".at-panel.ok"); ta.screenshot(path=f"{OUT}/att-4-hand.png")
@@ -90,16 +99,16 @@ def main():
         ta.wait_for_timeout(1500); ta.click("#at-hand"); ta.fill("#at-q", "cast"); ta.wait_for_selector("#at-best h3")
         assert ta.is_disabled(".at-panel [data-yes]"), "Maya's already in: no second entry"
         ta.click(".at-panel [data-cancel]")
-        ta.locator("#lt-path button", has_text="Midterm").first.click(); ta.wait_for_selector("#at-note")   # leaving ends the TA's session
+        ta.locator("#lt-path button", has_text="Midterm").first.click(); ta.wait_for_selector(G + ".ss-atb")   # leaving ends the TA's scanning
 
-        # 3. The owner sees both sessions, then deletes one.
-        me.go_back(); me.wait_for_selector(".at-sess"); me.wait_for_timeout(1500)
-        rows = me.locator(".at-row").count(); total = me.inner_text("#at-meta")
-        print("3 sessions:", rows, "| total:", total); me.screenshot(path=f"{OUT}/att-5-sessions.png", full_page=True)
-        assert rows == 2, rows
-        me.locator(".at-del").first.click(); me.wait_for_selector(".lt-modal [data-yes]"); me.click(".lt-modal [data-yes]"); me.wait_for_timeout(1500)
-        print("  after deleting one:", me.locator(".at-row").count(), "|", me.inner_text("#at-meta")); me.screenshot(path=f"{OUT}/att-6-deleted.png")
-        assert me.locator(".at-row").count() == 1 and me.inner_text("#at-meta") != total
+        # 3. The owner sees session 1's count, by who, then takes the TA's scanning out.
+        me.go_back(); me.wait_for_selector(G + ".ss-row[data-at-slot='e'] .ss-count b"); me.wait_for_timeout(1500)
+        cnt = lambda: me.inner_text(G + ".ss-row[data-at-slot='e'] .ss-count")
+        print("3 session 1:", cnt()); me.locator(G + ".ss-box").screenshot(path=f"{OUT}/att-5-sessions.png")
+        assert cnt().startswith("2 of 2 in") and "You 1" in cnt() and "Sam Patel 1" in cnt() and "scanning now" not in cnt(), cnt()
+        me.locator(G + ".ss-row[data-at-slot='e'] .ss-at-x").last.click(); me.wait_for_selector(".lt-modal [data-yes]"); me.click(".lt-modal [data-yes]"); me.wait_for_timeout(1500)
+        print("  after taking Sam's out:", cnt()); me.locator(G + ".ss-box").screenshot(path=f"{OUT}/att-6-deleted.png")
+        assert cnt().startswith("1 of 2 in") and "Sam" not in cnt(), cnt()
         b.close()
     assert not errors, errors
     print("flow_attendance: OK")

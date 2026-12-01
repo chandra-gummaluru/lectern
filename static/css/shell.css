@@ -2145,3 +2145,43 @@ body.stm-dragging .stm-g .stm-subs { min-height: 44px; }
 .kit-seg { display: inline-flex; gap: 2px; padding: 3px; border-radius: 9px; background: var(--home-strip); border: 1px solid var(--home-line); }
 .kit-seg button { height: 28px; padding: 0 11px; border: 0; border-radius: 7px; background: transparent; font: 600 13px var(--font-ui); color: var(--home-ink-3); cursor: pointer; }
 .kit-seg button[aria-pressed="true"] { background: var(--home-card); color: var(--home-ink); box-shadow: 0 1px 2px rgb(0 0 0 / .08); }
+/* A request's page: its head (what it is, "Name / Evaluation", the student's line, its status), then one thread. */
+.lt-req-top { display: flex; gap: 16px; align-items: flex-start; justify-content: space-between; }
+.lt-req-top .gr-kind { display: flex; align-items: center; gap: 6px; margin: 0 0 4px; }
+.lt-req-top .gr-kind svg { width: 14px; height: 14px; }
+.lt-req-top h2 { margin: 0; font: 500 30px/1.15 var(--font-serif); }
+.lt-req-top h2 .lt-link { font: inherit; color: inherit; text-decoration: none; }
+.lt-req-top h2 .lt-req-of, .lt-req-top h2 .lt-req-of .lt-link { color: var(--home-ink-3); }
+.lt-req-top h2 .lt-link:hover { text-decoration: underline; }
+.lt-req-thread .kit-msg + .kit-msg, .lt-req-thread .kit-count + .kit-msg { border-top: 1px solid var(--home-line); }
+.lt-req-thread .kit-msg-t p { margin: 2px 0 0; }
+.lt-req-thread .kit-reply { padding: 12px 18px 16px; background: #fbfaf7; border-top: 1px solid var(--home-line); }
+.lt-req-thread .lt-req-cfoot { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+.lt-req-thread .lt-req-cfoot .spacer { flex: 1; }
+.lt-req-thread .lt-err:empty { display: none; }
+.lt-req-top .lt-req-meta { margin-top: 6px; }
+/* A discussion post's page in Lectern: one thread, like a request's. */
+.lt-dc-page .dc-app-head { display: flex; gap: 16px; align-items: flex-start; justify-content: space-between; }
+.lt-dc-page .dc-app-head .hs-kick { display: flex; align-items: center; gap: 6px; margin: 0 0 4px; font: 600 11px/1 var(--font-ui); letter-spacing: .1em; text-transform: uppercase; color: var(--home-ink-3); }
+.lt-dc-page .dc-app-head .hs-kick svg { width: 14px; height: 14px; }
+.lt-dc-page .dc-app-head h1 { margin: 0; font: 500 30px/1.15 var(--font-serif); color: var(--home-ink); }
+.lt-dc-page .dc-app-meta { margin: 6px 0 0; font: 13.5px var(--font-ui); color: var(--home-ink-3); }
+.lt-dc-page .dc-app-sec { margin: 26px 0 10px; font: 600 12px/1 var(--font-ui); letter-spacing: .12em; text-transform: uppercase; color: var(--home-ink-3); }
+.lt-dc-page .dc-app-thread > .dc-p { padding: 14px 18px; border-top: 1px solid var(--home-line); }
+.lt-dc-page .dc-app-thread .dc-text { font: 14.5px/1.55 var(--font-ui); color: var(--home-ink); }
+.lt-dc-page .dc-app-thread .dc-text p { margin: 2px 0 0; }
+.lt-dc-page .dc-app-thread .dc-av { width: 32px; height: 32px; }
+.lt-dc-page .dc-app-thread .dc-av.staff { background: #fbf0d2; box-shadow: inset 0 0 0 1px #e8cf7c; color: #8a6800; }
+.lt-dc-page .dc-app-thread .dc-who b { font-size: 13.5px; color: var(--home-ink); }
+.lt-dc-page .dc-app-thread .dc-who .dc-staffname { color: #9a7400; }
+.lt-dc-page .dc-app-thread .kit-count .dc-head-st { display: inline-flex; gap: 6px; }
+.lt-dc-page .dc-app-reply { padding: 12px 18px 16px; background: #fbfaf7; border-top: 1px solid var(--home-line); }
+.lt-dc-page .dc-app-reply .dc-box { margin: 0; background: var(--home-card); }
+.lt-dc-page .ec-card.dc-page:has(.dc-app-head) { padding: 28px 30px; }
+/* The Grading page (the Exam Marker's list): Booklets, then Questions; each row with its bar. */
+.sc-qlist .sc-sec-h { display: flex; justify-content: space-between; align-items: baseline; padding: 14px 18px 8px; background: var(--home-strip); border-top: 1px solid var(--home-line); }
+.sc-qlist .sc-sec-h:first-child { border-top: 0; }
+.sc-qlist .sc-sec-h b { font: 600 13.5px var(--font-ui); color: var(--home-ink); }
+.sc-qlist .sc-sec-h span { font: 12.5px var(--font-ui); color: var(--home-ink-3); }
+.sc-qlist .dc-t-b .kit-bar { margin-top: 7px; max-width: 360px; }
+.sc-marker .sc-qlist .dc-threads { max-height: none; overflow: visible; }

@@ -185,7 +185,7 @@ def main():
         saved = me.evaluate(f"fetch('/api/scans?offering={off}&exam=midterm').then(r => r.json()).then(j => j.graders)")
         assert saved.get("8") and "Tia Marks" in me.inner_text(M + "[data-gpk='8']"), saved   # kept, and shown in its dropdown
         assert "Tia Marks" not in me.inner_text(M + "[data-gq='8']"), "the name is in the dropdown, not again in its line"
-        assert me.locator(M + "[data-gq='1'] .sc-pie.full").count() == 1 and me.locator(M + "[data-gq='8'] .sc-pie:not(.full)").count() == 1
+        assert me.locator(M + "[data-gq='1'] .kit-bar.done").count() == 1 and me.locator(M + "[data-gq='8'] .kit-bar:not(.done)").count() == 1   # each question's bar: full when it's done
         assert not me.query_selector(M + "#sc-fix, " + M + ".lx-sec, " + M + "[data-by]"), "no Fix Scans bar, Gradebook, Marked Booklets or By Booklet in it"
         h = me.evaluate(f"document.querySelector(`.sc-marker .sc-qlist .dc-threads`).clientHeight")
         assert h <= 340, ("the list scrolls in its own box", h)

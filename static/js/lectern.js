@@ -1394,45 +1394,55 @@ async function accomPage(c, t, q = "", k = "") {
     const r = data.requests.find(x => x.id === q);
     if (!r) { $("#lt-acc").innerHTML = `<p class="lx-empty">That request isn't there any more. <button type="button" class="lt-link" id="acc-back">See all requests</button></p>`; $("#acc-back").onclick = () => here({}); return; }
     renderPath([HOME_STEP, offeringStep(c, t), { label: RM ? "Remark Requests" : "Accommodations", go: () => here({}) }, { label: `${r.first} ${r.last}`.trim() || "Request" }]);
-    const D = decisionsOf(r), pend = r.status === "pending";
+    const pend = r.status === "pending", name = [r.last, r.first].filter(Boolean).join(", ");
+    // One thread (like a post's and a student's notes): what they asked, then every decision and reply in order,
+    // then a reply box: Approve, Reject or Just Reply, emailed to the student.
+    const md = x => (window.HubView ? window.HubView.markdown(x || "") : esc(x || ""));
+    const asked = r.kind === "standard" ? `<p>The standard accommodation: ${esc(r.standard)}</p>${r.details ? md(r.details) : ""}`
+      : r.kind === "sitting" ? `<p>${r.addedBy ? `Put in the alternate sitting by ${esc(r.addedBy)}` : "The alternate sitting"}: ${esc(r.sittingText || "")}</p>${r.details ? md(r.details) : ""}` : md(r.details);
+    const roleOf = k => ROLE_NAME[k] || "";
+    const msg = (who, at, role, team, html, extra = "") => `<div class="kit-msg"><span class="kit-av${team && !/^(ta|staff)$/.test(role) ? " team" : ""}" aria-hidden="true">${esc(Kit.initials(who))}</span><div class="kit-msg-b">
+        <div class="kit-msg-h"><b${team && !/^(ta|staff)$/.test(role) ? ' class="team"' : ""}>${esc(who)}</b>${at ? `<time>${esc(fmtStamp(at))}</time>` : ""}${role && roleOf(role) ? Kit.pill(roleOf(role), /^(ta|staff)$/.test(role) ? "grey" : "yes") : ""}${extra}</div>
+        <div class="kit-msg-t lt-req-md">${html}</div></div></div>`;
+    const items = [{ t: r.submitted || "", h: msg(name || r.student, r.submitted, "", false, asked) },
+      ...decisionsOf(r).map(x => ({ t: x.decided || "", h: msg(x.decidedBy || "The teaching team", x.decided, x.decidedRole || "", true, x.note ? md(x.note) : `<p class="lx-help">${esc(STATUS[x.status] || x.status)}, with no note.</p>`, Kit.pill(STATUS[x.status] || x.status, x.status === "approved" ? "yes" : "grey")) })),
+      ...replies(r).map(x => ({ t: x.at || "", h: msg(x.name || (x.team ? "The teaching team" : "The student"), x.at, x.role || "", !!x.team, md(x.text)) }))]
+      .sort((x, y) => String(x.t).localeCompare(String(y.t)));
     $("#lt-acc").innerHTML = `<div class="lx-editor lt-req-ed st-${esc(r.status)}">
-        <div class="lx-ed-head"><span class="lx-kicon big" aria-hidden="true">${r.type === "remark" ? ICON.evals : ICON.accom}</span>
-          <div class="gr-tt"><p class="gr-kind">${r.type === "remark" ? "Remark Request" : "Accommodation Request"}</p><h2><button type="button" class="lt-link lt-req-who" id="acc-name-open" title="Their page in the gradebook">${esc([r.last, r.first].filter(Boolean).join(", "))}</button><span class="lt-req-of"> / ${r.eval ? `<button type="button" class="lt-link" id="acc-ev-open" title="Open it in the Evaluations">${esc(r.evalName)}</button>` : esc(r.evalName)}</span></h2></div>
-          <span class="lt-req-pill v-${esc(r.status)}">${esc(STATUS[r.status] || r.status)}</span></div>
-        <p class="lt-req-meta">${r.type === "remark" ? "" : `${esc(KIND(r))} · `}<button type="button" class="lt-link" id="acc-st-open" title="Their page in the gradebook">${esc(r.student)}</button>${r.email ? ` · <a href="mailto:${esc(r.email)}">${esc(r.email)}</a>` : ""} · Asked ${esc(fmtStamp(r.submitted))}</p>
-        <h3 class="lx-sec">${r.kind === "standard" ? "They Asked for the Standard Accommodation" : r.kind === "sitting" ? (r.addedBy ? "Put in the Alternate Sitting" : "They Asked for the Alternate Sitting") : "What They Asked For"}</h3>
-        ${r.kind === "standard" ? `<p class="lt-req-body">${esc(r.standard)}</p>` : r.kind === "sitting" ? `<p class="lt-req-body">${esc(r.sittingText || "")}${r.addedBy ? ` <span class="lx-help">(added by ${esc(r.addedBy)})</span>` : ""}</p>${r.details ? `<blockquote class="lt-req-body lt-req-md">${window.HubView ? window.HubView.markdown(r.details) : esc(r.details)}</blockquote>` : ""}` : `<blockquote class="lt-req-body lt-req-md">${window.HubView ? window.HubView.markdown(r.details || "") : esc(r.details)}</blockquote>`}
-        <h3 class="lx-sec">Decision and Discussion</h3>
-        ${D.length || replies(r).length ? `<div class="lt-req-hist">${threadHTML(r)}</div>` : `<p class="lx-help">No decision yet. Approving or rejecting it emails ${esc(r.first || "the student")}, with your note.</p>`}
-        <div class="lt-req-reply" id="acc-reply-box"><button type="button" class="lt-reply-btn" id="acc-reply">${REPLY_IC}${pend ? "Decide" : "Reply"}</button></div>
+        <div class="lt-req-top"><div><p class="gr-kind">${r.type === "remark" ? ICON.evals : ICON.accom}${r.type === "remark" ? "Remark Request" : esc(KIND(r))}</p>
+          <h2><button type="button" class="lt-link lt-req-who" id="acc-name-open" title="Their page in the gradebook">${esc(name)}</button><span class="lt-req-of"> / ${r.eval ? `<button type="button" class="lt-link" id="acc-ev-open" title="Open it in the Evaluations">${esc(r.evalName)}</button>` : esc(r.evalName)}</span></h2>
+          <p class="lt-req-meta"><button type="button" class="lt-link" id="acc-st-open" title="Their page in the gradebook">${esc(r.student)}</button>${r.email ? ` · <a href="mailto:${esc(r.email)}">${esc(r.email)}</a>` : ""} · Asked ${esc(fmtStamp(r.submitted))}</p></div>
+          ${Kit.pill(STATUS[r.status] || r.status, r.status === "approved" ? "yes" : r.status === "rejected" ? "grey" : "")}</div>
+        <h3 class="lt-blk-h">Request and Replies</h3>
+        <div class="kit-list lt-req-thread"><div class="kit-count"><span>${items.length} message${items.length === 1 ? "" : "s"}</span></div>
+          ${items.map(x => x.h).join("")}
+          <div class="kit-reply" id="acc-reply-box"><div class="lt-req-rt"></div>
+            <div class="lt-req-cfoot"><span class="kit-seg" role="group" aria-label="With your reply">${[["approved", "Approve"], ["rejected", "Reject"], ["reply", "Just Reply"]].map(([v, l]) => `<button type="button" data-pick="${v}">${l}</button>`).join("")}</span>
+              <span class="spacer"></span><button type="button" class="lt-btn" id="acc-send"></button></div>
+            <p class="lt-err" id="acc-err"></p></div></div>
       </div>`;
-    // Reply: like a discussion's, a rich text box, with the decision it goes with (each reply is a decision,
-    // emailed to the student; the earlier ones stay, above).
-    $("#acc-reply").onclick = () => {
-      const box = $("#acc-reply-box");
-      let pick = pend ? "" : r.status;
-      box.innerHTML = `<div class="lt-req-compose">
-          <div class="lt-req-rt"></div>
-          <div class="lt-req-cfoot"><span class="lx-seg" role="group" aria-label="Decision">${[["approved", "Approve"], ["rejected", "Reject"]].map(([v, l]) => `<button type="button" data-pick="${v}" aria-pressed="${pick === v}">${l}</button>`).join("")}</span>
-            <span class="lt-req-cnote">${cfg.email ? `Emailed to ${esc(r.email || "the student")}.` : "No email: the server's isn't set up."}</span>
-            <button type="button" class="lt-btn" id="acc-cancel">Cancel</button><button type="button" class="lt-btn primary" id="acc-send"${pick ? "" : " disabled"}>Reply</button></div>
-          <p class="lt-err" id="acc-err"></p></div>`;
-      const note = richText(box.querySelector(".lt-req-rt"), { value: "", placeholder: r.type === "remark" ? "e.g. Question 2 is now 8/10: your mark is updated." : "e.g. Write it Thursday at 6 in BA 2135.", label: "Reply to the student" });
-      setTimeout(() => note.el.focus(), 0);
-      const send = box.querySelector("#acc-send");
-      box.querySelectorAll("[data-pick]").forEach(x => { x.onclick = () => { pick = x.dataset.pick; box.querySelectorAll("[data-pick]").forEach(y => y.setAttribute("aria-pressed", String(y === x))); send.disabled = false; }; });
-      box.querySelector("#acc-cancel").onclick = () => drawOne();
+    {
+      const box = $("#acc-reply-box"), send = box.querySelector("#acc-send");
+      let pick = pend ? "approved" : "reply";
+      const note = richText(box.querySelector(".lt-req-rt"), { value: "", placeholder: pick === "reply" ? "Write a reply; the student sees it on the course page." : "Write a reply; the student sees it with your decision.", label: "Reply to the student" });
+      const MAIL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>';
+      const show = () => { box.querySelectorAll("[data-pick]").forEach(y => y.setAttribute("aria-pressed", String(y.dataset.pick === pick)));
+        send.innerHTML = `${cfg.email ? MAIL : REPLY_IC}${pick === "approved" ? "Approve" : pick === "rejected" ? "Reject" : "Reply"}${cfg.email ? " and Email" : ""}`;
+        send.title = cfg.email ? `Emailed to ${r.email || "the student"}` : "No email: the server's isn't set up"; };
+      show();
+      box.querySelectorAll("[data-pick]").forEach(x => { x.onclick = () => { pick = x.dataset.pick; show(); }; });
       send.onclick = async () => {
-        if (!pick) return;
-        send.disabled = true; send.textContent = "Sending…";
+        const text = note.get().trim();
+        if (pick === "reply" && !text) { box.querySelector("#acc-err").textContent = "Write a reply first."; return note.el.focus(); }
+        send.disabled = true;
         try {
-          const d = await decideOver({ owner: curOwner() || undefined, offering: `${c}/${t}`, id: r.id, decision: pick, note: note.get() });
+          const d = await decideOver({ owner: curOwner() || undefined, offering: `${c}/${t}`, id: r.id, decision: pick, note: text });
           Object.assign(r, d.request);
-          toast(`${pick === "approved" ? "Approved" : "Rejected"}. ${d.emailed ? `Emailed ${r.email}.` : "No email was sent (the server's email isn't set up)."}`);
+          toast(`${pick === "approved" ? "Approved" : pick === "rejected" ? "Rejected" : "Replied"}. ${d.emailed ? `Emailed ${r.email}.` : "No email was sent (the server's email isn't set up)."}`);
           if (mine()) drawOne();
-        } catch (e) { send.disabled = false; send.textContent = "Reply"; box.querySelector("#acc-err").textContent = e.message; }
+        } catch (e) { send.disabled = false; box.querySelector("#acc-err").textContent = e.message; }
       };
-    };
+    }
     $("#lt-acc").querySelectorAll("[data-decide]").forEach(b => { b.onclick = () => decideDialog(r, b.dataset.decide); });
     const evB = $("#acc-ev-open"); if (evB) evB.onclick = () => go({ page: "tool", tool: "grades", part: "evals", c, t }, { where: { view: "evals", evalEd: r.eval, groupEd: "", student: "", stAcc: "", stFrom: "" } });
     const toStudent = () => go({ page: "tool", tool: "grades", part: "book", c, t }, { where: { view: "students", student: r.student, stFrom: "grades", stAcc: "", evalEd: "", groupEd: "" } });

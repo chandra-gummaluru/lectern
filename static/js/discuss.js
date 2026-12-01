@@ -58,7 +58,7 @@ export function mount(host, { api, target, signIn, post = null, onPost = null, a
   const body = t => md(t).replace(TOKEN, (m, k, v) => { const n = nameOf(`${k}:${v}`); return n ? `<span class="at"${n.real ? ` title="${esc(n.name)} to classmates"` : ""}>@${esc(n.real || n.name)}</span>` : "@someone"; });
   const plain = t => String(t || "").replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/\*\*|[*`~=]/g, "").replace(/^\s*(?:[-•]|\d+[.)])\s+/gm, "").replace(/\s+/g, " ").trim().replace(TOKEN, (m, k, v) => { const n = nameOf(`${k}:${v}`); return n ? `@${n.name}` : "@someone"; });
   const av = (w, cls = "") => `<span class="dc-av${cls}${w && w.anon ? " anon" : ""}${w && w.team ? " staff" : ""}">${!w ? "–" : w.anon ? I.mask : esc(ini(w.name))}</span>`;
-  const whoHTML = w => `<b${w.team ? ` class="dc-staffname" title="${esc(w.role || "Teaching team")}"` : ""}>${esc(w.name)}</b>${w.real ? `<span class="dc-real">${esc(w.real)}</span>` : ""}`;
+  const whoHTML = w => `<b${w.team ? ` class="dc-staffname" title="${esc(w.role || "Teaching team")}"` : ""}>${esc(w.name)}</b>${w.real ? `<span class="dc-real">${esc(w.real)}</span>` : ""}${app && w.team && w.role ? `<span class="kit-pill${/^(TA|Staff)$/.test(w.role) ? " grey" : " yes"}">${esc(w.role)}</span>` : ""}`;
   const marks = p => `${p.endorsed ? `<span class="dc-st ok" title="Endorsed by ${esc(p.endorsed)}" aria-label="Endorsed by ${esc(p.endorsed)}">${I.okc}</span>` : ""}${p.pinned ? `<span class="dc-st pin" title="Pinned" aria-label="Pinned">${I.pinc}</span>` : ""}`;
   const flags = (p, long) => `${p.removed ? `<span class="dc-flag">${I.hide}${long && staff() ? "Removed: only the teaching team sees it" : "Removed"}</span>` : ""}${p.deleted ? `<span class="dc-flag">${I.trash}Deleted by its author</span>` : ""}`;
 
@@ -108,6 +108,20 @@ export function mount(host, { api, target, signIn, post = null, onPost = null, a
   }
   function threadHTML(p) {
     const w = p.who;
+    // In Lectern, on its own page: one thread (like a request's): DISCUSSION POST, its title, who and when, Answered
+    // or not; then the post and every comment as messages (replies still nest under theirs), and the box to reply.
+    if (post && app) {
+      const all = posts().filter(x => x.id !== p.id), answered = all.some(x => x.who && x.who.team && !x.removed && !x.deleted), n = 1 + all.length;
+      return `<div class="dc-app-head"><div><p class="hs-kick">${I.chat}Discussion Post</p><h1>${esc(w ? p.title : p.title || "Post")}</h1>
+          <p class="dc-app-meta">${w ? `${esc(w.name)}${w.real ? ` (${esc(w.real)})` : ""} · Posted ${ago(p.at)} · ${all.length} repl${all.length === 1 ? "y" : "ies"}` : p.deleted ? "Deleted by its author." : "Removed by the teaching team."}${flags(p, true)}</p></div>
+          <span class="kit-pill${answered ? " yes" : ""}">${answered ? "Answered" : "Unanswered"}</span></div>
+        <h3 class="dc-app-sec">Post and Replies</h3>
+        <div class="kit-list dc-app-thread"><div class="kit-count"><span>${n} message${n === 1 ? "" : "s"}</span>${p.pinned || p.endorsed ? `<span class="dc-head-st">${marks(p)}</span>` : ""}</div>
+          <div class="dc-p dc-app-op${w && w.team ? " dc-team" : ""}"><div class="dc-row">${av(w)}<div class="dc-b">${w ? `<div class="dc-who">${whoHTML(w)}<span>${ago(p.at)}</span></div>
+            <div class="dc-text">${body(p.body)}</div>${acts(p, true)}` : `<p class="dc-removed">${p.deleted ? "Deleted by its author." : "Removed by the teaching team."}</p>`}</div></div></div>
+          ${sorted(kids(p.id)).map(commentHTML).join("")}
+          <div class="kit-reply dc-app-reply">${composer("comment")}</div></div>`;
+    }
     // On its own page: headed as an announcement's page is: DISCUSSION POST, its title, then who and when.
     if (post) return `<div class="dc-op${p.removed || p.deleted ? " gone" : ""}">
         <header class="ec-head"><span class="hs-ic ec-ic">${I.chat}</span><div class="ec-tt"><p class="hs-kick">Discussion Post</p><h1>${esc(w ? p.title : p.title || "Post")}</h1>

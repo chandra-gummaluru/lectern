@@ -178,6 +178,23 @@ def test_decide(client, gh):
     assert [h["status"] for h in requests_of(gh)[0]["history"]] == ["approved", "rejected"]
 
 
+def test_just_reply(client, gh):
+    """A reply from the teaching team without a decision: kept with the student's replies (in order), emailed,
+    and the decision stays as it was."""
+    rid = submit(kind="standard").get_json()["id"]
+    assert decide(gh.client, rid, "reply").status_code == 400                 # nothing written
+    r = decide(gh.client, rid, "reply", note="Which day works for you?")
+    assert r.status_code == 200, r.get_json()
+    rec = requests_of(gh)[0]
+    assert rec["status"] == "pending" and rec["replies"][-1]["text"] == "Which day works for you?" and rec["replies"][-1]["team"] is True
+    assert rec["replies"][-1]["name"] == "Chandra Gummaluru" and rec["replies"][-1]["role"] == "owner"
+    m = mailer.sent[-1]
+    assert m["to"] == "maya.castillo@mail.utoronto.ca" and "a reply on your accommodation request" in m["subject"] and "Which day works for you?" in m["body"]
+    decide(gh.client, rid, "approved")
+    rec = requests_of(gh)[0]
+    assert rec["status"] == "approved" and rec["decidedRole"] == "owner"
+
+
 def test_decide_needs_access(client, gh):
     rid = submit(kind="standard").get_json()["id"]
     assert decide(client, rid, "approved").status_code == 401                 # a student isn't signed in

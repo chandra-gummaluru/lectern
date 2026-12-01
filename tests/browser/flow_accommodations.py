@@ -114,8 +114,8 @@ def main():
 
         def decide(kind_text, pick, note=""):
             page.evaluate("location.hash = '#/csc258/f26/accommodations'"); page.wait_for_selector(".lt-rq-row"); shot(page, "acc-10-list")
-            page.locator(".lt-rq-row[data-req]", has_text=kind_text).first.click(); page.wait_for_selector("#acc-reply")
-            page.click("#acc-reply"); page.wait_for_selector("#acc-send")
+            page.locator(".lt-rq-row[data-req]", has_text=kind_text).first.click(); page.wait_for_selector("#acc-send")
+            page.wait_for_selector("#acc-send")   # the reply box is open, under the thread
             page.click(f"[data-pick='{pick}']")
             if note:
                 page.click(".lt-req-rt [contenteditable]"); page.keyboard.type(note)

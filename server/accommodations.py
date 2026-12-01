@@ -369,6 +369,20 @@ Reference: {r['id']}
     return f"{code}: accommodation request received ({r['evalName']})", body
 
 
+def reply_email(r, note, who, link=""):
+    """The email telling a student someone on the teaching team replied to their request (no new decision)."""
+    code = r.get("course") or "Your course"
+    what = "remark request" if r.get("type") == "remark" else "accommodation request"
+    see = f"\nSee your request, and reply to it, on the course page:\n\n{link}\n" if link else ""
+    body = f"""{mailer.hi(r.get('first'))}
+
+{who} replied to your {what} for {r['evalName']} in {r.get('course') or 'your course'}:
+
+{_quote(note)}
+"""
+    return f"{code}: a reply on your {what} for {r['evalName']}", body + see + f"\n—\nReference: {r['id']}\n"
+
+
 def decision_email(r, link=""):
     """The email telling a student their request was decided. link: the request on the course page
     (#myrequest/<id>), where they can read it all and reply; it becomes the email's button."""
@@ -588,7 +602,7 @@ def _for_student(r):
     keep = ("id", "type", "eval", "evalName", "kind", "standard", "details", "status", "submitted", "decided", "decidedBy", "note", "sitting", "sittingText")
     out = {k: r.get(k, "") for k in keep}
     out["history"] = [{k: h.get(k, "") for k in ("status", "decided", "decidedBy", "note")} for h in (r.get("history") or []) if isinstance(h, dict)]
-    out["replies"] = [{k: x.get(k, "") for k in ("at", "name", "text")} for x in (r.get("replies") or []) if isinstance(x, dict)]
+    out["replies"] = [{k: x.get(k, "") for k in ("at", "name", "text", "team")} for x in (r.get("replies") or []) if isinstance(x, dict)]
     return out
 
 
@@ -789,7 +803,7 @@ def decide():
     try:
         d = _body()
         o = _offering(d.get("offering"))
-        owner, ta_only = g.user["id"], False
+        owner, ta_only, role = g.user["id"], False, "owner"
         if d.get("owner"):
             from .teams import role_of
             owner = _owner(d.get("owner"))
@@ -800,8 +814,10 @@ def decide():
         rid = str(d.get("id") or "")
         decision = d.get("decision")
         note = clean_details(d.get("note"))[:MAX_DETAILS]
-        if decision not in ("approved", "rejected"):
+        if decision not in ("approved", "rejected", "reply"):   # reply: just a reply, the decision as it was
             raise Refusal(400, "Approve or reject.")
+        if decision == "reply" and not note:
+            raise Refusal(400, "Write a reply first.")
         who = g.user["name"] or g.user["email"]
         over = d.get("over") is True
         caps = {}
@@ -816,6 +832,13 @@ def decide():
                 raise Refusal(404, "That request isn't there any more.")
             if ta_only and r.get("type") != "remark":   # a TA: only remark requests (accommodations can hold medical details)
                 raise Refusal(403, "As a TA you decide remark requests, not accommodation requests.")
+            if decision == "reply":   # a reply from the teaching team: with the student's, in order
+                reps = r.get("replies") if isinstance(r.get("replies"), list) else []
+                if len(reps) >= MAX_REPLIES:
+                    raise Refusal(429, "This request has a lot of replies.", "too-many")
+                r["replies"] = reps + [{"at": _now(), "name": who, "text": note, "team": True, "role": role}]
+                r["unread"] = False
+                return dict(r)
             cap = caps.get((r.get("eval"), r.get("sitting"))) if r.get("kind") == "sitting" else None
             if decision == "approved" and r.get("status") != "approved" and cap and not over:
                 n = in_sitting(f["requests"], r.get("eval"), r.get("sitting"), r.get("id"))
@@ -823,12 +846,12 @@ def decide():
                     raise Refusal(409, f"That sitting is full: {n} of {cap} students are in it. Approve anyway?", "full")
             if r.get("status") in ("approved", "rejected"):   # a changed decision: the earlier one stays, as history
                 r["history"] = (r.get("history") if isinstance(r.get("history"), list) else [])[-49:] + [
-                    {"status": r["status"], "decided": r.get("decided", ""), "decidedBy": r.get("decidedBy", ""), "note": r.get("note", "")}]
-            r.update(status=decision, decided=_now(), decidedBy=who, note=note, unread=False)
+                    {"status": r["status"], "decided": r.get("decided", ""), "decidedBy": r.get("decidedBy", ""), "decidedRole": r.get("decidedRole", ""), "note": r.get("note", "")}]
+            r.update(status=decision, decided=_now(), decidedBy=who, decidedRole=role, note=note, unread=False)
             return dict(r)
 
         r = _update(owner, o, apply,
-                    lambda r: f"{'Approve' if decision == 'approved' else 'Reject'} {'remark' if r.get('type') == 'remark' else 'accommodation'} request from {r['student']} for {r['evalName']}",
+                    lambda r: f"{'Reply to' if decision == 'reply' else 'Approve' if decision == 'approved' else 'Reject'} {'remark' if r.get('type') == 'remark' else 'accommodation'} request from {r['student']} for {r['evalName']}",
                     g.user["email"])
         try:   # the request on the course page, for the email's button
             from .students import hub_url
@@ -838,7 +861,7 @@ def decide():
             link = f"{hub_url(h, o, base)}#myrequest/{r['id']}" if base and h and h["handle"] else ""
         except Exception:
             link = ""
-        subject, body = decision_email(r, link)
+        subject, body = reply_email(r, note, who, link) if decision == "reply" else decision_email(r, link)
         from .classmail import student_mail
         emailed = bool(r.get("email")) and student_mail(owner, o, r["email"], subject, body, "remarkDecisions" if r.get("type") == "remark" else "accomDecisions", reply_to=g.user["email"])
         return jsonify(ok=True, request=r, emailed=emailed)

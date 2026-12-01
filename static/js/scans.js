@@ -208,7 +208,7 @@ export function scansPage({ $, esc, pageHTML, toast, confirmBox, go, api, render
         ${res && S.can.print ? `<div class="lx-adds"><button type="button" class="lt-btn" id="sc-email"${allDone && !mailing ? "" : " disabled"} title="${allDone ? "Email each student their own booklet, marked: their pages with each question's score and comments drawn on, as a PDF" : "Once every booklet is graded"}">Email ${allDone ? (freshMail && freshMail < ready ? `${freshMail} New Booklet${freshMail === 1 ? "" : "s"}` : `${ready} Booklet${ready === 1 ? "" : "s"}`) : "Booklets"}</button></div>` : ""}
         <div class="sc-up" id="sc-up"></div>
         ${X.scan ? `<div class="sc-qlist${res ? "" : " off"}">${res ? resultsHTML(res) : `<div class="hb lt-dc sc-dc"><section class="dc">
-          <div class="dc-threads">${scanRow(true)}${matchRow(null, true)}${questionRows((S.questions || []).map(l => ({ l })), true)}</div></section></div>`}</div>` : ""}
+          <div class="dc-threads">${secHead("Booklets", "None scanned")}${scanRow(true)}${matchRow(null, true)}${secHead("Questions", `${(S.questions || []).length}`)}${questionRows((S.questions || []).map(l => ({ l })), true)}</div></section></div>`}</div>` : ""}
         ${sentLine ? `<p class="lx-help sc-sent">${sentLine}</p>` : ""}${m.state === "failed" ? `<p class="lt-note err">${esc(m.error || "The emails stopped.")}</p>` : ""}`;
       wireInto();
     } else if (S.eval && openEval) {
@@ -352,7 +352,7 @@ export function scansPage({ $, esc, pageHTML, toast, confirmBox, go, api, render
       return `${unread}${notes}${fixBar}${into_ ? "" : `<div class="sc-bybar">${bySeg}</div>`}
       <div class="hb lt-dc sc-dc"><section class="dc">
         ${into_ ? "" : `<div class="dc-head"><h2 class="ec-sec dc-title">Questions <span>· ${qs.length}</span></h2></div>`}
-        <div class="dc-threads">${into_ ? scanRow() + matchRow(bs) : ""}${questionRows(qs)}</div>
+        <div class="dc-threads">${into_ ? secHead("Booklets", `${bs.length} scanned`) + scanRow() + matchRow(bs) + secHead("Questions", `${qs.filter(q => !q.open).length} of ${qs.length} done`) : ""}${questionRows(qs)}</div>
       </section></div>
       ${linked ? "" : `${gradebook}${students}`}`;
     }
@@ -617,19 +617,21 @@ export function scansPage({ $, esc, pageHTML, toast, confirmBox, go, api, render
   // 9(a), 9(b)…, under its question as its parts.
   // Booklets Scanned, the list's first row (not opened): how many are in, whole, of how many wrote it; while
   // the scans are being read, says so.
+  // The Grading page's list (as the Exam Marker's): Booklets (scanned, matched), then Questions, each with its bar.
+  const secHead = (t, m) => `<div class="dc-t sc-sec-h"><b>${t}</b><span>${m}</span></div>`;
   function scanRow(off) {
     const bs = (R && R.booklets) || [], want = (S.wrote && S.wrote.n) || 0, job = S.job || {};
     const whole = off ? 0 : bs.filter(b => !(b.missing || []).length).length, done = want && whole >= want;
     const reading = job.state === "running" ? ` · <span class="sc-spin" aria-hidden="true"></span>reading the scans${job.booklets ? `: ${job.booklets} so far` : ""}` : "";
     return `<div class="dc-t lt-rq-row sc-r sc-scan-row"><span class="lt-rq-st"><span class="sc-done${done ? " on" : ""}">${done ? TICK : ""}</span></span>
-      <button type="button" class="dc-t-b" data-scans><b class="dc-t-title">Booklets Scanned</b><span class="dc-t-meta" title="${want ? `Booklets with every page scanned, of the ${want} ${S.wrote.from === "attendance" ? "students at the test (its attendance)" : "students in the class"}` : "No students in the class yet"}">${pie(whole, want)}${whole} / ${want || "?"} scanned${reading}</span></button></div>`;
+      <button type="button" class="dc-t-b" data-scans><b class="dc-t-title">Booklets Scanned</b><span class="dc-t-meta" title="${want ? `Booklets with every page scanned, of the ${want} ${S.wrote.from === "attendance" ? "students at the test (its attendance)" : "students in the class"}` : "No students in the class yet"}">${whole} / ${want || "?"} scanned${reading}</span>${kitBar(whole, want)}</button></div>`;
   }
   // Booklet Matching, as a row like a question's: whose each booklet is (read from the cover, or picked).
   function matchRow(bs, off) {
     const n = bs ? bs.filter(matched).length : 0, all = bs ? bs.length : 0, done = !off && n === all;
     return `<div class="dc-t lt-rq-row sc-r sc-match-row"><span class="lt-rq-st">${off ? `<span class="sc-done"></span>` : `<span class="sc-done${done ? " on" : ""}" title="${done ? "Finished" : "Not finished"}">${done ? TICK : ""}</span>`}</span>
       <button type="button" class="dc-t-b" data-match${off ? " disabled" : ""}><b class="dc-t-title">Booklet Matching</b>
-        <span class="dc-t-meta"${off ? "" : ` title="Booklets whose student is known: read from the cover, or picked by a person"`}>${off ? "No scans yet" : `${pie(n, all)}${n} / ${all} matched${all > n ? ` · <span class="sc-chk">${WARN}${all - n} to check</span>` : ""}`}</span></button></div>`;
+        <span class="dc-t-meta"${off ? "" : ` title="Booklets whose student is known: read from the cover, or picked by a person"`}>${off ? "No scans yet" : `${n} / ${all} matched${all > n ? ` · <span class="sc-chk">${WARN}${all - n} to check</span>` : ""}`}</span>${off ? "" : kitBar(n, all)}</button></div>`;
   }
   // Who marks a question: their initials at the end of its row; the owner and coordinators click to choose
   // (none chosen: anyone on the team). A TA's list has only theirs, and the ones nobody is on.
@@ -661,7 +663,7 @@ export function scansPage({ $, esc, pageHTML, toast, confirmBox, go, api, render
     const tick = done => off ? `<span class="sc-done"></span>` : `<span class="sc-done${done ? " on" : ""}" title="${done ? "Finished" : "Not finished"}">${done ? TICK : ""}</span>`;
     const qrow = (q, sub) => `<div class="dc-t lt-rq-row sc-r sc-graded${sub ? " sc-sub" : ""}"><span class="lt-rq-st">${tick(!q.open)}</span>
         <button type="button" class="dc-t-b" data-gq="${esc(q.l)}"${off ? " disabled" : ""}><b class="dc-t-title">${sub ? `<span class="sc-part">(${esc(q.part)})</span>` : `Question ${esc(q.l)}`}</b>
-          <span class="dc-t-meta"${off ? "" : ` title="${q.hand ? "Marked by hand: the booklets whose answer is marked" : "Marked by the computer: the booklets whose answer it read with confidence, or a person has checked against the scan"}"`}>${off ? "No scans yet" : `${pie(q.n - q.open - q.missing, q.n)}${q.n - q.open - q.missing} / ${q.n} ${q.hand ? "marked" : "read"}${!q.hand && q.open ? ` · <span class="sc-chk">${WARN}${q.open} to check</span>` : ""}`}${(into || marker()) && !canAssign() && gradersNames(q.l).length ? ` · ${esc(gradersNames(q.l).join(", "))}` : ""}</span></button>${(into || marker()) && canAssign() ? `<div class="sc-gpk" data-gpk="${esc(q.l)}"></div>` : ""}</div>`;
+          <span class="dc-t-meta"${off ? "" : ` title="${q.hand ? "Marked by hand: the booklets whose answer is marked" : "Marked by the computer: the booklets whose answer it read with confidence, or a person has checked against the scan"}"`}>${off ? "No scans yet" : `${q.n - q.open - q.missing} / ${q.n} ${q.hand ? "marked" : "read"}${!q.hand && q.open ? ` · <span class="sc-chk">${WARN}${q.open} to check</span>` : ""}`}${(into || marker()) && !canAssign() && gradersNames(q.l).length ? ` · ${esc(gradersNames(q.l).join(", "))}` : ""}</span>${off ? "" : kitBar(q.n - q.open - q.missing, q.n)}</button>${(into || marker()) && canAssign() ? `<div class="sc-gpk" data-gpk="${esc(q.l)}"></div>` : ""}</div>`;
     return groups.map(g => g.parts ? `<div class="dc-t sc-qgroup"><span class="lt-rq-st">${tick(!g.open)}</span>
         <div class="dc-t-b sc-qg-h"><b class="dc-t-title">Question ${esc(g.n)}</b><span class="dc-t-meta">${g.parts.length} parts</span></div></div>
         ${g.parts.map(q => qrow(q, true)).join("")}` : qrow(g.q)).join("");

@@ -99,6 +99,26 @@ def main():
         vp.screenshot(path=f"{OUT}/403-calendar-phone.png", full_page=True)
         print("5 the course page shows the changes (and fits a phone)")
 
+        # 6. The course's first and last day: the course ends last Wednesday. Lectern opens at its last week, goes no
+        #    further, and Thursday and Friday can't be picked; the course page says there are no classes this week.
+        import datetime
+        td = datetime.date.today(); mon = td - datetime.timedelta(days=td.weekday())
+        endd = (mon - datetime.timedelta(days=5)).isoformat()
+        me.goto(srv.base + f"#/{off}"); me.wait_for_selector("#lt-cal #cw-start")
+        assert me.inner_text("#lt-cal #cw-start").strip() not in ("", "First day"), "the first day isn't the Activities' first week"
+        c = json.loads(srv.text("priv", f"{off}/calendar.json")); c["end"] = endd
+        srv.put("priv", {f"{off}/calendar.json": json.dumps(c)})
+        me.reload(); me.wait_for_selector("#lt-cal #cw-end")
+        expect(me.locator("#lt-cal [data-wk='7']")).to_be_disabled()
+        assert not me.locator("#lt-cal [data-wk='0']").count(), "This Week shows, at the course's last week"
+        me.click("#lt-cal [data-cw-add]"); me.wait_for_selector("#lt-cal .cw-side")
+        expect(me.locator(f"#lt-cal [data-day='{(mon - datetime.timedelta(days=4)).isoformat()}']")).to_be_disabled()
+        expect(me.locator(f"#lt-cal [data-day='{endd}']")).to_be_enabled()
+        cal.locator(".cw-term").screenshot(path=f"{OUT}/404-calendar-course-dates.png")
+        vp.set_viewport_size({"width": 1360, "height": 1000}); vp.reload(); vp.wait_for_selector("#kh-cal .cw-none")
+        expect(vp.locator("#kh-cal")).to_contain_text("No classes this week. The course runs from")
+        print("6 nothing after the course's last day")
+
         b.close()
     print("no page errors" if not errors else errors)
     assert not errors

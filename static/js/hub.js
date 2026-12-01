@@ -736,7 +736,8 @@ function homeCal() {
     const signed = D.viewer.signedIn, base = C.weekly(a.groups || [], (a.team || []).map(p => ({ ...p, times: (p.times || []).map(x => ({ ...x, mine: signed && !!x.mine })) })));
     if (!signed) base.forEach(b => { b.mine = false; });
     const td = today(), mon = C.mondayOf(td);
-    box.innerHTML = C.weekHTML(C.weekEvents(base, a.calendar || {}, mon), { monday: mon, today: td });
+    const cal = a.calendar || {}, outside = ![0, 1, 2, 3, 4].some(k => C.inCourse(cal, C.addDays(mon, k)));
+    box.innerHTML = C.weekHTML(C.weekEvents(base, cal, mon), { monday: mon, today: td, ...(outside ? { empty: `No classes this week. ${C.courseRunsText(cal)}` } : {}) });
   }).catch(() => { box.innerHTML = ""; });
 }
 // This week's card, even when there's nothing on: why (the term hasn't started, it's over, or it's a break).

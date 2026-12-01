@@ -1978,6 +1978,14 @@ body.stm-dragging .stm-g .stm-subs { min-height: 44px; }
 .kit-list.open { max-height: 70vh; overflow-y: auto; }
 .kit-count { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 9px 12px 9px 18px; background: #fcfbf9; font: 13px var(--font-ui); color: var(--home-ink-3); min-height: 52px; box-sizing: border-box; }
 .kit-count > .kit-tools { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+/* A list's count row looks the same in every list: the course page's discussion styles (hub.css's .dc-search, .dc-sort,
+   .dc-new: smaller) don't apply in it. The Kit's search, segmented control and button, at their own sizes. */
+.kit-count .kit-find.dc-search { height: 34px; gap: 7px; padding: 0 10px; border: 1px solid var(--home-line-2); border-radius: 8px; background: var(--home-card); color: var(--home-ink-3); }
+.kit-count .kit-find.dc-search input { width: 180px; font: 13.5px var(--font-ui); }
+.kit-count .kit-seg.dc-sort { height: auto; gap: 2px; padding: 3px; border: 1px solid var(--home-line); border-radius: 9px; background: var(--home-strip); box-shadow: none; }
+.kit-count .kit-seg.dc-sort button { height: 28px; padding: 0 11px; border-radius: 7px; font: 600 13px var(--font-ui); }
+.kit-count .kit-seg.dc-sort button[aria-pressed="true"] { background: var(--home-card); color: var(--home-ink); box-shadow: 0 1px 2px rgb(0 0 0 / .08); }
+.kit-count .lt-btn.add.dc-new { height: 38px; font-size: 14px; }
 .kit-more { display: flex !important; width: 100%; align-items: center; gap: 6px; padding: 10px 18px !important; background: transparent; font: 13px var(--font-ui); color: var(--home-ink-2); text-align: left; cursor: pointer; }
 .kit-more:hover { background: var(--home-strip); }
 .kit-more svg { width: 13px; height: 13px; color: var(--home-ink-3); }
@@ -2238,7 +2246,7 @@ body.stm-dragging .stm-g .stm-subs { min-height: 44px; }
 .lt-dc .dc-klist .kit-row-r { display: flex; gap: 6px; align-items: center; }
 .lt-dc .dc-klist .dc-kwrite { padding: 12px 18px 16px; background: #fbfaf7; border-top: 1px solid var(--home-line); }
 .lt-dc .dc-klist .dc-kwrite .dc-box { margin: 0; background: var(--home-card); }
-.lt-dc .dc-klist .lt-btn.add { height: 34px; }
+.lt-dc .dc-klist .kit-count .lt-btn.add { height: 38px; }   /* the same as every list's Add */
 /* An activity's files and links: a list; each one's button text and address typed in place. */
 .lx-flist { margin-top: 6px; }
 .lx-flist .lx-ffields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: 8px; }

@@ -69,8 +69,17 @@ export function weekEvents(base, cal, monday) {
     const b = base.find(y => y.ref === ch.ref); if (b) out.push({ ...b, ...ch.to, date: ch.to.date, state: "moved", change: ch }); });
   E.filter(x => inWeek(x.date)).forEach(x => out.push({ ref: `e:${x.id}`, kind: x.kind || "other", title: x.title || CAL_WORD[x.kind] || "Event", who: "", date: x.date, start: x.start, end: x.end, where: x.where || "", room: x.room || "",
     mine: true, state: "new", event: x }));
-  return out.filter(x => mins(x.start) != null);
+  return out.filter(x => mins(x.start) != null && inCourse(cal, x.date));
 }
+// The course's first and last day (calendar.json's start and end; else its Activities' first and last week):
+// nothing is on the calendar before or after.
+export const inCourse = (cal, d) => !cal || ((!cal.start || d >= cal.start) && (!cal.end || d <= cal.end));
+export function courseDates(cal, weeks) {
+  const W = (weeks || []).filter(w => w && !w.isBreak && /^\d{4}-\d{2}-\d{2}$/.test(w.start || "")).map(w => [w.start, /^\d{4}-\d{2}-\d{2}$/.test(w.end || "") ? w.end : w.start]);
+  return { start: (cal && cal.start) || (W.length ? W.map(x => x[0]).sort()[0] : ""), end: (cal && cal.end) || (W.length ? W.map(x => x[1]).sort().pop() : "") };
+}
+const shortDay = d => dateOf(d).toLocaleDateString("en-CA", { weekday: "short", month: "short", day: "numeric", year: "numeric" });
+export const courseRunsText = r => r.start && r.end ? `The course runs from ${shortDay(r.start)} to ${shortDay(r.end)}.` : "";
 
 // ── Drawing a week ──
 let styled = false;
@@ -145,6 +154,12 @@ button.cw-b{cursor:pointer} button.cw-b:hover{box-shadow:0 0 0 2px rgba(31,35,41
 .cw-days{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
 .cw-days button{height:34px;border-radius:8px;border:1px solid #d4d5d8;background:#fff;font:600 12.5px system-ui,sans-serif;color:var(--cw-ink2);cursor:pointer;padding:0}
 .cw-days button[aria-pressed=true]{background:#1f2329;border-color:#1f2329;color:#fff}
+.cw-days button:disabled,.cw-nav button:disabled{opacity:.35;cursor:default}
+.cw-term{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:12px 16px;border-bottom:1px solid var(--cw-line,#e6e5e1)}
+.cw-term-l{font:600 14px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--cw-ink,#1f2329);margin-right:4px}
+.cw-term-to{color:var(--cw-ink3,#7a7f87);font-size:13.5px}
+.cw-term small{flex-basis:100%;color:var(--cw-ink3,#7a7f87);font-size:12.5px}
+.cw-term-f .lxw-btn{min-width:180px}
 .cw-three{display:grid;grid-template-columns:1fr 1fr 1.25fr;gap:8px}
 .cw-ic{position:relative;display:block;min-width:0} .cw-ic svg{position:absolute;left:9px;top:11px;width:14px;height:14px;color:var(--cw-ink3);pointer-events:none}
 .cw-ic input,.cw-input{width:100%;min-width:0;height:36px;box-sizing:border-box;border:1px solid #d4d5d8;border-radius:8px;padding:0 8px 0 28px;font:14px system-ui,sans-serif;background:#fff;color:var(--cw-ink)}
@@ -192,14 +207,21 @@ export function mountOfferingCalendar(box, ctx) {
   style();
   box.innerHTML = `<p class="lt-part-text">Reading the calendar…</p>`;
   async function load() {
-    const [G, T, N, f] = await Promise.all([ctx.groups().catch(() => []), ctx.team().catch(() => ({})), ctx.names().catch(() => []), Store.readFile(repo, path).catch(() => null)]);
+    const [G, T, N, f, W] = await Promise.all([ctx.groups().catch(() => []), ctx.team().catch(() => ({})), ctx.names().catch(() => []), Store.readFile(repo, path).catch(() => null), (ctx.weeks ? ctx.weeks() : Promise.resolve([])).catch(() => [])]);
+    st.weeks = W || [];
     const names = Object.fromEntries((N || []).map(p => [String(p.id), p.name]));
     st.groups = G || [];
     const team = Object.entries((T && T.people) || {}).map(([pid, p]) => ({ pid, name: names[pid] || "", office: p.office || "", times: p.times || [] })).filter(p => p.name);
     st.base = weekly(st.groups, team, { names, mineG: g => (g.people || []).map(String).includes(String(me)), mineP: p => String(p.pid) === String(me) });
     if (f) { try { st.cal = JSON.parse(f.text); } catch (_) {} st.sha = f.sha; }
     st.cal.changes = st.cal.changes || []; st.cal.events = st.cal.events || [];
+    // Open at this week, or the course's first or last week when today is before or after it.
+    const R = courseRange(), td = isoOf(new Date());
+    st.monday = mondayOf(R.start && td < R.start ? R.start : R.end && td > R.end ? R.end : td);
   }
+  const courseRange = () => courseDates(st.cal, st.weeks);
+  const inR = d => { const R = courseRange(); return (!R.start || d >= R.start) && (!R.end || d <= R.end); };
+  const homeWeek = () => { const R = courseRange(), td = isoOf(new Date()); return mondayOf(R.start && td < R.start ? R.start : R.end && td > R.end ? R.end : td); };
   // Saving: read it as it is now, change it, write it back (once more if someone changed it meanwhile).
   async function change(fn, msg) {
     for (let k = 0; ; k++) {
@@ -215,7 +237,7 @@ export function mountOfferingCalendar(box, ctx) {
   const weekDays = () => [0, 1, 2, 3, 4].map(k => addDays(st.monday, k));
   // The calendar as it'll be: what's saved, with the panel's change (st.draft) in place of any for the same meeting.
   function preview() {
-    const cal = { changes: [...st.cal.changes], events: [...st.cal.events] }, d = st.draft;
+    const cal = { ...courseRange(), changes: [...st.cal.changes], events: [...st.cal.events] }, d = st.draft;
     if (d && d.change) { cal.changes = cal.changes.filter(x => !(x.ref === d.change.ref && x.date === d.change.date)); if (d.change.kind) cal.changes.push(d.change); }
     if (d && d.event) { cal.events = cal.events.filter(x => x.id !== d.event.id); if (d.event.date && mins(d.event.start) != null) cal.events.push(d.event); }
     return weekEvents(st.base, cal, st.monday);
@@ -234,12 +256,28 @@ export function mountOfferingCalendar(box, ctx) {
           : `<b>${esc(label(b))}</b> moved from ${esc(dayName(x.date))} ${esc(b.start)} to <b>${esc(dayName(x.to.date))} ${esc(x.to.start)}</b>`;
         return `<div class="cw-ch">${x.kind === "cancel" ? XS : CAL}<span>${txt}</span>${x.announced ? '<span class="cw-pill">Announced</span>' : edit ? `<button type="button" class="lt-btn sc-sm" data-ann-ch="${esc(x.id)}">${MEGA}Announce It</button>` : ""}</div>`; }),
       ...ev.map(x => `<div class="cw-ch">${PLUS}<span><b>${esc(x.title || "Event")}</b> added, ${esc(dayName(x.date))} ${esc(x.start)}${x.end ? ` to ${esc(x.end)}` : ""}${whereOf(x) ? `, ${esc(whereOf(x))}` : ""}</span>${x.announced ? '<span class="cw-pill">Announced</span>' : edit ? `<button type="button" class="lt-btn sc-sm" data-ann-ev="${esc(x.id)}">${MEGA}Announce It</button>` : ""}</div>`)].filter(Boolean);
-    box.innerHTML = `<div class="kit-list cw-list"><div class="kit-count"><span class="cw-nav"><button type="button" data-wk="-7" aria-label="Last week">${BACK}</button><b>${esc(range)}</b><button type="button" data-wk="7" aria-label="Next week">${FWD}</button></span>
-      <div class="kit-tools">${st.monday !== mondayOf(isoOf(new Date())) ? `<button type="button" class="lt-btn" data-wk="0">This Week</button>` : ""}${edit ? `<button type="button" class="lt-btn add" data-cw-add>${PLUS}Add an Event</button>` : ""}</div></div>
-      <div class="cw-split${st.sel ? " open" : ""}"><div class="cw-calpane"></div>${st.sel ? `<aside class="cw-side" aria-label="Change it"></aside>` : ""}</div>
+    const CR = courseRange(), first = CR.start ? mondayOf(CR.start) : "", last = CR.end ? mondayOf(CR.end) : "";
+    const runs = edit ? `<div class="cw-term"><span class="cw-term-l">Course Dates</span><span class="cw-term-f" id="cw-start-f"></span><span class="cw-term-to">to</span><span class="cw-term-f" id="cw-end-f"></span><small>Nothing goes on the calendar before or after.</small></div>`
+      : CR.start && CR.end ? `<div class="cw-term"><small>${esc(courseRunsText(CR))}</small></div>` : "";
+    box.innerHTML = `<div class="kit-list cw-list"><div class="kit-count"><span class="cw-nav"><button type="button" data-wk="-7" aria-label="Last week"${first && st.monday <= first ? " disabled" : ""}>${BACK}</button><b>${esc(range)}</b><button type="button" data-wk="7" aria-label="Next week"${last && st.monday >= last ? " disabled" : ""}>${FWD}</button></span>
+      <div class="kit-tools">${st.monday !== homeWeek() ? `<button type="button" class="lt-btn" data-wk="0">This Week</button>` : ""}${edit ? `<button type="button" class="lt-btn add" data-cw-add>${PLUS}Add an Event</button>` : ""}</div></div>
+      ${runs}<div class="cw-split${st.sel ? " open" : ""}"><div class="cw-calpane"></div>${st.sel ? `<aside class="cw-side" aria-label="Change it"></aside>` : ""}</div>
       ${rows.length ? `<div class="cw-changes"><p>Changes this week · ${rows.length}</p>${rows.join("")}</div>` : ""}</div>`;
-    box.querySelectorAll("[data-wk]").forEach(b => { b.onclick = () => { st.monday = +b.dataset.wk ? addDays(st.monday, +b.dataset.wk) : mondayOf(isoOf(new Date())); st.sel = null; st.draft = null; draw(); }; });
+    box.querySelectorAll("[data-wk]").forEach(b => { b.onclick = () => { st.monday = +b.dataset.wk ? addDays(st.monday, +b.dataset.wk) : homeWeek(); st.sel = null; st.draft = null; draw(); }; });
     const add = box.querySelector("[data-cw-add]"); if (add) add.onclick = () => openNew();
+    if (edit && ctx.whenField) {
+      // The course's first and last day: saved in calendar.json (until then, its Activities' first and last week).
+      const setDate = k => async ({ date }) => {
+        const o = { ...courseRange(), [k]: date };
+        if (o.start && o.end && o.end < o.start) { toast("The course ends before it starts."); return draw(); }
+        try { await change(d => { if (date) d[k] = date; else delete d[k]; }, "Calendar"); }
+        catch (e) { toast(e.message); }
+        if (!inR(st.monday) && !inR(addDays(st.monday, 4))) st.monday = homeWeek();
+        st.sel = null; st.draft = null; draw();
+      };
+      ctx.whenField(box.querySelector("#cw-start-f"), { date: CR.start, withTime: false, id: "cw-start", label: "The course's first day", empty: "First day", max: CR.end || "", onChange: setDate("start") });
+      ctx.whenField(box.querySelector("#cw-end-f"), { date: CR.end, withTime: false, id: "cw-end", label: "The course's last day", empty: "Last day", min: CR.start || "", onChange: setDate("end") });
+    }
     box.querySelectorAll("[data-ann-ch]").forEach(b => { b.onclick = () => { const x = st.cal.changes.find(y => y.id === b.dataset.annCh), bb = x && baseOf(x.ref); if (bb) announceDialog(bb, x); }; });
     box.querySelectorAll("[data-ann-ev]").forEach(b => { b.onclick = () => { const x = st.cal.events.find(y => y.id === b.dataset.annEv); if (x) announceDialog(null, null, x); }; });
     drawCal();
@@ -249,7 +287,8 @@ export function mountOfferingCalendar(box, ctx) {
   function drawCal() {
     const pane = box.querySelector(".cw-calpane"); if (!pane) return;
     const E = preview();
-    pane.innerHTML = weekHTML(E, { monday: st.monday, today: isoOf(new Date()), clickable: edit, selected: isSel, empty: st.base.length ? "Nothing on the calendar this week." : "No times yet: add them to the sections (below), and when the team is available to chat (on each person's page)." });
+    const CR = courseRange(), outside = !weekDays().some(inR);
+    pane.innerHTML = weekHTML(E, { monday: st.monday, today: isoOf(new Date()), clickable: edit, selected: isSel, empty: outside ? `No classes this week. ${courseRunsText(CR)}` : st.base.length ? "Nothing on the calendar this week." : "No times yet: add them to the sections (below), and when the team is available to chat (on each person's page)." });
     pane.querySelectorAll("[data-cw]").forEach(b => { b.onclick = () => { const e = E[+b.dataset.cw]; if (e.state === "new") openEvent(e.event); else if (e.state !== "new") openMeeting(e); }; });
   }
   const close = () => { st.sel = null; st.draft = null; draw(); };
@@ -279,7 +318,7 @@ export function mountOfferingCalendar(box, ctx) {
   // Announce it: a tick box. The words are written from the change (words, above): no fields to fill in.
   // The panel, the calendar box's right side: one meeting this week (Move it / Cancel it), or an event (one-off).
   const tick = (on, was, to) => `<label class="cw-tick"><input type="checkbox" id="cw-ann"${on ? " checked" : ""}><span><b>Announce it</b><small>${was ? "Announced already: tick it to announce this change again." : `Posted on the course page and emailed to ${to}.`}</small></span></label>`;
-  const daysRow = (sel) => `<div class="cw-days" role="group" aria-label="Day">${weekDays().map(d => `<button type="button" data-day="${d}" aria-pressed="${d === sel}">${dateOf(d).toLocaleDateString("en-CA", { weekday: "short" })}</button>`).join("")}</div>`;
+  const daysRow = (sel) => `<div class="cw-days" role="group" aria-label="Day">${weekDays().map(d => `<button type="button" data-day="${d}" aria-pressed="${d === sel}"${inR(d) ? "" : ' disabled title="Outside the course dates"'}>${dateOf(d).toLocaleDateString("en-CA", { weekday: "short" })}</button>`).join("")}</div>`;
   const hm = v => { const k = mins(String(v || "").replace(/\s/g, "")); return k == null ? "" : `${String(Math.floor(k / 60)).padStart(2, "0")}:${String(k % 60).padStart(2, "0")}`; };
   const timeRow3 = x => `<div class="cw-three"><label class="cw-ic">${CLOCK}<input type="text" inputmode="numeric" id="cw-s" value="${esc(x.start || "")}" placeholder="13:00" aria-label="Starts"></label><label class="cw-ic">${CLOCK}<input type="text" inputmode="numeric" id="cw-e" value="${esc(x.end || "")}" placeholder="14:00" aria-label="Ends"></label><label class="cw-ic">${PIN}<input type="text" id="cw-w" value="${esc(x.where || "")}" placeholder="Where" aria-label="Where"></label></div>`;
   const sideHead = (ic, kick, title, meta) => `<div class="cw-sh"><span class="cw-shic">${ic}</span><div><p>${esc(kick)}</p><h3>${esc(title)}</h3>${meta ? `<small>${esc(meta)}</small>` : ""}</div><button type="button" class="cw-x" data-close aria-label="Close">${XS}</button></div>`;
@@ -334,6 +373,7 @@ export function mountOfferingCalendar(box, ctx) {
       const err = el.querySelector("#cw-err"); err.textContent = "";
       if (state === "move") {
         if (!to.date || !to.start) { err.textContent = "Give it a day and a start time."; return; }
+        if (!inR(to.date)) { err.textContent = "That's outside the course dates."; return; }
         if (to.end && mins(to.end) <= mins(to.start)) { err.textContent = "It ends before it starts."; return; }
         if (to.date === usual.date && to.start === usual.start && (to.end || "") === (usual.end || "") && (to.where || "") === (usual.where || "")) { err.textContent = "That's when and where it is every week. Pick another day, time or room."; return; }
       }
@@ -352,7 +392,7 @@ export function mountOfferingCalendar(box, ctx) {
   function sideEvent(el, S) {
     const x0 = S.id ? st.cal.events.find(y => y.id === S.id) : null; if (S.id && !x0) return close();
     const td = isoOf(new Date());
-    const x = x0 ? { ...x0, where: whereOf(x0) } : { id: uid(), kind: "other", title: "", date: weekDays().includes(td) ? td : st.monday, start: "", end: "", where: "", groups: [] };
+    const x = x0 ? { ...x0, where: whereOf(x0) } : { id: uid(), kind: "other", title: "", date: weekDays().includes(td) && inR(td) ? td : weekDays().find(inR) || st.monday, start: "", end: "", where: "", groups: [] };
     S.id = S.id || null; const id = x.id;
     const KINDS = [["lecture", "Lecture"], ["tutorial", "Tutorial"], ["lab", "Lab"], ["office", "Chat"], ["other", "Other"]];
     el.innerHTML = `${sideHead(x0 ? CAL_IC[x0.kind] || CAL : PLUS, x0 ? "Event" : "Add an Event", x0 ? x0.title || "Event" : "A one-off session", x0 ? `${dayName(x0.date)}, ${x0.start}${x0.end ? ` to ${x0.end}` : ""}` : "Every week: add it to a section.")}
@@ -390,6 +430,7 @@ export function mountOfferingCalendar(box, ctx) {
       read(); const err = el.querySelector("#cw-err"); err.textContent = "";
       if (!x.title) { err.textContent = "Give it a title."; return; }
       if (!x.date || !x.start) { err.textContent = "Give it a day and a start time."; return; }
+      if (!inR(x.date)) { err.textContent = "That's outside the course dates."; return; }
       if (x.end && mins(x.end) <= mins(x.start)) { err.textContent = "It ends before it starts."; return; }
       const go = el.querySelector("#cw-go"); go.disabled = true;
       try {

@@ -325,7 +325,11 @@ def calendar_of(owner_id, course, term):
            "title": _s(x.get("title"), 200), "date": iso(x.get("date")), "start": hm(x.get("start")), "end": hm(x.get("end")),
            "where": _s(x.get("where"), 200), "room": _s(x.get("room"), 100), "groups": _groups(x)}
           for x in _list(d.get("events") if isinstance(d, dict) else None) if isinstance(x, dict) and iso(x.get("date"))]
-    return {"changes": ch, "events": ev}
+    out = {"changes": ch, "events": ev}
+    for k in ("start", "end"):   # the course's first and last day: nothing on the calendar before or after
+        if isinstance(d, dict) and iso(d.get(k)):
+            out[k] = iso(d.get(k))
+    return out
 
 
 def groups_of(owner_id, course, term):
@@ -728,7 +732,11 @@ def hub_api(handle, course, term):
     all_b = buckets(page, year, gradebook_files(o["id"], course, term), lectures_of(o["id"], course, term), team_of(o["id"], course, term),
                     announcements_of(o["id"], course, term), about)
     all_b["about"]["groups"] = groups_of(o["id"], course, term)
-    all_b["about"]["calendar"] = calendar_of(o["id"], course, term)
+    all_b["about"]["calendar"] = cal = calendar_of(o["id"], course, term)
+    dated = [w for w in all_b["lectures"]["weeks"] if not w.get("isBreak") and w.get("start")]
+    if dated:   # not set: the Activities' first and last week
+        cal.setdefault("start", min(w["start"] for w in dated))
+        cal.setdefault("end", max(w.get("end") or w["start"] for w in dated))
     # Each evaluation's policy if it's missed, and its points: the gradebook's own, now.
     pol = gradebook_policies(o["id"], course, term)
     for unit in _list((all_b.get("evaluations") or {}).get("units")):   # (not u: that's who's looking)

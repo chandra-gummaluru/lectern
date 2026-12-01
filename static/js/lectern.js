@@ -29,6 +29,7 @@ import { lecturesPage, lecturesUnsaved } from "./lectures.js";
 import { teamMemberPage } from "./team.js";
 import { announcementsPage, addAnnouncement } from "./announcements.js";
 import { mountOfferingCalendar } from "./calendar.js";
+import { whenField } from "./when.js";
 import { mountAttendance, attendRows } from "./attendance.js";
 import * as Kit from "./kit.js";
 import { scansPage } from "./scans.js";
@@ -1099,6 +1100,8 @@ function offeringPage(c, t) {
     groups: () => readGroups(Store, area(Store.PRIV), c, t).then(x => (x.made && x.data && x.data.groups) || []),   // (sections not made yet: their times aren't kept)
     team: () => readPriv(`${c}/${t}/team.json`).then(x => (x ? JSON.parse(x) : {})),
     names: () => teamPeople(c, t),
+    weeks: () => readPriv(`${c}/${t}/lectures.json`).then(x => { try { return (x && JSON.parse(x).weeks) || []; } catch (_) { return []; } }),
+    whenField,
     announce: ({ title, body, groups }) => addAnnouncement({ Store, repo: area(Store.PRIV), pub: area(Store.PUB), api: Auth.api, owner: curOwner() || S.user.handle, c, t, title, body, groups }),
     openPerson: pid => go({ page: "team", c, t, p: pid }),
     openSections: () => { const el = $("#lt-groups"); if (el) el.scrollIntoView({ behavior: "smooth", block: "start" }); } });

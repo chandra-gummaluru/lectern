@@ -128,19 +128,19 @@ body.gb-limited #view button.add:disabled, body.gb-limited #view [data-ed=mkadd]
 /* Sessions (and Due dates): a row each, numbered, its when, where and who. */
 .ss-box { margin: 4px 0 8px; }
 .ss-box > .ss-row { border-top: 1px solid var(--home-line, #e6e5e1); }
-.ss-row { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 14px; align-items: start; padding: 14px 14px 12px; }
+.ss-row { position: relative; display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 14px; align-items: start; padding: 14px 14px 12px; }   /* the fields take the full width: the bin is on the title's line (.ss-acts) */
 .ss-row + .ss-row { border-top: 1px solid var(--line); }
 .ss-c { width: 34px; height: 34px; box-sizing: border-box; border-radius: 50%; border: 1.5px solid #c99a06; display: grid; place-items: center; font: 500 19px/1 "EB Garamond", Georgia, serif; color: #8a6800; margin-top: 2px; }
 .ss-n { margin: 1px 0 0; font: 500 19px/1.2 var(--font-serif, "EB Garamond", Georgia, serif); color: var(--ink, #1f2329); }   /* "Session 1": the row's title, beside its number */
 .ss-body { min-width: 0; }
 .ss-line { display: grid; grid-template-columns: minmax(170px, 232px) minmax(170px, 240px) auto; gap: 8px 10px; align-items: center; }
 /* A session on one line: when, where (building and room), who, how many. On a narrow window: when and where, then who. */
-.ss-line.wh { grid-template-columns: minmax(0, 218px) minmax(150px, 1fr) minmax(0, 170px); gap: 8px; }
+.ss-line.wh { grid-template-columns: auto minmax(150px, 1fr) minmax(130px, .6fr); gap: 8px; }   /* when: as wide as its date; where and who share the rest */
 .ss-line.wh .ss-when .when-btn { padding-left: 10px; padding-right: 10px; gap: 8px; font-size: 13.5px; }
 .ss-line.wh .ss-where .plc { grid-template-columns: minmax(0, 1fr) 72px !important; gap: 6px; }
 .ss-line.wh .ss-who .pk1-btn { padding-left: 10px; }
 @media (max-width: 980px) {
-  .ss-line.wh { grid-template-columns: minmax(170px, 232px) minmax(0, 1fr); gap: 8px 10px; }
+  .ss-line.wh { grid-template-columns: minmax(170px, 1fr) minmax(0, 1.6fr); gap: 8px 10px; }
   .ss-line.wh .ss-who { grid-column: 1; grid-row: 2; }
 }
 .ss-line.rel { grid-template-columns: minmax(170px, 232px) minmax(0, 1fr); }
@@ -167,14 +167,13 @@ body.gb-limited #view button.add:disabled, body.gb-limited #view [data-ed=mkadd]
 .ss-count:empty { display: none; }
 .ss-acts { display: flex; align-items: center; gap: 6px; padding-top: 2px; }
 /* Its buttons (Download Scripts, the bin) on the title's line, top right: the row's fields keep the full width */
-.ss-row:has(.ss-dl:not(:empty)) { position: relative; grid-template-columns: 34px minmax(0, 1fr); }
-.ss-row:has(.ss-dl:not(:empty)) .ss-acts { position: absolute; top: 12px; right: 14px; }
+.ss-row .ss-acts { position: absolute; top: 12px; right: 14px; }
 .ss-gap { width: 36px; }
 .ss-acts .ss-dlb, .ss-acts .ic { height: 36px; box-sizing: border-box; }   /* Download Scripts and the bin: one height */
 .ss-dl:empty { display: none; }
 
 /* If a student misses it: a radio list (Grade Zero, Shift Weight, Makeup); the chosen one opens its control. */
-.miss { margin-top: 4px; overflow: visible !important; }
+.miss { margin-top: 4px; overflow: visible !important; }   /* (the options: no box, so nothing to clip) */
 .miss-opt:first-child { border-radius: 10px 10px 0 0; } .miss-opt:last-child { border-radius: 0 0 10px 10px; }
 /* No box: the options in a list, as the tick boxes above them (each radio where a tick box would be) */
 .miss.kit-list { border: 0 !important; background: none !important; border-radius: 0; margin-top: 6px; }
@@ -194,19 +193,17 @@ body.gb-limited #view button.add:disabled, body.gb-limited #view [data-ed=mkadd]
 .miss-ctl { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 8px; }
 .miss-ctl > div { min-width: 260px; }
 .miss-l { font-size: 13px; color: var(--ink-2, #4a4f57); }
-.miss-shares { margin-top: 10px; overflow: visible !important; }
-.miss-shares .kit-count { border-radius: 9px 9px 0 0; }
+.miss-shares { margin-top: 10px; }   /* the Kit's list, as it is everywhere (its add menu is on the page: .miss-menu) */
 .miss-addw { position: relative; display: inline-flex; }
-.miss-menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 30; min-width: 260px; max-height: 300px; overflow: auto; padding: 6px; background: var(--home-card, #fff); border: 1px solid var(--home-line-2, #d4d5d8); border-radius: 10px; box-shadow: 0 10px 30px rgb(0 0 0 / .14); }
+.miss-menu { position: fixed; z-index: 60; min-width: 260px; max-height: 300px; overflow: auto; padding: 6px; background: var(--home-card, #fff); border: 1px solid var(--home-line-2, #d4d5d8); border-radius: 10px; box-shadow: 0 10px 30px rgb(0 0 0 / .14); }
 .miss-menu button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; border: 0; border-radius: 7px; background: none; text-align: left; font: 14px var(--font-ui); color: var(--ink); cursor: pointer; }
 .miss-menu button:hover { background: var(--home-strip, #f4f3ef); } .miss-menu button svg { width: 15px; height: 15px; flex: none; color: var(--ink-2); }
 .miss-menu .of { color: var(--ink-3); } .miss-menu p { margin: 6px 10px; font-size: 13px; color: var(--ink-3); }
-.miss-shares .kit-row-r .ic.miss-rm { margin-left: 4px; }
+.miss-shares .kit-row-r .miss-rm { margin-left: 4px; }
+.miss-srow .rw-was { text-decoration: line-through; }
+.miss-shares .miss-rm:hover { border-color: #c99a06; background: #fdf3d6; color: #8a6800; }   /* a bin: yellow */
 .notice.miss-warn { margin: 10px 0 0; } .notice.miss-warn[hidden] { display: none; }
-.miss-shares .kit-row { padding: 8px 14px; }
-.miss-shares .kit-row.rw-row.on:not(.rw-stay) { background: var(--home-card, #fff); }
 .miss-shares .kit-row-t .of { color: var(--ink-3, #7a7f87); }
-.miss-shares .kit-row-t { font-size: 16px; }
 /* Files and Links: a list; each file's button text and address typed in place. */
 .ef-list .ef-fields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 8px; }
 .ef-list .ef-fields input { height: 34px; }
@@ -1987,6 +1984,8 @@ button.btn.add.add:hover:not(:disabled) { background: var(--accent-bg) !importan
 .bk-list .bk-scroll::-webkit-scrollbar { height: 12px; width: 12px; }
 .bk-list .bk-scroll::-webkit-scrollbar-thumb { background: #c9cace; border-radius: 6px; border: 3px solid var(--home-card, #fff); }
 .bk-list .kit-count { flex-wrap: wrap; row-gap: 8px; }
+/* An editor's lists: their count row's buttons as every list's in Lectern (.lt-btn: 38px) */
+.editor .kit-count .kit-tools > .btn { height: 38px; padding: 0 15px; border-radius: 9px; font-size: 14px; gap: 8px; }
 .bk-list .kit-count .kit-tools { flex-wrap: wrap; justify-content: flex-end; row-gap: 8px; }
 .bk-grid { width: 100%; }
 .bk-grid th, .bk-grid td { border-right: 0; }
@@ -3947,10 +3946,10 @@ function missHTML(e, p, w, acc = false) {   // acc: a student's own policy (thei
   const shareRows = (list, adds, noun) => { const n = list.length;
     const rows = list.map(([t, mk]) => { const c = evalById(t.id); if (!c) return "";
       const f = ((mk ? parts.mk : parts.to).find(x => x.id === t.id) || { f: 0 }).f;
-      return `<div class="kit-row rw-row on" data-v="${esc(t.id)}">${evIcon(c)}<div class="kit-row-main"><div class="kit-row-t">${esc(c.name)}${c.title ? `<span class="of"> / ${esc(c.title)}</span>` : ""}</div>${mk ? `<div class="kit-row-m">Makeup</div>` : ""}</div>
+      return `<div class="kit-row miss-srow" data-v="${esc(t.id)}">${evIcon(c)}<div class="kit-row-main"><div class="kit-row-t">${esc(c.name)}${c.title ? `<span class="of"> / ${esc(c.title)}</span>` : ""}</div>${mk ? `<div class="kit-row-m">Makeup</div>` : ""}</div>
         <div class="kit-row-r"><span class="rw-share"><input type="number" class="num xs" min="0" step="any" data-ed="${acc ? "acc-share" : "share"}" data-v="${esc(t.id)}" value="${esc(r2(w * num(t.share) / 100))}" placeholder="0">%</span>
         ${mk ? "" : `<span class="rw-was">${fmtNum(c.weight)}%</span>${ARROW()}<span class="rw-now">${r2(num(c.weight) + w * f)}%</span>`}
-        <button type="button" class="ic miss-rm" data-miss-rm="${mk ? "makeups" : "to"}|${esc(t.id)}" title="Take it off this list" aria-label="Take ${esc(c.name)} off this list">${svg("trash")}</button></div></div>`; }).join("");
+        <button type="button" class="kit-ic miss-rm" data-miss-rm="${mk ? "makeups" : "to"}|${esc(t.id)}" title="Take it off this list" aria-label="Take ${esc(c.name)} off this list">${svg("trash")}</button></div></div>`; }).join("");
     return `<div class="kit-list miss-shares"><div class="kit-count"><span>${n ? `${n} ${n === 1 ? noun[0] : noun[1]}` : `None yet: add ${noun[2]}`}</span><div class="kit-tools">${adds}</div></div>
       ${rows}</div>${missWarn(e, p, w)}`; };
   const addBtn = (key, label) => `<span class="miss-addw"><button type="button" class="lt-btn add" data-miss-add="${key}">${svg("plus")}${label}</button></span>`;
@@ -3987,7 +3986,10 @@ const missMenu = (btn, items) => {
     const old = $(".miss-menu"); if (old) { old.remove(); if (old.__btn === btn) return; }
     const d = document.createElement("div"); d.className = "miss-menu"; d.__btn = btn; d.setAttribute("role", "menu");
     d.innerHTML = items.length ? items.map((x, k) => `<button type="button" role="menuitem" data-k="${k}">${x.icon || ""}<span>${x.label}</span></button>`).join("") : `<p>Nothing else to add.</p>`;
-    btn.closest(".miss-addw").appendChild(d);
+    // On the page, not in the list (a list clips what sticks out of it, so its corners stay round): under the button.
+    const r = btn.getBoundingClientRect(); d.style.position = "fixed"; d.style.top = `${r.bottom + 6}px`; d.style.right = `${Math.max(8, innerWidth - r.right)}px`;
+    document.body.appendChild(d);
+    addEventListener("scroll", function gone() { d.remove(); removeEventListener("scroll", gone, true); }, true);
     d.addEventListener("click", ev => { const b = ev.target.closest("[data-k]"); if (!b) return; ev.preventDefault(); ev.stopPropagation(); d.remove(); items[+b.dataset.k].go(); });
     setTimeout(() => document.addEventListener("mousedown", function off(ev) { if (!d.contains(ev.target) && ev.target !== btn) { d.remove(); document.removeEventListener("mousedown", off, true); } }, true));
 };

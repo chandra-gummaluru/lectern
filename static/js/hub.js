@@ -634,7 +634,6 @@ const LOCK_SM = `<span class="kl-lock" title="Sign in to see this">${LOCK}</span
 // (a calendar, with this week's changes), the rules. ──
 const CAL_IC = svg('<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>');
 const XS = svg('<path d="M6 6l12 12M18 6 6 18"/>');
-const MAIL_IC = svg('<rect x="3" y="5.5" width="18" height="13" rx="2"/><path d="m3.5 7 8.5 6 8.5-6"/>');
 const CLOCK_IC = svg('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>');
 const CHAT_IC = svg('<path d="M4 5h16v11H9l-5 4z"/>');
 const plainText = s => String(s || "").replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/[*_`#>]+/g, "").replace(/\s+/g, " ").trim();
@@ -705,7 +704,7 @@ function homeCards() {
     tile("activities", "lectures", KIND_ICON.lecture, "Activities", "The term, week by week: lectures, tutorials and labs, with their files.", `${k ? `Week ${k} of ${R.length}` : `${R.length} week${R.length === 1 ? "" : "s"}`} · ${acts} activit${acts === 1 ? "y" : "ies"}`),
     tile("evaluations", "evaluations", EV_ICON.assignment, "Evaluations", me ? "When each one is, what it's worth, and your mark once it's released." : "When each one is, and what it's worth.",
       me && SF && SF.current != null ? `${fmtW(Math.round(SF.current * 10) / 10)}% so far · ${M} released` : `${E} evaluation${E === 1 ? "" : "s"}`)].filter(Boolean);
-  return T.length ? `<div class="kh-tiles">${T.join("")}</div>` : "";
+  return T.length ? `<h2 class="kh-h2">Everything Else</h2><div class="kh-tiles">${T.join("")}</div>` : "";
 }
 // About the course, on Home: the teaching team, the sections (yours first) and their week, the rules.
 function homeAbout() {
@@ -717,7 +716,7 @@ function homeAbout() {
   const team = T.map(p => { const sec = (p.sections || []).map(id => (G.find(g => g.id === id) || {}).name).filter(Boolean), chat = (p.times || []).filter(x => x.kind === "office" && x.day);
     const chatLine = chat.length ? `<span class="kh-chat">${CLOCK_IC}Available to chat ${esc(chat.map(x => `${DAY3[x.day]} ${x.start}${x.where || p.office ? ` · ${x.where || p.office}` : ""}`).join("; "))}</span>` : "";
     return KL.row({ ic: `<span class="kh-av${p.mine ? " mine" : ""}">${esc(ini(p.name))}</span>`, title: esc(p.name), meta: esc([p.email, sec.join(", ")].filter(Boolean).join(" · ")) + chatLine,
-      right: `${KL.pill(ROLE[p.role] || "", p.lead ? "gold" : "")}${p.email ? `<a class="kh-mail" href="mailto:${esc(p.email)}" aria-label="Email ${esc(p.name)}" title="Email ${esc(p.name)}">${MAIL_IC}</a>` : ""}` }); }).join("");
+      right: KL.pill(ROLE[p.role] || "", p.lead ? "gold" : "") }); }).join("");
   const RULE = svg('<path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.2 7.5 9.5 4.3-1.3 7.5-4.9 7.5-9.5V6z"/><path d="m9 12 2.2 2.2L15.5 10"/>');
   const rules = (a.rules || []).filter(r => r.title || r.text).map(r => `<div class="kh-rule"><span class="kh-wic">${RULE}</span><div>${r.title ? `<b>${esc(r.title)}</b>` : ""}${r.text ? `<div class="hs-body">${markdown(r.text)}</div>` : ""}</div></div>`).join("");
   const anyCal = G.some(g => (g.items || []).length) || T.some(p => (p.times || []).some(x => x.kind === "office"));
@@ -1327,15 +1326,6 @@ function header() {
     document.addEventListener("click", e => { if (menu && !menu.contains(e.target)) close(); });
     updates();
     document.addEventListener("keydown", e => { if (menu && e.key === "Escape") { close(); btn.focus(); } });
-  }
-  const bar = $("hb-staff");
-  if (v.staff) {
-    const base = location.pathname;
-    bar.innerHTML = `<div class="hb-staff-in"><span class="grow">${v.preview === "public"
-      ? "You're seeing the course page as a visitor who isn't signed in sees it."
-      : `You're seeing the course page as a student sees it. Parts marked ${LOCK.replace("<svg", '<svg style="width:12px;height:12px;vertical-align:-1px"')} are hidden from visitors.`} To take part in discussions, or change anything, use Lectern.</span><a href="${esc(D.lectern)}">Open in Lectern</a></div>`;
-    void base;
-    bar.hidden = false;
   }
   const nav = $("hb-tabs"); if (nav) nav.hidden = true;   // no tabs: the home page and its paths
 }

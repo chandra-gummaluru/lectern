@@ -117,8 +117,8 @@ def main():
         srv.put("priv", {"csc258/f26/announcements.json": json.dumps({"items": [{"id": "an1", "title": "Welcome", "date": "Sep 8, 2026, 09:00", "body": "Hello, everyone."}]})})
         stu = b.new_context(viewport={"width": 1360, "height": 900}).new_page()
         stu.on("pageerror", lambda e: errors.append(f"student pageerror: {e}"))
-        stu.goto(srv.base + "c/chandra/csc258/f26/#lectures"); stu.wait_for_selector(".hb-locked")
-        stu.click(".hb-locked a:has-text('Sign in')")
+        stu.goto(srv.base + "c/chandra/csc258/f26/"); stu.wait_for_selector(".kh-ask")
+        stu.click(".kh-ask a:has-text('Sign In')")
         stu.wait_for_selector("#si-e")
         assert stu.url.endswith("/c/chandra/csc258/f26/sign-in"), stu.url
         stu.fill("#si-e", "maya.castillo@mail.utoronto.ca"); stu.click("#si-email button[type=submit]")
@@ -142,8 +142,8 @@ def main():
         expect(me.locator(S + ".lt-orow", has_text="Castillo, Maya")).to_contain_text("Signed in")
         print("4 the student signed in with the code, and sees Lectures")
         stu.click("#hb-acct"); stu.click("#hb-out"); stu.wait_for_timeout(800)
-        stu.goto(srv.base + "c/chandra/csc258/f26/#activities")
-        expect(stu.locator(".hb-locked")).to_be_visible()
+        stu.goto(srv.base + "c/chandra/csc258/f26/")
+        expect(stu.locator(".kh-ask")).to_be_visible()   # In the course? Sign In, again
         print("5 signed out")
         b.close()
     print("\n".join(errors) or "no page errors")

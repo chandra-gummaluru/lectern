@@ -72,7 +72,7 @@ def main():
         assert made and json.loads(made)["page"]["sections"], "no course.json for the older page"
         print("2 older page saved as course.json")
 
-        # 3. A visitor: the published address leads to the hub; Lectures is locked.
+        # 3. A visitor: the published address leads to the hub; every part is open (only requests need signing in).
         v = browser("visitor")
         v.goto(srv.base + "p/chandra/csc258/f26/info.html")
         v.wait_for_selector(".kh-hi")
@@ -81,24 +81,23 @@ def main():
         assert links == HOME, links
         assert v.inner_text(".kh-hi") == "Computer Organization" and v.query_selector(".kh-ask"), "the visitor's home: the course, and In the course? Sign In"
         v.wait_for_timeout(700); v.screenshot(path=f"{OUT}/164-hub-home-visitor.png", full_page=True)
-        assert v.query_selector(".kh-tile:has-text('Activities') .kl-lock"), "Activities isn't locked on the home page"
+        assert not v.query_selector(".kh-tile .kl-lock"), "a part of the course page is locked for a visitor"   # (everything's public)
         v.goto(srv.base + "c/chandra/csc258/f26/#activities")
-        expect(v.locator(".hb-locked h2")).to_have_text("Activities")
-        assert "lec03.pdf" not in v.content()
+        v.wait_for_selector(".kh-wh")
         v.goto(srv.base + "c/chandra/csc258/f26/#about")
         expect(v.locator(".ab-desc")).to_contain_text("From transistors to processors")   # on About the Course
         assert v.locator("#hb-desc").count() == 0                                          # not in the header
-        print("3 visitor: lectures locked, about shown")
+        print("3 visitor: everything open, about shown")
 
         # 4. The owner on the hub, and a phone.
         me.goto(srv.base + "c/chandra/csc258/f26/#lectures")
         me.wait_for_selector(".kh-wh")
-        expect(me.locator(".hb-staff")).to_contain_text("as a student sees it"); expect(me.locator("#hb-acct")).to_contain_text("Student")
+        assert me.locator(".hb-staff").is_hidden(), "the teaching team's banner is back"; expect(me.locator("#hb-acct")).to_contain_text("Student")
         ph = browser("phone", 390)
         ph.goto(srv.base + "c/chandra/csc258/f26/#about")
         ph.wait_for_selector(".hb-person")
         assert ph.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), "page scrolls sideways"
-        print("4 owner: staff bar; phone: no sideways scroll")
+        print("4 owner: no banner, Viewing as Student; phone: no sideways scroll")
         b.close()
     print("\n".join(errors) or "no page errors")
     assert not errors

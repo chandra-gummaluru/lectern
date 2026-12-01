@@ -76,7 +76,7 @@ def test_a_student_signs_in_with_a_code(client, course):
     enrol(course, "maya@mail.utoronto.ca")
     st = app.test_client()
     before = st.get(HUB).get_json()
-    assert "lectures" not in before["data"] and before["signIn"] == "/c/chandra/csc258/f26/sign-in"
+    assert "accommodations" not in before["data"] and before["signIn"] == "/c/chandra/csc258/f26/sign-in"
     assert st.get("/c/chandra/csc258/f26/sign-in").status_code == 200
     sign_in(st, "maya@mail.utoronto.ca")
     j = st.get(HUB).get_json()

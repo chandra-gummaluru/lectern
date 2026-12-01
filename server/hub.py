@@ -11,8 +11,9 @@ and the builder shows it the same way (static/js/hub-view.js draws both):
 course.json itself is never served from /p/: everything in it reaches people through the API
 below, which leaves out the tabs a viewer may not see.
 
-Tabs: each is public or for signed-in people only (course.json's "tabs", set in the builder; all
-public unless changed). My accommodations is always signed-in only. "Signed in" means someone with
+Tabs: every part of the course page is public; only what's a student's own (their accommodation and
+remark requests and the decisions on them, their marks, the discussions) is for signed-in people.
+(course.json's older "tabs" setting is ignored.) "Signed in" means someone with
 a part in this offering: its owner and teaching team (Lectern accounts), and students on its class list
 signed in to this course page (students.py: email and a one-time code).
 
@@ -392,14 +393,8 @@ def has_hub(owner_id, course, term):
 
 
 def visibility(page):
-    vis = dict(DEFAULT_VIS)
-    tabs = dict(page.get("tabs")) if isinstance(page.get("tabs"), dict) else {}
-    if "about" not in tabs and "overview" in tabs:   # About was Overview (and Policies)
-        tabs["about"] = tabs["overview"]
-    for k, v in tabs.items():
-        if k in vis and ((k not in ALWAYS_SIGNED_IN and v in ("public", "signed-in")) or v == "off"):   # off: a part the course doesn't use
-            vis[k] = v
-    return vis
+    """Who sees each part: everyone, but a student's own requests (signed in). The same for every course."""
+    return dict(DEFAULT_VIS)
 
 
 # ── What goes in each tab ─────────────────────────────────────────────

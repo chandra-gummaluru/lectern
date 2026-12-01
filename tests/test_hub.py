@@ -66,27 +66,23 @@ def test_the_published_address_leads_to_the_hub(client, user, anon):
     assert anon.get("/p/chandra/csc258/f26/course.json").status_code == 404
 
 
-def test_signed_in_tabs_stay_private(client, user, anon):
-    publish(user, with_tabs(lectures="signed-in", announcements="signed-in", accommodations="public"))
+def test_everything_is_public_but_a_students_own_requests(client, user, anon):
+    publish(user, with_tabs(lectures="signed-in", announcements="off", accommodations="public"))   # (the old setting: ignored)
     j = anon.get("/api/hub/chandra/csc258/f26").get_json()
     vis = {t["id"]: (t["visibility"], t["open"]) for t in j["tabs"]}
-    assert vis["lectures"] == ("signed-in", False) and vis["announcements"] == ("signed-in", False)
-    assert vis["accommodations"] == ("signed-in", False)   # always signed-in only
-    assert vis["about"] == ("public", True)
-    assert "lectures" not in j["data"] and "announcements" not in j["data"]
-    blob = json.dumps(j)
-    assert "lec03.pdf" not in blob and "Welcome to CSC258" not in blob
-    # This week's calendar has no lectures in it.
-    assert all(set(w) <= {"i", "label", "dates", "start", "end", "isBreak"} for w in j["data"]["week"]["weeks"])
+    assert vis["lectures"] == ("public", True) and vis["announcements"] == ("public", True) and vis["about"] == ("public", True)
+    assert vis["accommodations"] == ("signed-in", False)
+    assert "lectures" in j["data"] and "announcements" in j["data"]
+    assert j["signInButton"] is True
 
 
 def test_the_teaching_team_sees_it_as_a_student_or_a_visitor(client, user, anon):
-    publish(user, with_tabs(lectures="signed-in"))
+    publish(user)
     j = client.get("/api/hub/chandra/csc258/f26").get_json()   # as a typical signed-in student (they take part from Lectern)
     assert j["viewer"]["signedIn"] and j["viewer"]["role"] == "student" and j["viewer"]["preview"] == "student" and j["viewer"]["staffRole"] == "owner" and "marks" not in j["viewer"]
     assert "lectures" in j["data"] and "accommodations" in j["data"]
     p = client.get("/api/hub/chandra/csc258/f26?as=public").get_json()
-    assert p["viewer"]["preview"] and not p["viewer"]["signedIn"] and "lectures" not in p["data"]
+    assert p["viewer"]["preview"] and not p["viewer"]["signedIn"] and "accommodations" not in p["data"]
     ta, _ = member("alan@utoronto.ca", "alan")
     add(client, "alan@utoronto.ca", "ta", who=ta)
     t = ta.get("/api/hub/chandra/csc258/f26").get_json()
@@ -97,7 +93,7 @@ def test_someone_elses_account_is_a_visitor(client, user):
     publish(user, with_tabs(lectures="signed-in"))
     other, _ = member("someone@utoronto.ca", "someone")
     j = other.get("/api/hub/chandra/csc258/f26").get_json()
-    assert not j["viewer"]["signedIn"] and "lectures" not in j["data"]
+    assert not j["viewer"]["signedIn"] and "accommodations" not in j["data"]
 
 
 def test_hidden_sections_and_bad_links(client, user, anon):
@@ -210,8 +206,8 @@ def test_the_offerings_title_and_description(client, user, anon):
     # The title is the offering's; the code, term and school come from the offering and this Lectern.
     assert j["course"]["title"] == "Computer Organization!" and j["course"]["code"] == "CSC258" and j["course"]["term"] == "Fall 2026"
     assert j["course"]["school"] == "University of Toronto"
-    # Overview's old setting carries over to About: signed-in only.
-    assert "about" not in anon.get("/api/hub/chandra/csc258/f26").get_json()["data"]
+    # About is for everyone (an old setting, Overview's, doesn't change that).
+    assert anon.get("/api/hub/chandra/csc258/f26").get_json()["data"]["about"]["description"] == "Gates to CPUs."
 
 
 def test_an_offering_made_in_lectern_has_a_course_page_without_course_json(client, user, anon):
@@ -258,26 +254,6 @@ def test_an_evaluations_dates_for_some_sections(client, user, anon):
     j = client.get("/api/hub/chandra/csc258/f26").get_json()
     got = next(x for x in j["data"]["evaluations"]["evals"] if x["id"] == e["id"])
     assert got["dates"] == [{"groups": ["g1"], "date": "2026-10-05", "time": "18:00"}]
-
-
-def test_a_part_the_course_doesnt_use_is_off(client, user):
-    publish(user, with_tabs(announcements="off", accommodations="off"))
-    j = app.test_client().get("/api/hub/chandra/csc258/f26").get_json()
-    ids = [t["id"] for t in j["tabs"]]
-    assert "announcements" not in ids and "accommodations" not in ids and "evaluations" in ids
-    assert "announcements" not in j["data"]
-
-
-def test_the_sign_in_button_is_there_only_for_something_enrolled(client, user):
-    publish(user)   # My Requests is for enrolled students
-    assert app.test_client().get("/api/hub/chandra/csc258/f26").get_json()["signInButton"] is True
-    publish(user, with_tabs(accommodations="off"))   # everything public (or hidden): nothing to sign in for
-    assert app.test_client().get("/api/hub/chandra/csc258/f26").get_json()["signInButton"] is False
-    publish(user, with_tabs(accommodations="off", lectures="signed-in"))
-    assert app.test_client().get("/api/hub/chandra/csc258/f26").get_json()["signInButton"] is True
-    page = with_tabs(); page["signInButton"] = False   # the old switch: ignored now
-    publish(user, page)
-    assert app.test_client().get("/api/hub/chandra/csc258/f26").get_json()["signInButton"] is True
 
 
 def test_a_scheduled_announcement_waits_for_its_date(client, user, anon):

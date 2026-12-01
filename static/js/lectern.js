@@ -1020,7 +1020,7 @@ function offeringPage(c, t) {
   // A part of the offering: a tile (the whole card opens it). Its corner: who sees it on the course page (an
   // owner or coordinator clicks it round: public, enrolled, hidden); its last line, a fact about it (filled in after).
   const tile = (id, icon, title, sub, part, off) => `<a class="lt-tile${off ? " off" : ""}" href="#" data-tile="${id}"${off ? ' aria-disabled="true"' : ""}>
-      <span class="lt-tile-top"><span class="lt-tile-ic">${icon}</span>${part && edit ? `<span class="lt-tile-vis" data-vis-part="${part}"></span>` : ""}</span>
+      <span class="lt-tile-top"><span class="lt-tile-ic">${icon}</span></span>
       <span class="lt-tile-t">${esc(title)}</span><span class="lt-tile-s">${esc(sub)}</span><span class="lt-tile-m" data-fact="${id}"></span></a>`;
   pageHTML(`<div class="lt-in">
     <span class="lt-off-bg" id="lt-off-bg" aria-hidden="true">${courseIcon(guessIcon(c))}</span>
@@ -1102,7 +1102,6 @@ function offeringPage(c, t) {
     announce: ({ title, body, groups }) => addAnnouncement({ Store, repo: area(Store.PRIV), pub: area(Store.PUB), api: Auth.api, owner: curOwner() || S.user.handle, c, t, title, body, groups }),
     openPerson: pid => go({ page: "team", c, t, p: pid }),
     openSections: () => { const el = $("#lt-groups"); if (el) el.scrollIntoView({ behavior: "smooth", block: "start" }); } });
-  if (edit) pageVis(c, t);
   const del = $("#lt-del-off"); if (del) del.onclick = () => deleteOfferingDialog(c, t);
   aboutPart(c, t, edit);
   teamPart(c, t);
@@ -1565,47 +1564,6 @@ async function syncScheme(c, t, o) {
   d.page.scheme = sc;
   await Store.writeText(repo, path, JSON.stringify(d, null, 1) + "\n", `Update ${c} ${t} marking scheme`, f.sha);
   if (open) cp.stale = true;   // it opens again, from the file
-}
-
-// The offering's Course Page card: each part of the course page public, for signed-in people only, or off (a
-// part the course doesn't use isn't on its course page at all). It's the course page's own tabs setting
-// (course.json's page.tabs), saved straight away.
-const HUB_PARTS = [["announcements", "Announcements"], ["lectures", "Activities"], ["evaluations", "Evaluations"], ["about", "About the Course"], ["accommodations", "My Requests"]];
-// Who sees each part of the course page (course.json's page.tabs): a corner button on its tile, clicked round
-// public → enrolled → hidden (My Requests: enrolled or hidden). Each click reads the latest course.json and
-// changes just that. (The course page's Sign in button is there when something is for enrolled students.)
-async function pageVis(c, t) {
-  const o = curOwner(), repo = area(Store.PUB, o), path = `${c}/${t}/course.json`;
-  const mine = () => S.route.page === "offering" && S.route.c === c && S.route.t === t;
-  let d = null;
-  try { const f = await Store.readFile(repo, path); d = f ? JSON.parse(f.text) : { page: { sections: [], tabs: {} } }; } catch (e) { return; }
-  if (!mine()) return;
-  const tabs = () => (d.page && d.page.tabs) || {};
-  const cur = id => ({ public: "public", "signed-in": "enrolled", off: "hidden" }[tabs()[id] || (id === "accommodations" ? "signed-in" : "public")]);
-  const STORE = { public: "public", enrolled: "signed-in", hidden: "off" };
-  const NAME = Object.fromEntries(HUB_PARTS);
-  async function change(fn, msg, said) {
-    $$("#lt-page .kit-vis").forEach(x => { x.disabled = true; });
-    try {
-      const g = await Store.readFile(repo, path), x = g ? JSON.parse(g.text) : { page: { sections: [] } };   // the latest, then this one change
-      x.page = x.page || {}; if (!Array.isArray(x.page.sections)) x.page.sections = []; fn(x.page);
-      await Store.writeText(repo, path, JSON.stringify(x, null, 1) + "\n", msg, g ? g.sha : null);
-      d = x; const cp = Lectern.tools.course; if (cp && cp.api && cp.api.state().path === path) cp.stale = true;
-      toast(said);
-    } catch (e) { toast(e.message); }
-    if (mine()) draw();
-  }
-  const VIS_SAID = { public: "public: anyone with the link", enrolled: "for enrolled students (signed in)", hidden: "hidden: not on the course page" };
-  function draw() {
-    $$("#lt-page [data-vis-part]").forEach(h => {
-      const id = h.dataset.visPart, v = cur(id);
-      h.innerHTML = Kit.visButton(v, "", `data-p="${id}"`);
-      h.firstChild.onclick = e => { e.preventDefault(); e.stopPropagation();
-        const nx = id === "accommodations" ? (v === "hidden" ? "enrolled" : "hidden") : Kit.VIS_NEXT[v];
-        change(pg => { pg.tabs = { ...(pg.tabs || {}), [id]: STORE[nx] }; }, `Course page: ${NAME[id]} ${STORE[nx]}`, `${NAME[id] === "My Requests" ? "Accommodations" : NAME[id]} on the course page: ${VIS_SAID[nx]}.`); };
-    });
-  }
-  draw();
 }
 
 // An evaluation's dates for some sections: [{ groups, date, time }] (the gradebook's).

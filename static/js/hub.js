@@ -644,13 +644,15 @@ const dayLong = d => (fromIso(d) || new Date()).toLocaleDateString("en-CA", { we
 const addIso = (d, n) => { const x = fromIso(d); x.setDate(x.getDate() + n); return iso(x); };
 // The newest announcements, three (and how many more).
 function homeAnns() {
-  if (!open("announcements")) return "";
-  const items = (data("announcements").items || []).slice().sort((x, y) => annTime(y) - annTime(x)); if (!items.length) return "";
+  if (!tab("announcements")) return "";
+  if (!open("announcements")) return KL.list("Announcements", "", "", `${LOCK_SM} Sign in to see the announcements.`);
+  const items = (data("announcements").items || []).slice().sort((x, y) => annTime(y) - annTime(x));
+  if (!items.length) return KL.list("Announcements", "", "", "No announcements yet.");
   const n = unread();
   const rows = items.slice(0, 3).map(a => `<div class="kl-msg kh-msg${isNew(a) ? " new" : ""}"${note(a)}${annGo(a)}><span class="kl-msg-ic">${MEGAPHONE}</span><div class="kl-msg-b"><p class="kl-msg-h"><span>${esc(stampText(a.date))}</span>${isNew(a) ? KL.pill("New", "gold") : ""}${groupTag(a.groups)}</p>
     ${a.title ? `<h3>${esc(a.title)}</h3>` : ""}<p class="kh-clip">${esc(plainText(a.body))}</p></div></div>`).join("");
   const more = items.length > 3 ? `<a class="kl-more" href="#announcements">And ${items.length - 3} more announcement${items.length - 3 === 1 ? "" : "s"}</a>` : "";
-  return KL.list(`Announcements${n ? ` · ${n} new` : ""}`, KL.link("All", "#announcements"), rows + more);
+  return KL.list(`Announcements${n ? ` · ${n} new` : ""}`, "", rows + more);
 }
 // This week's calendar changes (calendar.json): a section's meeting cancelled or moved, a one-off added. For a
 // student in sections, theirs (and their instructors' times to chat); otherwise all of them.
@@ -693,7 +695,7 @@ function homeWeek(w) {
   if (open("evaluations")) evalsIn(w).filter(e => !e.makeupFor).forEach(e => items.push({ d: e.date, t: e.time || "", h: evWeekRow(e) }));
   calChanges(s[0], s[1]).forEach(x => items.push({ d: x.d, t: x.t || "", h: `<div class="kh-wi kh-ch"><span class="kh-wic">${x.ic}</span><div class="kh-wb"><p class="kh-wk">${esc(x.kick)}</p><h3>${esc(x.title)}</h3><p class="kh-ww">${esc(x.when)}</p></div></div>` }));
   items.sort((a, b) => `${a.d}${a.t || "99"}`.localeCompare(`${b.d}${b.t || "99"}`));
-  return KL.list(`${now ? "This Week" : "Coming Up"}${R.length && k ? ` · Week ${k} of ${R.length}` : ""}`, KL.link("All Weeks", "#activities"), weekHead(w, k, now, "") + (items.map(x => x.h).join("") || `<div class="kl-empty">${w.noClass ? "No class this week." : "Nothing on this week."}</div>`));
+  return KL.list(`${now ? "This Week" : "Coming Up"}${R.length && k ? ` · Week ${k} of ${R.length}` : ""}`, "", weekHead(w, k, now, "") + (items.map(x => x.h).join("") || `<div class="kl-empty">${w.noClass ? "No class this week." : "Nothing on this week."}</div>`));
 }
 // The course's parts, three cards (a lock: sign in to see it).
 function homeCards() {
@@ -724,7 +726,7 @@ function homeAbout() {
   if (anyCal) setTimeout(homeCal, 0);
   return `<div class="kh-about">
     ${T.length ? `${h("Teaching Team")}${KL.list(`${T.length} ${T.length === 1 ? "person" : "people"}`, "", team)}` : ""}
-    ${anyCal ? `${h("Course Calendar", `Every week of the term: the sections and when the teaching team is available to chat.${signed && G.some(g => g.mine) ? " Yours are in yellow." : ""}`)}${`<div class="kl kh-cal"><div id="kh-cal"></div></div>`}` : ""}
+    ${h("Course Calendar", `Every week of the term: the sections and when the teaching team is available to chat.${anyCal && signed && G.some(g => g.mine) ? " Yours are in yellow." : ""}`)}${anyCal ? `<div class="kl kh-cal"><div id="kh-cal"></div></div>` : KL.list(null, "", "", "No times yet.")}
     ${rules ? `${h("Course Rules")}<div class="kh-rules">${rules}</div>` : ""}
     ${a.description && D.viewer.signedIn ? `${h("About the Course")}<div class="hs-body kh-desc">${markdown(a.description)}</div>` : ""}</div>`;
 }
@@ -740,10 +742,20 @@ function homeCal() {
     box.innerHTML = C.weekHTML(C.weekEvents(base, a.calendar || {}, mon), { monday: mon, today: td });
   }).catch(() => { box.innerHTML = ""; });
 }
+// This week's card, even when there's nothing on: why (the term hasn't started, it's over, or it's a break).
+function weekCard(w) {
+  if (!tab("lectures")) return "";
+  if (!open("lectures")) return KL.list("This Week", "", "", `${LOCK_SM} Sign in to see this week's activities.`);
+  const got = w && weekSpan(w) ? homeWeek(w) : "";
+  if (got) return got;
+  const R = realWeeks().filter(x => x.start), td = today(), first = R[0], last = R[R.length - 1];
+  const why = !R.length ? "The weeks will appear here." : first.start > td ? `The term starts ${first.dates ? `with ${first.label || "Week 1"}, ${first.dates}` : "soon"}.` : last && (last.end || last.start) < td ? "The term is over." : "No class this week.";
+  return KL.list("This Week", "", "", why);
+}
 function homePage() {
   const c = D.course, v = D.viewer, a = data("about") || {}, signed = v.signedIn;
   const w = open("lectures") ? (realWeeks().find(x => x.i === thisWeek()) || realWeeks().find(x => x.start && x.start >= today()) || null) : null;
-  const latest = [homeAnns(), w ? homeWeek(w) : ""].filter(Boolean);
+  const latest = [homeAnns(), weekCard(w)].filter(Boolean);
   const L = latest.length ? `<h2 class="kh-h2">Latest</h2><div class="kh-latest">${latest.join("")}</div>` : "";
   const rest = `${L}${homeCards()}${homeAbout()}`;
   document.title = [c.code, c.title].filter(Boolean).join(": ") || "Course page";

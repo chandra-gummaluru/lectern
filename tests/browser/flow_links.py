@@ -65,7 +65,7 @@ def main():
         print("1 A1:", page.inner_text(G + ".editor[data-eval='a1']").split("Points")[1][:80].replace("\n", " "))
         expect(page.locator(G + ".editor[data-eval='a1']")).to_contain_text("Out of 25: the total marks of its assignment")
         tf = page.locator(G + ".editor[data-eval='a1'] .ef-list #sc-edit")             # Files and Links: the script, then its PDFs
-        expect(tf).to_have_text("Edit Assignment Script")
+        expect(tf).to_have_text("Edit Script")
         assert not page.query_selector(G + ".editor[data-eval='a1'] h3.ed-sec:text('Scripts')"), "no Scripts section: its PDFs are files"
         page.wait_for_selector(G + ".editor[data-eval='a1'] [data-scan-slot] #sc-scan", timeout=15000)   # Mark it from scans: off
         assert not page.is_checked(G + ".editor[data-eval='a1'] #sc-scan") and not page.query_selector(G + ".editor[data-eval='a1'] .ss-dlb")
@@ -109,9 +109,9 @@ def main():
         assert "Assignment 1" in txt and "Labs" in txt and "Midterm" in txt and "15%" in txt, txt
         v.screenshot(path=f"{OUT}/80-course-scheme.png", full_page=True); v.close()
 
-        # 3. Build the Midterm: a new exam, opened in the exam builder (Build Test Script, with Upload Scans greyed out).
+        # 3. Build the Midterm: a new exam, opened in the exam builder (Build Script, with Upload Scans greyed out).
         open_eval(page, "mt")
-        expect(page.locator(G + ".editor[data-eval='mt'] [data-act='ev-build']")).to_have_text("Build Test Script")
+        expect(page.locator(G + ".editor[data-eval='mt'] [data-act='ev-build']")).to_have_text("Build Script")
         assert not page.query_selector(G + ".editor[data-eval='mt'] [data-scan-slot]"), "no script: nothing to scan"
         page.click(G + ".editor[data-eval='mt'] [data-act='ev-build']")
         page.wait_for_selector("body.lt-tool-exams", timeout=15000); page.wait_for_timeout(1500)

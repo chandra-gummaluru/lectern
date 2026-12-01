@@ -202,7 +202,7 @@ export function scansPage({ $, esc, pageHTML, toast, confirmBox, go, api, render
       const docBtn = (doc, label, text = label) => N > 1
         ? `<span class="sc-dd"><button type="button" class="lt-btn" data-ddoc="${doc}" aria-haspopup="true" title="Download the ${label} (PDF)">${dlIcon}${text}</button></span>`
         : `<a class="lt-btn" href="${pdfURL(doc, S.copies[0] && S.copies[0].version, doc === "student" && can.print && X.scan)}&download=1" data-print title="Download the ${label} (PDF)">${dlIcon}${text}</a>`;
-      const head = `<div class="lx-adds sc-top"><button type="button" class="lt-btn" id="sc-edit" title="Its questions, answers and marking scheme, in the Exam Builder">${DOC}Edit ${what[0].toUpperCase() + what.slice(1)} Script</button>
+      const head = `<div class="lx-adds sc-top"><button type="button" class="lt-btn" id="sc-edit" title="Its questions, answers and marking scheme, in the Exam Builder">${DOC}Edit Script</button>
         <span class="sc-sep" aria-hidden="true"></span>${docBtn("student", "Student Copy")}${docBtn("key", "Answer Key")}${docBtn("guide", "Marking Guide")}
         ${res && S.can.print ? `<button type="button" class="lt-btn" id="sc-email"${allDone && !mailing ? "" : " disabled"} title="${allDone ? "Email each student their own booklet, marked: their pages with each question's score and comments drawn on, as a PDF" : "Once every booklet is graded"}">Email ${allDone ? (freshMail && freshMail < ready ? `${freshMail} New Booklet${freshMail === 1 ? "" : "s"}` : `${ready} Booklet${ready === 1 ? "" : "s"}`) : "Booklets"}</button>` : ""}</div>`;
       const tick = what === "handout" ? "" : `<label class="sc-tick${can.print ? "" : " off"}"><input type="checkbox" id="sc-scan"${X.scan ? " checked" : ""}${can.print && !running ? "" : " disabled"}>
@@ -230,7 +230,7 @@ export function scansPage({ $, esc, pageHTML, toast, confirmBox, go, api, render
           const lock = `Hidden: the ${what}'s ${what === "handout" ? "PDFs are" : "script is"} only for the teaching team.`;
           const pdfRow = (doc, label) => kitRow({ icon: DOC, title: label, meta: `PDF · Made from the ${what} script${N > 1 ? ` · ${N} versions` : ""}`, right: visButton("hidden", lock) + docBtn(doc, label, "Download") });
           filesInto.innerHTML = kitRow({ icon: DOC, title: `${what[0].toUpperCase() + what.slice(1)} Script`, meta: "Where the PDFs below come from: change it, and they're made again.",
-              right: `<button type="button" class="lt-btn" id="sc-edit" title="Its questions, answers and marking scheme, in the Exam Builder">Edit ${what[0].toUpperCase() + what.slice(1)} Script</button>` })
+              right: `<button type="button" class="lt-btn" id="sc-edit" title="Its questions, answers and marking scheme, in the Exam Builder">Edit Script</button>` })
             + pdfRow("student", "Student Copy") + pdfRow("key", "Answer Key") + (what === "handout" ? "" : pdfRow("guide", "Marking Guide"));
           filesInto.querySelector("#sc-edit").onclick = openExam;
         }

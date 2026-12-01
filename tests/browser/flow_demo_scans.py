@@ -27,7 +27,7 @@ def main():
         slot = G + ".editor[data-eval='mt'] [data-scan-slot]"
         print("sections:", me.locator(G + ".editor[data-eval='mt'] h3.ed-sec").all_inner_texts(), "| marking:", " ".join(me.inner_text(slot).split()))
         me.locator(slot).first.scroll_into_view_if_needed(); me.screenshot(path=f"{OUT}/demo-scans-0-scripts.png")
-        assert "Edit Test Script" in me.inner_text(G + ".editor[data-eval='mt'] .ef-list")   # Files and Links: the script, then its PDFs
+        assert "Edit Script" in me.inner_text(G + ".editor[data-eval='mt'] .ef-list")   # Files and Links: the script, then its PDFs
         secs = [x.strip().title() for x in me.locator(G + ".editor[data-eval='mt'] h3.ed-sec").all_inner_texts()]
         assert "Marks" not in secs and "Scripts And Scans" not in secs, secs
         me.click(G + ".editor[data-eval='mt'] #sc-grade")                                   # Grade: the Grading page

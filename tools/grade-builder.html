@@ -3670,7 +3670,7 @@ function sessionsHTML(e) {
   const att = !rel && HOSTED && !!(window.Lectern && window.Lectern.fillAttend);
   let n = 0;
   const row = ({ k, i, slot, w, pl, whenHTML, whereKey, whoHTML, cnt, num, del }) => { n++;
-    const dl = !rel && folder ? `<span class="ss-dl" data-dl-slot="${n}" data-dl-folder="${esc(folder)}"></span>` : "", at = att ? `<span class="ss-at"></span>` : "";
+    const dl = !rel && folder ? `<span class="ss-dl" data-dl-slot="${n}" data-dl-folder="${esc(folder)}"></span>` : "", at = "";   // (Take Attendance is in the list's count row: one for the evaluation)
     const label = `Session ${n} · ${whenLabel(w)}${[pl.where, pl.room].filter(Boolean).length ? ` · ${[pl.where, pl.room].filter(Boolean).join(", ")}` : ""}`;
     return `<div class="ss-row" data-k="${k}"${i != null ? ` data-i="${i}"` : ""}${att ? ` data-at-slot="${esc(slot)}" data-at-label="${esc(label)}"` : ""}>
       <span class="ss-c" aria-hidden="true">${n}</span>
@@ -3690,8 +3690,8 @@ function sessionsHTML(e) {
   const canAdd = secs || sessioned(e);
   // A list (the Kit's): its count row holds Add a Session (or Add Due Dates).
   return `<h3 class="ed-sec">${rel ? "Due Dates" : "Sessions"}</h3>
-    <p class="ed-help">${rel ? "When it's released and due, for everyone, or for some sections." : `When and where it's written, and by whom.${att ? " Take Attendance scans students' ID cards" : ""}${att && folder ? "; " : att ? "." : ""}${folder ? `${att ? "" : " "}Download Scripts prints numbered booklets for that session.` : ""}`}</p>
-    <div class="kit-list ss-box"><div class="kit-count"><span>${n} ${rel ? `due date${n === 1 ? "" : "s"}` : `session${n === 1 ? "" : "s"}`}</span>${canAdd ? `<div class="kit-tools"><button type="button" class="btn add" data-ed="ss-add">${svg("plus")}${rel ? "Add Due Dates" : "Add a Session"}</button></div>` : ""}</div>${rows.join("")}</div>`;
+    <p class="ed-help">${rel ? "When it's released and due, for everyone, or for some sections." : `When and where it's written, and by whom.${att ? " Take Attendance shows who's present at each session, and scans students' ID cards" : ""}${att && folder ? "; " : att ? "." : ""}${folder ? `${att ? "" : " "}Download Scripts prints numbered booklets for that session.` : ""}`}</p>
+    <div class="kit-list ss-box"><div class="kit-count"><span>${n} ${rel ? `due date${n === 1 ? "" : "s"}` : `session${n === 1 ? "" : "s"}`}</span>${canAdd || att ? `<div class="kit-tools">${att ? `<button type="button" class="lt-btn" data-at-all title="Who's present at each session, and scanning students' cards"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1"/><path d="m9 13 2 2 4-4.5"/></svg>Take Attendance</button>` : ""}${canAdd ? `<button type="button" class="btn add" data-ed="ss-add">${svg("plus")}${rel ? "Add Due Dates" : "Add a Session"}</button>` : ""}</div>` : ""}</div>${rows.join("")}</div>`;
 }
 function mountSessions(m, e) {
   const L = window.Lectern; if (!L || !L.pickMany) return;
@@ -3799,7 +3799,7 @@ function filesHTML(e) {
   const n = fs.length + (d ? (what === "handout" ? 3 : 4) : 1);
   const script = !HOSTED ? "" : d && window.Lectern.fillScans ? `<div data-scan-files="${esc(d.folder)}"></div>`
     : `<div class="kit-row"><span class="kit-row-ic">${svg("doc")}</span><div class="kit-row-main"><div class="kit-row-t">${name}</div><div class="kit-row-m">${d ? "Its PDFs are in the Exam Builder." : `Write it in the Exam Builder: its student copy, answer key${what === "handout" ? "" : " and marking guide"} come from it.`}</div></div>
-        <div class="kit-row-r"><button type="button" class="lt-btn${d ? "" : " add"}" data-act="ev-build" data-id="${esc(e.id)}">${svg(d ? "doc" : "plus")}${d ? "Edit" : "Build"} ${name}</button></div></div>`;
+        <div class="kit-row-r"><button type="button" class="lt-btn${d ? "" : " add"}" data-act="ev-build" data-id="${esc(e.id)}">${svg(d ? "doc" : "plus")}${d ? "Edit" : "Build"} Script</button></div></div>`;
   const vis = f => (K ? K.visButton(f.vis === "signed-in" ? "enrolled" : f.vis === "off" ? "hidden" : "public", "", `data-ed="ef-vis" data-i="${fs.indexOf(f)}"`) : "");
   const rows = fs.map((f, i) => `<div class="kit-row ef-row"><span class="kit-row-ic">${svg(/^https?:/.test(f.url || "") && !/\/files\//.test(f.url || "") ? "link" : "doc")}</span>
       <div class="kit-row-main ef-fields"><input type="text" class="ef-label" data-ed="ef-label" data-i="${i}" value="${esc(f.label || "")}" placeholder="Button text, e.g. Handout" aria-label="Button text" autocomplete="off">
@@ -3829,7 +3829,7 @@ function scriptsHTML(e) {
     <p class="ed-help">Only the teaching team sees these, never students.</p>
     ${d && window.Lectern.fillScans ? `<div class="tf-scans" data-scan-slot="${esc(d.folder)}" data-scan-name="${name}"></div>`
       : d ? `<div class="lx-adds tf-acts"><button type="button" class="lt-btn" data-act="ev-build" data-id="${esc(e.id)}">${svg("doc")}Edit ${name}</button></div>`
-      : `<div class="lx-adds tf-acts"><button type="button" class="lt-btn primary tf-build" data-act="ev-build" data-id="${esc(e.id)}">${svg("plus")}Build ${name}</button></div>`}`;
+      : `<div class="lx-adds tf-acts"><button type="button" class="lt-btn primary tf-build" data-act="ev-build" data-id="${esc(e.id)}">${svg("plus")}Build Script</button></div>`}`;
 }
 // Accommodations. The standard one is the evaluation's own policy for missed work (above): its makeups, and
 // where its weight moves. It can apply only to students who ask (and you approve); students can also ask for

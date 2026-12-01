@@ -318,6 +318,7 @@ export function attendRows(root, { esc, toast, api, confirmBox, owner, c, t, e, 
   const B = x => ({ owner: owner || undefined, offering: `${c}/${t}`, e, ...x });
   const st = LIVE.get(key) || { d: null, timer: 0 }; LIVE.set(key, st);
   const X = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+  { const all = root.querySelector("[data-at-all]"); if (all) all.onclick = () => (onOpen ? onOpen("e") : onScan()); }   // Take Attendance: the attendance page
   const draw = () => { const d = st.d; if (!d) return;
     const known = new Set(rows.map(r => r.dataset.atSlot));   // (a removed session's scanning: under session 1)
     d.sessions.forEach(x => { if (!known.has(x.slot)) x.slot = "e"; });
@@ -328,7 +329,7 @@ export function attendRows(root, { esc, toast, api, confirmBox, owner, c, t, e, 
       const by = new Map();
       d.sessions.filter(x => x.slot === slot).forEach(x => { const k = x.mine ? "me" : x.uid; const p = by.get(k) || { name: x.mine ? "You" : x.by, uid: x.uid, n: 0, live: false }; p.n += x.count; p.live = p.live || (!x.stopped && x.mine); by.set(k, p); });
       const tot = [...by.values()].reduce((n, p) => n + p.n, 0);
-      if (cnt) {
+      if (cnt && false) {   // (who's present, and who scanned them, is on the attendance page: the row just says how many students)
         if (!cnt.dataset.base) cnt.dataset.base = cnt.innerHTML;
         cnt.innerHTML = `${cnt.dataset.base} · ${onOpen ? `<button type="button" class="link at-open" data-open title="Who's present, and who's absent">${tot} present</button>` : `<b>${tot} present</b>`}` + (by.size ? `${[...by.values()].map(p => ` · ${esc(p.name)} ${p.n}${p.live ? ", scanning now" : d.canDelete ? `<button type="button" class="ss-at-x" data-at-by="${p.uid}" title="Take out ${esc(p.name === "You" ? "your" : `${p.name}'s`)} scanning for this session" aria-label="Take out ${esc(p.name === "You" ? "your" : `${p.name}'s`)} scanning">${X}</button>` : ""}`).join("")}` : "");   // "N students · K present", then who scanned how many
         { const o = cnt.querySelector("[data-open]"); if (o) o.onclick = () => onOpen(slot); }

@@ -5,7 +5,8 @@
    the class list: they confirm it's Maya, and the same card read again says she's already in.
 2. A TA, on a phone, takes attendance for the same session and enters Zoë by hand (the best match for "ng");
    Maya, already in, can't be entered twice.
-3. Back in the owner's editor: session 1's row says "2 students · 2 present", by who; taking the TA's scanning out takes Zoë out.
+3. Back in the owner's editor: session 1's row says "2 students"; on the attendance page, who scanned how many, and
+   taking the TA's scanning out takes Zoë out.
 
     python tests/browser/flow_attendance.py
 Asserts as it goes; screenshots in shots/.
@@ -67,11 +68,11 @@ def main():
         me.wait_for_selector("[data-lt-tool='grades'] .erow")
         me.locator("[data-lt-tool='grades'] .erow", has_text="Midterm").first.click()
         G = "[data-lt-tool='grades'] "
-        me.wait_for_selector(G + ".ss-row[data-at-slot='e'] .ss-atb"); me.wait_for_timeout(600)
+        me.wait_for_selector(G + ".ss-box [data-at-all]"); me.wait_for_timeout(600)
         assert not me.locator(G + "h3.ed-sec", has_text="Attendance").count(), "no Attendance section: it's on the Sessions rows"
-        assert me.inner_text(G + ".ss-row[data-at-slot='e'] .ss-atb").strip() == "Take Attendance"
+        assert me.inner_text(G + ".ss-box [data-at-all]").strip() == "Take Attendance" and not me.query_selector(G + ".ss-row .ss-atb"), "one Take Attendance, in the Sessions list's top row"
         me.locator(G + ".ss-box").screenshot(path=f"{OUT}/att-1-overview.png")
-        me.click(G + ".ss-row[data-at-slot='e'] .ss-atb"); me.wait_for_selector("#at-hand")
+        me.click(G + ".ss-box [data-at-all]"); me.wait_for_selector(".at-ws #at-go"); me.click("#at-go"); me.wait_for_selector("#at-hand")
         assert me.inner_text(".at-sh h2").strip() == "Session 1", me.inner_text(".at-sh h2")
         if os.path.isdir(os.path.join(ROOT, "static/vendor/tesseract")):   # the card reader (not in every checkout)
             me.wait_for_selector(".at-panel.ask", timeout=60000)   # reading the card (OCR) takes a moment
@@ -90,8 +91,8 @@ def main():
         c2 = b.new_context(viewport={"width": 420, "height": 860}, permissions=["camera"]); block_cdns(c2)
         ta = c2.new_page(); ta.on("pageerror", lambda e: errors.append(f"ta: {e}"))
         srv.sign_in(ta, email="sam@utoronto.ca", hash="#/~chandra/csc258/f26/evaluations")
-        ta.locator(G + ".erow", has_text="Midterm").first.click(); ta.wait_for_selector(G + ".ss-row[data-at-slot='e'] .ss-atb")
-        ta.click(G + ".ss-row[data-at-slot='e'] .ss-atb"); ta.wait_for_selector("#at-hand"); ta.wait_for_timeout(1500)
+        ta.locator(G + ".erow", has_text="Midterm").first.click(); ta.wait_for_selector(G + ".ss-box [data-at-all]")
+        ta.click(G + ".ss-box [data-at-all]"); ta.wait_for_selector(".at-ws #at-go"); ta.click("#at-go"); ta.wait_for_selector("#at-hand"); ta.wait_for_timeout(1500)
         ta.click("#at-hand"); ta.fill("#at-q", "ng"); ta.wait_for_selector("#at-best h3")
         assert "Ng" in ta.inner_text("#at-best"), ta.inner_text("#at-best")
         ta.keyboard.press("Enter"); ta.wait_for_selector(".at-panel.ok"); ta.screenshot(path=f"{OUT}/att-4-hand.png")
@@ -99,19 +100,23 @@ def main():
         ta.wait_for_timeout(1500); ta.click("#at-hand"); ta.fill("#at-q", "cast"); ta.wait_for_selector("#at-best h3")
         assert ta.is_disabled(".at-panel [data-yes]"), "Maya's already in: no second entry"
         ta.click(".at-panel [data-cancel]")
-        ta.locator("#lt-path button", has_text="Midterm").first.click(); ta.wait_for_selector(G + ".ss-atb")   # leaving ends the TA's scanning
+        ta.locator("#lt-path button", has_text="Midterm").first.click(); ta.wait_for_selector(G + ".ss-box [data-at-all]")   # leaving ends the TA's scanning
 
-        # 3. The owner sees session 1's count, by who, then takes the TA's scanning out.
-        me.go_back(); me.wait_for_selector(G + ".ss-row[data-at-slot='e'] .ss-count .at-open"); me.wait_for_timeout(1500)
-        cnt = lambda: me.inner_text(G + ".ss-row[data-at-slot='e'] .ss-count")
-        print("3 session 1:", cnt()); me.locator(G + ".ss-box").screenshot(path=f"{OUT}/att-5-sessions.png")
-        assert cnt().startswith("2 students · 2 present") and "You 1" in cnt() and "Sam Patel 1" in cnt() and "scanning now" not in cnt(), cnt()
-        me.locator(G + ".ss-row[data-at-slot='e'] .ss-at-x").last.click(); me.wait_for_selector(".lt-modal [data-yes]"); me.click(".lt-modal [data-yes]"); me.wait_for_timeout(1500)
-        print("  after taking Sam's out:", cnt()); me.locator(G + ".ss-box").screenshot(path=f"{OUT}/att-6-deleted.png")
-        assert cnt().startswith("2 students · 1 present") and "Sam" not in cnt(), cnt()
+        # 3. The owner: session 1's row says how many students (who's present is on the attendance page); there, who
+        #    scanned how many, and taking the TA's scanning out takes Zoë out.
+        me.go_back(); me.wait_for_selector(G + ".ss-row[data-at-slot='e'] .ss-count"); me.wait_for_timeout(1500)
+        cnt = me.inner_text(G + ".ss-row[data-at-slot='e'] .ss-count")
+        print("3 session 1:", cnt); me.locator(G + ".ss-box").screenshot(path=f"{OUT}/att-5-sessions.png")
+        assert cnt == "2 students", cnt
+        me.click(G + ".ss-box [data-at-all]"); me.wait_for_selector(".at-ws #at-takers .at-taker"); me.wait_for_timeout(500)
+        takers = me.inner_text("#at-takers"); print("  taking attendance:", takers.replace("\n", " | "))
+        assert "You" in takers and "Sam Patel" in takers and me.inner_text("#at-tot") == "2", takers
+        me.locator("#at-takers [data-out]").last.click(); me.wait_for_selector(".lt-modal [data-yes]"); me.click(".lt-modal [data-yes]"); me.wait_for_timeout(1500)
+        print("  after taking Sam's out:", me.inner_text("#at-tot"), "present"); me.screenshot(path=f"{OUT}/att-6-deleted.png")
+        assert me.inner_text("#at-tot") == "1"
 
         # 4. The attendance page: the Session's students, absent first; Mark as Present puts Zoë back; Mark as absent takes her out.
-        me.click(G + ".ss-row[data-at-slot='e'] .at-open"); me.wait_for_selector(".at-ws .at-list .kit-row"); me.wait_for_timeout(500)
+        me.wait_for_selector(".at-ws .at-list .kit-row"); me.wait_for_timeout(500)
         rows = lambda: me.eval_on_selector_all(".at-list .kit-row", "e => e.map(r => r.querySelector('.kit-row-t').textContent + ': ' + r.querySelector('.kit-row-r').innerText.replace(/\\n/g, ' '))")
         print("4 the attendance page:", rows(), "|", me.inner_text(".at-big").replace("\n", " "))
         assert rows()[0].startswith("Ng, Zoë") and "Absent" in rows()[0] and "Present" in rows()[1], rows()

@@ -139,13 +139,16 @@ export async function studentsCard(ctx, c, t) {
         const who = `<b>${esc(s.name || [s.last, s.first].filter(Boolean).join(", ") || s.num)}</b><span>${esc(s.num)}${mail ? ` · ${esc(mail)}` : ""} · <em>${esc(stateOf(s, F))}</em>${G.length ? ` · ${gs.length ? esc(gs.join(", ")) : `<em class="lt-st-nogroup">No section</em>`}` : ""}</span>`;
         const sent = ((info.state || {})[mail.toLowerCase()] || {}).invited;
         return `<div class="lt-orow lt-user${s.dropped ? " lt-st-dropped" : ""}" data-q="${esc(q)}">
-          <button type="button" class="lt-user-who lt-user-open" data-st-open="${esc(s.num)}" title="Their page in the gradebook">${who}</button>
+          <span class="kit-av" aria-hidden="true">${esc(initials(s))}</span><button type="button" class="lt-user-who lt-user-open" data-st-open="${esc(s.num)}" title="Their page in the gradebook">${who}</button>
           ${lead && ok && info.email && !joined(s) ? `<span class="lt-orow-r"><button type="button" class="lt-btn lt-st-send" data-st-invite="${esc(mail)}">${ICON.mail}${sent ? "Resend the Link" : "Send the Link"}</button></span>` : ""}</div>`;
       }).join("")}<button type="button" class="kit-more" data-kit-more hidden></button>` : `<div class="kit-empty">No students yet.</div>`}</div>`;
     wire(F);
     filter();
   }
   const FIND = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>';
+  // A student's face, as in Teams and Attendance (.kit-av): their initials, first name first.
+  const initials = s => { const f = s.first || (s.name || "").split(",")[1] || "", l = s.last || (s.name || "").split(",")[0] || "";
+    return ((f.trim()[0] || "") + (l.trim()[0] || "")).toUpperCase() || "?"; };
   const groupNames = s => (s.groups || []).map(id => (G.find(g => g.id === id) || {}).name).filter(Boolean);
   const joined = s => !!((info.state || {})[emailOf(s).toLowerCase()] || {}).last_in;
   function filter() {

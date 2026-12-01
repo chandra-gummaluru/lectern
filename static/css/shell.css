@@ -1988,6 +1988,8 @@ body.stm-dragging .stm-g .stm-subs { min-height: 44px; }
 .kit-count .lt-btn.add.dc-new { height: 38px; font-size: 14px; }
 .kit-more { display: flex !important; width: 100%; align-items: center; gap: 6px; padding: 10px 18px !important; background: transparent; font: 13px var(--font-ui); color: var(--home-ink-2); text-align: left; cursor: pointer; }
 .kit-more:hover { background: var(--home-strip); }
+.kit-more[hidden] { display: none !important; }   /* (no more: no "And 0 more") */
+.lt-st-list .lt-orow > .kit-av { margin-right: 4px; }
 .kit-more svg { width: 13px; height: 13px; color: var(--home-ink-3); }
 .kit-empty { padding: 22px; text-align: center; color: var(--home-ink-3); font: 13.5px var(--font-ui); }
 .kit-ghead { background: #f8f4e6 !important; }
@@ -2038,14 +2040,17 @@ body.stm-dragging .stm-g .stm-subs { min-height: 44px; }
 .lxw-pre button { flex: 1; height: 32px; border: 1px solid var(--home-line-2); border-radius: 8px; background: var(--home-card); font: 600 13px var(--font-ui); color: var(--home-ink); cursor: pointer; }
 .lxw-pre button[aria-pressed="true"] { background: #fbf0d2; border-color: #e8cf7c; }
 /* Teams, on an evaluation's page: who makes them, their size, until when; then the list of teams. */
-.stm-sec .stm-opts { display: flex; flex-wrap: wrap; gap: 14px 18px; align-items: flex-end; margin: 12px 0 14px; }
+.stm-sec .stm-opts { display: grid; grid-template-columns: auto auto minmax(0, 1fr) minmax(0, 1fr); gap: 14px 18px; align-items: end; margin: 12px 0 14px; }   /* the full width: Teammates and the date share what Who and Size leave */
+.stm-sec .stm-opts .stm-st { grid-column: 1 / -1; } .stm-sec .stm-opts .stm-st:empty { display: none; }
+@media (max-width: 760px) { .stm-sec .stm-opts { grid-template-columns: auto minmax(0, 1fr); } }
 .stm-sec .stm-opts .pf { display: grid; gap: 5px; margin: 0; }
 .stm-sec .stm-opts .pf > span { font: 600 13px var(--font-ui); color: var(--home-ink); }
-.stm-sec .stm-opts select { height: 36px; min-width: 0; width: 190px; }
+.stm-sec .stm-opts select { height: 36px; min-width: 0; width: 100%; }
 .stm-size { display: flex; gap: 8px; align-items: center; }
-.stm-size input { width: 64px; height: 36px; }
+.stm-size input { width: 80px; height: 36px; }
 .stm-size i { font-style: normal; color: var(--home-ink-3); font-size: 13px; }
-.stm-sec .stm-lock .lxw-btn { width: 200px; }
+.stm-sec .stm-lock .lxw-btn { width: 100%; }
+.stm-sec .stm-lock .lxw { display: block; }
 .stm-sec .stm-st { font-size: 12.5px; color: var(--home-ink-3); align-self: center; }
 .stm-sec .stm-st.bad { color: var(--danger); }
 .stm-stack { display: flex; width: 98px; flex: none; }

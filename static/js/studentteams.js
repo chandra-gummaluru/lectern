@@ -110,7 +110,7 @@ export function mountTeamsSection(el, ctx, c, t) {
   // The teams: a list (the Kit's). Its count row: find, All / Not Full, Add a Team. Then Without a Team (each loose
   // student with Add to a team, and Place Them Randomly), then each team: its members' faces, opened (clicked) its
   // members as chips to take out. Ten at first; And N more opens the rest.
-  const ui = { q: "", notFull: false, open: 0, all: false };
+  const ui = { q: "", notFull: false, open: 0, all: false, out: new Set() };   // out: students just taken out of a team (shown, to put in another)
   const PEOPLE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>';
   const BIN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>';
   const X = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
@@ -132,7 +132,9 @@ export function mountTeamsSection(el, ctx, c, t) {
     const full = n => { const st = byNum.get(n); return st ? [st.last, st.first].filter(Boolean).join(", ") || nameOf(st) : n; };
     const placed = new Set(S.teams.flatMap(x => x.members));
     const q = ui.q.trim().toLowerCase(), hit = n => !q || `${full(n)} ${n}`.toLowerCase().includes(q);
-    const loose = ((B && B.students) || []).filter(st => !st.dropped && !placed.has(String(st.num))).slice().sort(sortName).map(st => String(st.num)).filter(hit);
+    // Students without a team: a count (and Place Them Randomly); one shows, to put in a team, only when it's searched for.
+    const allLoose = ((B && B.students) || []).filter(st => !st.dropped && !placed.has(String(st.num))).slice().sort(sortName).map(st => String(st.num));
+    const loose = q ? allLoose.filter(hit) : allLoose.filter(n => ui.out.has(n));
     const teams = S.teams.filter(x => (!ui.notFull || x.members.length < S.max) && (!q || x.name.toLowerCase().includes(q) || x.members.some(hit)));
     const stack = ms => `<span class="stm-stack" aria-hidden="true">${ms.slice(0, 4).map(n => `<span class="kit-av">${esc(ini(full(n)).split("").reverse().join(""))}</span>`).join("")}${ms.length > 4 ? `<span class="kit-av more">+${ms.length - 4}</span>` : ""}${ms.length ? "" : `<span class="kit-av none"></span>`}</span>`;
     const pickFor = n => `<select class="stm-put" data-put="${esc(n)}" aria-label="Add ${esc(full(n))} to a team"><option value="">Add to a team</option>${S.teams.map(x => `<option value="${x.id}">${esc(x.name)} (${x.members.length} of ${S.max}${x.members.length >= S.max ? ", full" : ""})</option>`).join("")}<option value="new">A New Team</option></select>`;
@@ -149,9 +151,9 @@ export function mountTeamsSection(el, ctx, c, t) {
       ${lead ? `<button type="button" class="lt-btn add" data-tm="add">${PLUS}Add a Team</button>` : ""}`;
     box.innerHTML = `<div class="kit-list stm-list${ui.all ? " open" : ""}">
       <div class="kit-count"><span>${S.teams.length} team${S.teams.length === 1 ? "" : "s"}</span><div class="kit-tools">${tools}</div></div>
-      ${loose.length ? `<div class="kit-row kit-ghead"><div class="kit-row-main"><div class="kit-row-t">Without a Team</div><div class="kit-row-m">${loose.length} student${loose.length === 1 ? "" : "s"}${lead ? " · Put each in a team, or place them all at random." : ""}</div></div>${lead ? `<div class="kit-row-r"><button type="button" class="lt-btn" data-tm="fill">Place Them Randomly</button></div>` : ""}</div>${looseShown.map(looseRow).join("")}` : ""}
+      ${allLoose.length ? `<div class="kit-row kit-ghead"><div class="kit-row-main"><div class="kit-row-t">Without a Team</div><div class="kit-row-m">${allLoose.length} student${allLoose.length === 1 ? "" : "s"}${lead ? (q ? (loose.length ? ` · ${loose.length} found` : " · none found") : " · Find one to put in a team, or place them all at random.") : ""}</div></div>${lead ? `<div class="kit-row-r"><button type="button" class="lt-btn" data-tm="fill">Place Them Randomly</button></div>` : ""}</div>${looseShown.map(looseRow).join("")}` : ""}
       ${shown.map(teamRow).join("")}
-      ${!S.teams.length && !loose.length ? `<div class="kit-empty">No teams yet.</div>` : !teams.length && S.teams.length ? `<div class="kit-empty">No team matches.</div>` : ""}
+      ${!S.teams.length && !allLoose.length ? `<div class="kit-empty">No teams yet.</div>` : !teams.length && S.teams.length ? `<div class="kit-empty">No team matches.</div>` : ""}
       ${hiddenN ? `<button type="button" class="kit-more" data-kit-more>And ${hiddenN} more</button>` : ""}
     </div>`;
     const f = box.querySelector('[data-tm="find"]');
@@ -165,7 +167,7 @@ export function mountTeamsSection(el, ctx, c, t) {
     const fill = box.querySelector('[data-tm="fill"]');
     if (fill) fill.onclick = () => act("/fill", {}, res => toast(res.placed ? `Placed ${res.placed} student${res.placed === 1 ? "" : "s"}${res.made ? ` (${res.made} new team${res.made === 1 ? "" : "s"})` : ""}.` : "Nobody to place."));
     box.querySelectorAll("[data-put]").forEach(sel => { sel.onchange = () => { if (sel.value) act("/move", { num: sel.dataset.put, team: sel.value === "new" ? "new" : Number(sel.value) }); }; });
-    box.querySelectorAll("[data-out]").forEach(b => { b.onclick = () => act("/move", { num: b.dataset.out, team: 0 }); });
+    box.querySelectorAll("[data-out]").forEach(b => { b.onclick = () => { ui.out.add(b.dataset.out); act("/move", { num: b.dataset.out, team: 0 }); }; });
     box.querySelectorAll("[data-del-team]").forEach(b => { b.onclick = async () => {
       const x = S.teams.find(y => String(y.id) === b.dataset.delTeam);
       if (x.members.length && !await confirmBox(`Delete ${x.name}?`, `Its ${x.members.length} student${x.members.length === 1 ? " is" : "s are"} left without a team.`, "Delete")) return;

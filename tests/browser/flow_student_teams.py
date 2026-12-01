@@ -110,8 +110,16 @@ def main():
         L = G + "[data-tm-slot] "
         page.fill(L + "[data-tm='find']", "night"); page.wait_for_selector(L + ".stm-trow")   # found: the team the students made
         assert page.inner_text(L + ".stm-trow .kit-row-t") == "Night Owls" and page.locator(L + ".stm-lrow").count() == 0
-        page.fill(L + "[data-tm='find']", ""); page.wait_for_selector(L + ".stm-lrow")
-        assert f"{len(enrolled) - 2} students" in page.inner_text(L + ".kit-ghead"), page.inner_text(L + ".kit-ghead")   # Without a Team
+        # Without a Team: a count, not every student; one shows when it's searched for.
+        page.fill(L + "[data-tm='find']", ""); page.wait_for_selector(L + ".kit-ghead")
+        assert page.locator(L + ".stm-lrow").count() == 0, "every student without a team is listed"
+        assert f"{len(enrolled) - 2} students" in page.inner_text(L + ".kit-ghead"), page.inner_text(L + ".kit-ghead")
+        inT = {m for st_ in page.request.get(srv.base + "api/student-teams/chandra/csc258/f26", headers={"X-Lectern": "1"}).json()["sets"] for t_ in st_["teams"] for m in t_["members"]}
+        lone = next(s_ for s_ in enrolled if str(s_["num"]) not in inT and s_.get("last") and sum(x.get("last") == s_["last"] for x in enrolled) == 1)
+        page.fill(L + "[data-tm='find']", lone["last"]); page.wait_for_selector(L + ".stm-lrow")
+        assert lone["last"] in page.inner_text(L + ".stm-lrow"), page.inner_text(L + ".stm-lrow")
+        shot(page, "404c-found-a-student")
+        page.fill(L + "[data-tm='find']", ""); page.wait_for_selector(L + ".stm-lrow", state="detached")
         page.click(L + "[data-tm='fill']"); page.wait_for_selector(L + ".kit-ghead", state="detached"); page.wait_for_timeout(500)
         nteams = int(page.inner_text(L + ".kit-count > span").split()[0]); print("teams after placing:", nteams)
         assert nteams == (len(enrolled) + 1) // 2

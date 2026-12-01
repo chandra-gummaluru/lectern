@@ -35,10 +35,12 @@ def main():
         v.on("pageerror", lambda e: errors.append(f"course page: {e}"))
 
         # 1. The course page's Activities: the weeks, with their dates and topics, and the Reading Week between 6 and 7.
-        v.goto(srv.base + HUB + "#activities"); v.wait_for_selector(".hs-wk")
-        weeks = v.eval_on_selector_all(".hs-wk, .wk-break", "els => els.map(e => e.classList.contains('wk-break') ? '[' + e.textContent.trim() + ']' : e.querySelector('.hs-kick').textContent.trim())")
+        v.goto(srv.base + HUB + "#activities"); v.wait_for_selector(".kl-ghead")
+        v.click("[data-more]")   # And N more weeks: all of them
+        weeks = v.eval_on_selector_all(".kl-ghead", "els => els.map(e => e.classList.contains('kl-break') ? '[' + e.textContent.trim() + ']' : e.querySelector('.kl-gt').textContent.trim())")
         print("1 weeks:", weeks)
-        assert weeks[:6] == [f"Week {k}" for k in range(1, 7)] and weeks[6] == "[Reading Week]" and weeks[7] == "Week 7", weeks
+        k = weeks.index("[Reading Week]")   # newest first from this week: the break between weeks 6 and 7, wherever this week is
+        assert sorted(weeks[k - 1:k + 2:2]) == ["Week 6", "Week 7"] and len([w for w in weeks if w.startswith("Week")]) >= 7, weeks
         v.screenshot(path=f"{OUT}/70-course-weeks.png", full_page=True)
 
         # 2. Week 3, opened: its activities, and what's due that week from the gradebook (Assignment 1, Lab 2), once
@@ -66,9 +68,9 @@ def main():
         me.click(".lt-modal [data-yes]"); me.wait_for_selector(".lx-break", state="detached"); me.wait_for_timeout(1500)
         saved = json.loads(srv.text("priv", "csc258/f26/lectures.json"))["weeks"]
         assert not any(w.get("isBreak") or w.get("break") or w.get("type") == "break" for w in saved), [w for w in saved if "label" not in w][:2]
-        v.goto(srv.base + HUB + "#activities"); v.reload(); v.wait_for_selector(".hs-wk")
-        assert not v.query_selector(".wk-break"), "the break is off the course page"
-        print("   weeks now:", len(v.query_selector_all(".hs-wk")), "| breaks:", len(v.query_selector_all(".wk-break")))
+        v.goto(srv.base + HUB + "#activities"); v.reload(); v.wait_for_selector(".kl-ghead")
+        assert not v.query_selector(".kl-break"), "the break is off the course page"
+        print("   weeks now:", len(v.query_selector_all(".kl-ghead")), "| breaks:", len(v.query_selector_all(".kl-break")))
         b.close()
     print("\n".join(errors) or "no page errors")
     assert not errors

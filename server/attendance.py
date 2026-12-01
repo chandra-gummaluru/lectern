@@ -22,7 +22,13 @@ Kept in the database (db.py's attendance tables, not the offering's files): it's
   GET  /api/attendance/search?owner&offering&e&q          students by name or number
   POST /api/attendance/identify {owner, offering, e, text} whose student ID it is, by what's printed on it (the scanner reads
                                                            it, OCR): its student number, or its first and last names
-  POST /api/attendance/mark    {owner, offering, e, session, student, hand?}  they're in
+  POST /api/attendance/mark    {owner, offering, e, session, student, hand?}  they're present
+                               {owner, offering, e, slot, student}  (no session: from the attendance page's list,
+                                                           by hand: a scanning session of one, for that Session)
+  GET  /api/attendance/roster?owner&offering&e           the attendance page: the evaluation's Sessions (who's in
+                                                           each: sections, or approved sittings) and every student,
+                                                           with the Session they're in and whether they're present
+  POST /api/attendance/absent  {owner, offering, e, student}  instructors: mark a student absent again
 """
 import functools
 import re
@@ -32,7 +38,8 @@ from flask import Blueprint, g, jsonify, request
 
 from . import db
 from .auth import signed_in
-from .accommodations import Refusal, _book, _offering, _owner, _eval_id, _err
+from .accommodations import Refusal, _book, _offering, _owner, _eval_id, _err, FILE as REQ_FILE, _parse as _req_parse
+from .store import Repo
 from .store import StoreError
 
 attendance_bp = Blueprint("attendance", __name__)
@@ -285,9 +292,20 @@ def mark():
     d = _args() or {}
     owner, o = _team(d)
     e = _eval_id(d.get("e"))
-    sess = _session(owner, o, d.get("session"), e)
-    if sess["stopped"]:
-        raise Refusal(409, "This session has stopped: start a new one.", "stopped")
+    if d.get("session"):
+        sess = _session(owner, o, d.get("session"), e)
+        if sess["stopped"]:
+            raise Refusal(409, "This session has stopped: start a new one.", "stopped")
+    else:   # from the attendance page's list (Mark as Present): a scanning session of one, by hand, for that Session
+        slot = str(d.get("slot") or "e")
+        if not re.fullmatch(r"[\w.-]{1,40}", slot):
+            raise Refusal(400, "Which session is that?")
+        _ev(_book_of(owner, o), e)
+        now = time.time()
+        db.run("INSERT INTO attendance_sessions (owner_id, offering, eval, user_id, user_name, note, slot, started, stopped) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+               (owner, o, e, g.user["id"], g.user["name"] or g.user["email"], "By hand", slot, now, now))
+        sess = db.one("SELECT * FROM attendance_sessions WHERE owner_id = ? AND offering = ? AND user_id = ? ORDER BY id DESC LIMIT 1", (owner, o, g.user["id"]))
+        d = {**d, "hand": True}
     num = str(d.get("student") or "")
     s = next((x for x in _students(_book_of(owner, o)) if str(x.get("num")) == num), None)
     if not s:
@@ -303,3 +321,61 @@ def mark():
         return jsonify(error=f"This student was already entered{by}.", code="already", student=w, already=a), 409
     n = db.one("SELECT COUNT(*) AS n FROM attendance WHERE session_id = ?", (sess["id"],))["n"]
     return jsonify(ok=True, student=w, count=n)
+
+
+def _requests(owner, o):
+    try:
+        text, _ = Repo(owner, "priv").read_text(f"{o}/{REQ_FILE}")
+    except StoreError:
+        return []
+    try:
+        return [r for r in _req_parse(text)["requests"] if isinstance(r, dict)]
+    except Refusal:
+        return []
+
+
+@attendance_bp.get("/api/attendance/roster")
+@team_api
+def roster():
+    """The attendance page: the evaluation's Sessions, and every student, with their Session and whether they're present."""
+    d = request.args
+    owner, o = _team(d)
+    e = _eval_id(d.get("e"))
+    book = _book_of(owner, o)
+    ev = _ev(book, e)
+    dates = [x for x in ev.get("dates") or [] if isinstance(x, dict) and x.get("id")]
+    sittings = [x for x in ev.get("sittings") or [] if isinstance(x, dict) and x.get("id")] if ev.get("type") not in ("assignment", "project") else []
+    sessions = [{"slot": "e", "kind": "e", "date": ev.get("date") or "", "time": ev.get("time") or "", "where": ev.get("where") or "", "room": ev.get("room") or "", "groups": []}]
+    sessions += [{"slot": str(x["id"]), "kind": "d", "date": x.get("date") or ev.get("date") or "", "time": x.get("time") or ev.get("time") or "",
+                  "where": x.get("where") or "", "room": x.get("room") or "", "groups": [str(gid) for gid in x.get("groups") or []]} for x in dates]
+    sessions += [{"slot": str(x["id"]), "kind": "s", "date": x.get("date") or "", "time": x.get("time") or "", "where": x.get("where") or "", "room": x.get("room") or "", "groups": []} for x in sittings]
+    sat = {}
+    if sittings:
+        ids = {str(x["id"]) for x in sittings}
+        for r in _requests(owner, o):
+            if r.get("kind") == "sitting" and r.get("eval") == e and r.get("status") == "approved" and str(r.get("sitting")) in ids:
+                sat[str(r.get("student"))] = str(r.get("sitting"))
+    got = {r["student"]: r for r in db.all_("""SELECT a.student, a.by_name, a.at, a.how, s.slot FROM attendance a LEFT JOIN attendance_sessions s ON s.id = a.session_id
+                                               WHERE a.owner_id = ? AND a.offering = ? AND a.eval = ?""", (owner, o, e))}
+    out = []
+    for st in _students(book):
+        w = _who(st)
+        gs = {str(x) for x in st.get("groups") or []}
+        slot = sat.get(w["num"]) or next((x["slot"] for x in sessions if x["kind"] == "d" and gs & set(x["groups"])), "e")
+        r = got.get(w["num"])
+        out.append({**w, "slot": slot, "present": {"by": r["by_name"], "at": r["at"], "how": r["how"], "slot": r["slot"] or "e"} if r else None})
+    return jsonify(eval={"id": e, "name": ev.get("name") or e, "title": ev.get("title") or "", "type": ev.get("type") or ""}, sessions=sessions, students=out,
+                   canDelete=g.att_role in LEADS)
+
+
+@attendance_bp.post("/api/attendance/absent")
+@team_api
+def absent():
+    """Instructors: a student marked present by mistake is absent again."""
+    d = _args() or {}
+    owner, o = _team(d, LEADS)
+    e = _eval_id(d.get("e"))
+    n = db.run("DELETE FROM attendance WHERE owner_id = ? AND offering = ? AND eval = ? AND student = ?", (owner, o, e, str(d.get("student") or ""))).rowcount
+    if not n:
+        raise Refusal(404, "They weren't marked present.")
+    return jsonify(ok=True)

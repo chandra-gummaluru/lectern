@@ -90,7 +90,7 @@ Two people saving the same gradebook at once: the second is told it changed and 
 
 In **Evaluations**, each evaluation has an **Accommodations** section. Its standard accommodation is its own policy for missed work (its makeups, and where its weight moves), so there's nothing to type. Choose **Students must request the standard accommodation** (it then applies only once you approve), **Students can request an alternate accommodation**, and a **Request By** date and time (the same calendar as the evaluation's date). With either kind of request on, the course page shows **Request Accommodation** beside that evaluation (in its week and in the marking scheme). The course page has them once the gradebook is saved.
 
-Students ask on the course page itself, signed in with the code it emails them (so only the student can ask in their own name). They also give their identifier, first and last name, which must match the class list. Then they ask for the standard accommodation or describe an alternate one; it's listed in My Requests on the course page. After the request-by time, the course page says the deadline has passed.
+Students ask on the course page itself, signed in with the code it emails them (so only the student can ask in their own name). They also give their identifier, first and last name, which must match the class list. Then they ask for the standard accommodation or describe an alternate one; it's listed on that evaluation's page on the course page (its Accommodations or Remark Requests list), and opens there as a thread (`#myrequest/<id>`). After the request-by time, the course page says the deadline has passed.
 
 Requests go in your private files, `csc258/f26/accommodations.json`. The offering's **Accommodations** page lists them; **Approve** or **Reject** (with an optional note) saves the decision and emails the student. A student who needs something else makes another request (up to 10 per evaluation).
 
@@ -116,9 +116,9 @@ Each offering's course page is served by Lectern in tabs at `/c/<handle>/<course
 - Each enrolled student (not dropped) with an email can sign in; the card shows who has, and who's been sent the link.
 - **Each offering can have its own email settings** (no screen for them now that Email the Class is gone; the API is still there, `server/classmail.py`): any SMTP login, e.g. a course address as the sender. Saving sends you a test first; nothing is saved unless it goes through. They're kept on the server (not in the gradebook, which TAs can read), the password encrypted with the server's key and never shown again. Without them, Lectern's own email (the admin panel's, or `.env`'s) is used. The offering's accommodation emails and sign-in codes use them too.
 
-## My Marks, and the grade so far
+## Marks on the course page, and the grade so far
 
-- A signed-in student's marks come in the course page's API (`viewer.marks`, `server/hub.py`), only for evaluations the gradebook has **released**. The course page shows each on its evaluation's page and all of them on **My Marks** (`#marks`, `static/js/hub.js`).
+- A signed-in student's marks come in the course page's API (`viewer.marks`, `server/hub.py`), only for evaluations the gradebook has **released**. The course page shows each on its evaluation's page and all of them on **Evaluations** (`#evaluations`, `evalsPage` in `static/js/hub.js`; the older `#marks` and `#accommodations` addresses open it too), each Released or Pending.
 - **Grade so far** (`viewer.sofar`) is there only when the gradebook's Settings turn it on (`policies.show.sofar`). `server/grading.py` works it out exactly as the gradebook does (the Grade Builder's `studentResult`: makeups, reweighting, best N of M, the student's own accommodations), from the released marks only, so an unreleased mark counts as not marked yet. The final rules (ranges, rounding, automatic fail) aren't applied. `tests/test_grading.py` runs the builder's own JavaScript with node on the sample gradebooks (and randomized versions of them) and checks both agree, so **a change to `studentResult` needs the same change in `grading.py`**.
 
 ## Export, Import and the demo course

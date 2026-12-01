@@ -103,7 +103,7 @@ def main():
         sc = json.loads(srv.text("pub", "csc258/f26/course.json"))["page"]["scheme"]
         print("2 scheme units:", [(u.get("name"), u.get("weight")) for u in sc["units"]])
         assert [u["name"] for u in sc["units"]][:2] == ["Assignment 1", "Labs"], sc["units"]
-        v = ctx.new_page(); v.goto(srv.base + "c/chandra/csc258/f26/#evaluations"); v.wait_for_selector(".hs-ev")
+        v = ctx.new_page(); v.goto(srv.base + "c/chandra/csc258/f26/#evaluations"); v.wait_for_selector(".kl-row")
         txt = v.inner_text(".hb-main")
         print("   course page:", txt.replace("\n", " | ")[:200])
         assert "Assignment 1" in txt and "Labs" in txt and "Midterm" in txt and "15%" in txt, txt

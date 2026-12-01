@@ -33,6 +33,7 @@ const hidden = id => { const t = tab(id); return !!(t && D.viewer.staff && t.vis
 // ── Small things ─────────────────────────────────────────────────────
 const svg = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const CHEV = svg('<path d="m9 6 6 6-6 6"/>');
+const PLUS = svg('<path d="M12 5v14M5 12h14"/>');
 const KIND_ICON = {
   lecture: svg('<rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M12 16v4M8 20h8"/>'),
   tutorial: svg('<path d="M4 5h11a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H9l-4 3v-3H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"/><path d="M19 9h1a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-1v3l-3-3h-3"/>'),
@@ -333,7 +334,7 @@ const ReqForm = (() => {
   }
   function sentHTML(title, text, ref) {
     return `<div class="rq-sent"><span class="rq-sent-ic" aria-hidden="true">${svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>')}</span><div class="rq-sent-b"><b>${title}</b><p>${text}</p>${ref ? `<small>Reference ${esc(ref)}</small>` : ""}</div></div>
-      <div class="rq-acts"><span class="sp"></span><a class="hb-btn" href="#accommodations">See My Requests</a><a class="hb-btn" href="#evaluation/${encodeURIComponent(ev.id)}">Back to ${esc(ev.name)}</a></div>`;
+      <div class="rq-acts"><span class="sp"></span><a class="hb-btn" href="#evaluation/${encodeURIComponent(ev.id)}">Back to ${esc(ev.name)}</a></div>`;
   }
   return { start };
 })();
@@ -399,7 +400,7 @@ const RemarkForm = (() => {
   }
   function sentHTML(title, text, ref) {
     return `<div class="rq-sent"><span class="rq-sent-ic" aria-hidden="true">${svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>')}</span><div class="rq-sent-b"><b>${title}</b><p>${text}</p>${ref ? `<small>Reference ${esc(ref)}</small>` : ""}</div></div>
-      <div class="rq-acts"><span class="sp"></span><a class="hb-btn" href="#accommodations">See My Requests</a>${back()}</div>`;
+      <div class="rq-acts"><span class="sp"></span>${back()}</div>`;
   }
   return { start };
 })();
@@ -469,25 +470,62 @@ function evalCard(u, group, E) {
   const rk = u.remark, rkBy = rk && rk.by ? new Date(`${rk.by}T${rk.byTime || "23:59"}`) : null, rkFrom = rk && rk.from ? new Date(`${rk.from}T${rk.fromTime || "00:00"}`) : null;
   const rkBtn = !rk ? "" : !D.viewer.signedIn ? `<a class="hb-btn" href="${esc(D.signIn || D.lectern)}">Sign in to Request a Remark</a>`
     : rkBy && !isNaN(rkBy) && rkBy < new Date() ? `<button type="button" class="hb-btn" disabled>Requests Closed</button>`
-    : me && m && !(rkFrom && rkFrom > new Date()) ? `<a class="hb-btn" href="#remark/${encodeURIComponent(u.id)}">Request Remark</a>` : "";
+    : me && m && !(rkFrom && rkFrom > new Date()) ? `<a class="hb-btn" href="#remark/${encodeURIComponent(u.id)}">${PLUS}Request a Remark</a>` : "";
   const rkText = !rk ? "" : me && !m ? "Once your mark is out, you can ask for it to be looked at again." : rkFrom && rkFrom > new Date() ? `You can ask for your mark to be looked at again from ${rk.from ? `${day(rk.from, true)}${rk.fromTime ? `, ${rk.fromTime}` : ""}` : ""}.` : "You can ask for your mark to be looked at again.";
   const rmk = rk ? `<div class="ec-accrow"><span class="hs-ic sm">${REDO}</span><div class="ec-acct"><b>Remarks</b><span>${esc(rkText)}</span>${rk.by ? `<small>${rkBy && !isNaN(rkBy) && rkBy < new Date() ? `Requests are closed because the deadline (${esc(`${day(rk.by, true)}, ${rk.byTime || "23:59"}`)}) has passed.` : `Requests close ${esc(`${day(rk.by, true)}, ${rk.byTime || "23:59"}`)}.`}</small>` : ""}</div>${rkBtn ? `<span class="ec-accbtn">${rkBtn}</span>` : ""}</div>` : "";
   // Their marked booklet (the gradebook's "Students can get their marked booklet"): emailed to them, never downloaded.
   const bk = me && m && m.booklet ? `<div class="ec-accrow"><span class="hs-ic sm">${PAGE_IC}</span><div class="ec-acct"><b>Marked Booklet</b><span>Your own pages, with each question's score and the marker's comments, emailed to you.</span><small class="ec-bk-st" hidden></small></div><span class="ec-accbtn"><button type="button" class="hb-btn" data-booklet="${esc(u.id)}">Email Me My Booklet</button></span></div>` : "";
   const tm = teamRow(u, group);
+  // The Kit's sections (docs/ui-patterns.md), in the order a student needs them.
+  const whenRows = rows.map((r, i) => KL.row({
+    ic: due ? CAL : `<span class="kl-num">${i + 1}</span>`,
+    title: esc(r.alt ? "Alternate sitting" : due ? (r.who || "Due") : rows.length > 1 || !r.who ? `Session ${i + 1}` : r.who),
+    meta: [!due && rows.length > 1 && r.who ? esc(r.who) : due && r.who ? "" : "", due && r.release ? `Released ${esc(at(r.release, r.releaseTime))}` : "", `${due ? "Due " : ""}${esc(at(r.date, r.time))}`, r.where ? esc(r.where) : ""].filter(Boolean).join(" · "),
+    right: r.alt ? KL.pill("By request") : "" })).join("");
+  const sessN = rows.length;
+  const missRow = !group && mi ? (mi.mode === "reweight" && (mi.parts || []).length
+      ? (mi.parts.every(x => x.kind === "makeup") ? KL.row({ ic: REDO, title: "Makeup", meta: "If you miss it with an approved accommodation, you write a makeup instead." })
+        : KL.row({ ic: REDO, title: "Shift Weight", meta: "If you miss it with an approved accommodation, its weight moves to other evaluations, so they count for more." }))
+      : KL.row({ ic: REDO, title: "Grade Zero", meta: "If you miss it, it counts as zero." })) : "";
+  const fileList = ((E.files || {})[u.id] || u.files || []).map(f => [f, href(f.url)]).filter(x => x[1]);
+  const fileRows = fileList.map(([f, h]) => KL.row({ ic: svg('<path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4"/>'), title: esc(f.label || "Download"), right: `<a class="hb-btn sm" href="${esc(h)}" target="_blank" rel="noopener">${OPEN}Open</a>` })).join("");
+  // Accommodations and remarks: this student's requests for it (filled in once they're read), and the button to ask.
+  const signed = D.viewer.signedIn, student = me && !D.viewer.preview;
+  if (student && (acc || rk)) setTimeout(() => fillMyReqs(u.id), 0);
+  const addBtn = b => (b || "").includes("disabled") ? b : (b || "").replace('class="hb-btn"', 'class="hb-btn add"');
+  const accHelp = esc([asks2, accShut || (by ? `Requests close ${by}.` : "")].filter(Boolean).join(" "));
+  const accList = KL.list(student ? `<span data-kr-n="acc">Your requests</span>` : "Requests", addBtn(req), student ? `<div data-kr="acc"><div class="kl-empty">Reading your requests…</div></div>` : "", signed ? "A student sees their own requests here." : "Sign in to ask for an accommodation.")
+    + (sits.length ? `<p class="ks-help ec-mysit" hidden></p>` : "");
+  const rkHelp = esc([rkText, rk && rk.by ? (rkBy && !isNaN(rkBy) && rkBy < new Date() ? `Requests are closed: the deadline (${day(rk.by, true)}, ${rk.byTime || "23:59"}) has passed.` : `Requests close ${day(rk.by, true)}, ${rk.byTime || "23:59"}.`) : ""].filter(Boolean).join(" "));
+  const rkList = KL.list(student ? `<span data-kr-n="rmk">Your requests</span>` : "Requests", addBtn(rkBtn), student ? `<div data-kr="rmk"><div class="kl-empty">Reading your requests…</div></div>` : "", signed ? "A student sees their own requests here." : "Sign in to ask for a remark.");
   return `${path([["Evaluations", "#evaluations"], ...(group ? [[group.name, `#evaluation/${encodeURIComponent(group.id)}`]] : []), [u.name]])}
     <article class="ec-card">
-      <header class="ec-head"><span class="hs-ic ec-ic">${EV_ICON[t]}</span><div class="ec-tt"><p class="hs-kick">${esc(u.name)}</p><h1>${esc(u.title || u.name)}</h1>${subline ? `<p class="ec-subline">${esc(subline)}</p>` : ""}</div>${grading}</header>
-      <div class="ec-part">${dates}</div>
-      ${policy ? `<div class="ec-part">${policy}</div>` : ""}
-      ${acc ? `<div class="ec-part">${acc.replace("@@REQ@@", req ? `<span class="ec-accbtn">${req}</span>` : "")}</div>` : req ? `<div class="ec-part ec-req">${req}</div>` : ""}
-      ${tm ? `<div class="ec-part">${tm}</div>` : ""}
-      ${rmk ? `<div class="ec-part">${rmk}</div>` : ""}
-      ${bk ? `<div class="ec-part">${bk}</div>` : ""}
-      ${files ? `${sec("Files and Links")}${files}` : ""}
-      ${A.length ? `${sec("Announcements")}<div class="hs-stack">${A.map(annCard).join("")}</div>` : ""}
+      <header class="ec-head"><span class="hs-ic ec-ic">${EV_ICON[t]}</span><div class="ec-tt"><p class="hs-kick">${esc(u.name)}</p><h1>${titleOf(u)}</h1>${worthText(u, group) ? `<p class="ec-subline">${esc(worthText(u, group))}${group ? ` · in ${esc(group.name)}` : ""}</p>` : ""}</div>${grading}</header>
+      ${KL.sec(due ? "Due Dates" : "When and Where", "", KL.list(`${sessN} ${due ? `date${sessN === 1 ? "" : "s"}` : `session${sessN === 1 ? "" : "s"}`}`, "", whenRows))}
+      ${missRow ? KL.sec("If You Miss It", "", KL.list(null, "", missRow)) : (u.notes || []).length ? KL.sec("If You Miss It", "", (u.notes || []).map(n => `<p class="ks-help">${esc(n)}</p>`).join("")) : ""}
+      ${tm ? KL.sec("Teams", "", `<div class="ks-box">${tm}</div>`) : ""}
+      ${fileRows ? KL.sec("Files and Links", "", KL.list(`${fileList.length} file${fileList.length === 1 ? "" : "s"}`, "", fileRows)) : ""}
+      ${bk ? KL.sec("Marked Booklet", "", `<div class="ks-box">${bk}</div>`) : ""}
+      ${A.length ? KL.sec("Announcements", "", `<div class="hs-stack">${A.map(annCard).join("")}</div>`) : ""}
       ${dcHere(`eval:${u.id}`)}
+      ${acc ? KL.sec("Accommodations", `${accHelp}${student ? " Only you and the teaching team see these." : ""}`, accList) : ""}
+      ${rk ? KL.sec("Remark Requests", `${rkHelp}${student ? " Only you and the teaching team see these." : ""}`, rkList) : ""}
     </article>`;
+}
+// A student's requests for one evaluation (its page's Accommodations and Remark Requests): each a row that opens it.
+function fillMyReqs(eid) {
+  fetch(`${root.dataset.api}/accommodations`, { credentials: "same-origin" }).then(r => (r.ok ? r.json() : { requests: [] })).then(d => {
+    const R = (d.requests || []).filter(r => r.eval === eid), when = x => { const t = new Date(x); return isNaN(t) ? "" : t.toLocaleDateString("en-CA", { month: "short", day: "numeric" }); };
+    const TONE = { approved: "gold", rejected: "grey", pending: "" }, WORD = { approved: "Approved", rejected: "Rejected", pending: "Waiting" };
+    [["acc", R.filter(r => r.type !== "remark")], ["rmk", R.filter(r => r.type === "remark")]].forEach(([k, L]) => {
+      const box = document.querySelector(`[data-kr="${k}"]`), n = document.querySelector(`[data-kr-n="${k}"]`); if (!box) return;
+      if (n) n.textContent = `${L.length} request${L.length === 1 ? "" : "s"}`;
+      box.innerHTML = L.map(r => { const st = WORD[r.status] ? r.status : "pending";
+        const what = r.type === "remark" ? String(r.details || "").replace(/[#*_`>]/g, "").trim().slice(0, 90) || "A remark" : r.kind === "standard" ? "The standard accommodation" : r.kind === "sitting" ? `The alternate sitting${r.sittingText ? `: ${r.sittingText}` : ""}` : String(r.details || "").replace(/[#*_`>]/g, "").trim().slice(0, 90) || "An alternate accommodation";
+        return KL.row({ ic: r.type === "remark" ? REDO : HEART, title: esc(what), meta: esc(`Sent ${when(r.submitted)}`), right: `${KL.pill(WORD[st], TONE[st])}${CHEV}`, href: `#myrequest/${encodeURIComponent(r.id)}` }); }).join("")
+        || `<div class="kl-empty">${k === "rmk" ? "You haven't asked for a remark." : "You haven't asked for one."}</div>`;
+    });
+  }).catch(() => {});
 }
 // ── Teams (server/studentteams.py): an evaluation (or a group's evaluations) done in student teams ──
 // The row says so for everyone; a signed-in student's own team is filled in (teamFill), with what they can do:
@@ -566,8 +604,156 @@ function accomShut(e) {
 function requestBtn(e) {
   if (!asksAny(e)) return "";
   if (accomShut(e)) return `<button type="button" class="hb-btn" disabled>Requests Closed</button>`;
-  return D.viewer.signedIn ? `<a class="hb-btn" href="#request/${encodeURIComponent(e.id)}">Request Accommodation</a>` : `<a class="hb-btn" href="${esc(D.signIn || D.lectern)}">Sign in to Request an Accommodation</a>`;
+  return D.viewer.signedIn ? `<a class="hb-btn" href="#request/${encodeURIComponent(e.id)}">${PLUS}Request an Accommodation</a>` : `<a class="hb-btn" href="${esc(D.signIn || D.lectern)}">Sign in to Request an Accommodation</a>`;
 }
+
+// ── The Kit, on the course page (as in Lectern: docs/ui-patterns.md): a list is rows in one box, its first row the
+// count (with its tools on the right); a row is an icon, a serif title and a grey line, things on the right. ──
+const KL = {
+  list: (count, tools, rows, empty = "") => `<div class="kl">${count != null ? `<div class="kl-count"><span>${count}</span>${tools ? `<div class="kl-tools">${tools}</div>` : ""}</div>` : ""}${rows || (empty ? `<div class="kl-empty">${empty}</div>` : "")}</div>`,
+  row: ({ ic = "", title, meta = "", right = "", href = "", go = "", cls = "" }) => {
+    const inner = `${ic ? `<span class="kl-ic">${ic}</span>` : ""}<span class="kl-main"><span class="kl-t">${title}</span>${meta ? `<span class="kl-m">${meta}</span>` : ""}</span>${right ? `<span class="kl-r">${right}</span>` : ""}`;
+    return href ? `<a class="kl-row${cls ? ` ${cls}` : ""}" href="${href}">${inner}</a>`
+      : `<div class="kl-row${cls ? ` ${cls}` : ""}"${go ? ` data-go="${go}" role="link" tabindex="0"` : ""}>${inner}</div>`;
+  },
+  head: (title, sub = "", right = "", cls = "") => `<div class="kl-ghead${cls ? ` ${cls}` : ""}"><span class="kl-gt">${title}</span>${sub ? `<span class="kl-gs">${sub}</span>` : ""}${right ? `<span class="kl-gr">${right}</span>` : ""}</div>`,
+  pill: (t, tone = "") => `<span class="kl-pill${tone ? ` ${tone}` : ""}">${t}</span>`,
+  more: (n, what, act) => `<button type="button" class="kl-more" data-more="${act}">And ${n} more ${what}</button>`,
+  link: (t, h) => `<a class="kl-link" href="${h}">${esc(t)}${CHEV}</a>`,
+  sec: (title, help, inner) => `<section class="ks"><h2 class="ks-h">${esc(title)}</h2>${help ? `<p class="ks-help">${help}</p>` : ""}${inner}</section>`,
+};
+const titleOf = u => `${esc(u.name || u.title || "Evaluation")}${u.title && u.name && u.title !== u.name ? `<span class="of"> / ${esc(u.title)}</span>` : ""}`;
+const worthText = (u, group) => group ? `Worth ${fmtW(group.weight / Math.max(1, group.keep))}% of your grade if it's among the best ${group.keep}` : u.weight != null ? `Worth ${fmtW(u.weight)}% of your grade` : "";
+const daysTo = s => { const d = fromIso(s), t = fromIso(today()); return d && t ? Math.round((d - t) / 864e5) : null; };
+const leftText = n => n == null ? "" : n <= 0 ? "Today" : n === 1 ? "Tomorrow" : `${n} days left`;
+const timeOfStamp = t => (/(\d{1,2}:\d\d)/.exec(t || "") || [])[1] || "";
+const firstOf = () => String((D.viewer && D.viewer.first) || "").trim();
+const hello = () => { const h = new Date().getHours(); return h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening"; };
+const LOCK_SM = `<span class="kl-lock" title="Sign in to see this">${LOCK}</span>`;
+
+// The week as five days (today marked): each day's activities and what's on or due that day, by time.
+function weekDays(w) {
+  const s = weekSpan(w); if (!s) return "";
+  const td = today(), evs = open("evaluations") ? allEvals().filter(e => !e.makeupFor) : [];
+  const cards = cardsIn(w);
+  const cols = [0, 1, 2, 3, 4].map(k => {
+    const d = addDays(s[0], k), items = [];
+    cards.forEach(c => datesOf(c).forEach(t => { if (isoOfStamp(t) === d) items.push({ k: kindOf(c), t: timeOfStamp(t), title: c.title || c.label || "Untitled", sub: KIND_NAME[kindOf(c)], go: c.id ? `#activity/${encodeURIComponent(c.id)}` : "" }); }));
+    evs.filter(e => e.date === d).forEach(e => items.push({ k: isDue(e) ? "due" : "test", t: e.time || "", title: isDue(e) ? `${e.name} due` : e.title || e.name, sub: isDue(e) ? (e.title && e.title !== e.name ? e.title : "") : e.name, go: `#evaluation/${encodeURIComponent(e.id)}` }));
+    items.sort((a, b) => (a.t || "99").localeCompare(b.t || "99"));
+    const WORD = { lecture: "Lecture", tutorial: "Tutorial", lab: "Lab", other: "Activity", due: "Due", test: "Test" };
+    const dt = fromIso(d), isToday = d === td;
+    return `<div class="kw-day${isToday ? " today" : ""}"><p class="kw-dh"><b>${dt.toLocaleDateString("en-CA", { weekday: "short" })}</b><span>${dt.toLocaleDateString("en-CA", { month: "short", day: "numeric" })}</span>${isToday ? KL.pill("Today", "gold") : ""}</p>
+      ${items.map(x => `<a class="kw-ev kw-${x.k}" href="${x.go || "#activities"}"><span class="kw-k">${WORD[x.k] || "Activity"}${x.t ? ` · ${esc(x.t)}` : ""}</span><span class="kw-t">${esc(x.title)}</span>${x.sub && x.sub !== WORD[x.k] ? `<span class="kw-s">${esc(x.sub)}</span>` : ""}</a>`).join("") || `<span class="kw-none">Nothing on</span>`}</div>`;
+  }).join("");
+  const R = realWeeks();
+  return KL.list(`${esc(w.label || "This week")}${R.length ? ` of ${R.length}` : ""}${w.dates ? ` · ${esc(w.dates)}` : ""}`, KL.link("All Activities", "#activities"), `<div class="kw">${cols}</div>`);
+}
+// What's coming up: the next evaluations (not marked yet), with how long is left.
+function dueSoon() {
+  const td = today(), M = (D.viewer && D.viewer.marks) || {};
+  const L = allEvals().filter(e => !e.makeupFor && e.date && e.date >= td && !M[e.id]).sort((a, b) => `${a.date}${a.time}`.localeCompare(`${b.date}${b.time}`)).slice(0, 3);
+  if (!L.length) return "";
+  const rows = L.map(e => { const n = daysTo(e.date);
+    return KL.row({ ic: EV_ICON[evType(e)], title: titleOf(e), meta: esc(evWhen1(e)), right: `${KL.pill(leftText(n), n != null && n <= 3 ? "gold" : "")}${CHEV}`, href: `#evaluation/${encodeURIComponent(e.id)}` }); }).join("");
+  return KL.sec("Due Soon", "", KL.list(`${L.length} coming up`, KL.link("All Evaluations", "#evaluations"), rows));
+}
+function latestAnn() {
+  if (!open("announcements")) return "";
+  const items = (data("announcements").items || []).slice().sort((x, y) => annTime(y) - annTime(x)), a = items[0];
+  if (!a) return "";
+  const body = `<div class="kl-msg${isNew(a) ? " new" : ""}"${note(a)}${annGo(a)}><span class="kl-msg-ic">${MEGAPHONE}</span><div class="kl-msg-b"><p class="kl-msg-h"><span>${esc(stampText(a.date))}</span>${isNew(a) ? KL.pill("New", "gold") : ""}${groupTag(a.groups)}</p>
+    ${a.title ? `<h3>${esc(a.title)}</h3>` : ""}<div class="kl-msg-t hs-body">${markdown(a.body)}</div></div></div>`;
+  return KL.sec("Latest Announcement", "", KL.list(unread() > (isNew(a) ? 1 : 0) ? `${unread() - (isNew(a) ? 1 : 0)} more new` : `${items.length} announcement${items.length === 1 ? "" : "s"}`, KL.link("All Announcements", "#announcements"), body));
+}
+// The course's parts, a row of links (a lock: sign in to see it).
+function partLinks() {
+  const P = [["activities", "Activities", KIND_ICON.lecture, "lectures"], ["evaluations", "Evaluations", EV_ICON.assignment], ["announcements", "Announcements", MEGAPHONE], ["about", "About the Course", svg('<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 8h.01"/>')]]
+    .filter(([id, , , tb]) => tab(tb || id));
+  return P.length ? `<div class="kp">${P.map(([id, t, ic, tb]) => `<a class="kp-a" href="#${id}"><span class="kp-ic">${ic}</span><span class="kp-t">${esc(t)}</span>${open(tb || id) ? CHEV : LOCK_SM}</a>`).join("")}</div>` : "";
+}
+function homePage() {
+  const c = D.course, v = D.viewer, a = data("about") || {}, signed = v.signedIn;
+  const w = open("lectures") ? (realWeeks().find(x => x.i === thisWeek()) || realWeeks().find(x => x.start && x.start >= today()) || realWeeks()[0]) : null;
+  const week = w && weekSpan(w) ? KL.sec("This Week", "", weekDays(w)) : "";
+  document.title = [c.code, c.title].filter(Boolean).join(": ") || "Course page";
+  if (!signed) {
+    const desc = a.description ? `<div class="kh-lede hs-body">${markdown(a.description)}</div>` : "";
+    const ask = D.signInButton === false ? "" : `<div class="kh-ask"><span class="kh-ask-ic">${svg('<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/>')}</span><div><b>In the course?</b><span>Sign in with your school email for your sections, your marks, what's due and the discussion.</span></div><a class="hb-btn" href="${esc(D.signIn || D.lectern)}">Sign In</a></div>`;
+    return `<h1 class="kh-hi">${esc(c.title || c.code || "Course page")}</h1>${desc}${ask}${week}${latestAnn()}${partLinks()}`;
+  }
+  // Signed in: hello, and today in a sentence (what's on, and what's due next).
+  const td = today(), tdCards = w ? cardsIn(w).flatMap(x => datesOf(x).filter(t => isoOfStamp(t) === td).map(t => ({ x, t: timeOfStamp(t) }))).sort((p, q) => (p.t || "").localeCompare(q.t || "")) : [];
+  const next = allEvals().filter(e => !e.makeupFor && e.date && e.date >= td && !((v.marks || {})[e.id])).sort((p, q) => `${p.date}${p.time}`.localeCompare(`${q.date}${q.time}`))[0];
+  const bits = [];
+  if (tdCards.length) bits.push(`You have <b>${esc(tdCards[0].x.title || tdCards[0].x.label || "a class")}${tdCards[0].t ? ` at ${esc(tdCards[0].t)}` : ""}</b> today`);
+  if (next) { const n = daysTo(next.date); bits.push(`${bits.length ? "and " : ""}<b>${esc(next.name)} ${isDue(next) ? "is due" : "is"} ${n <= 0 ? "today" : n === 1 ? "tomorrow" : n < 7 ? `on ${fromIso(next.date).toLocaleDateString("en-CA", { weekday: "long" })}` : `on ${esc(day(next.date))}`}</b>`); }
+  const fresh = Object.keys(v.marks || {}).length && UPD && (UPD.items || []).some(x => x.kind === "mark");
+  const line = bits.length ? `${bits.join(", ")}.` : tdCards.length || next ? "" : "Nothing on today.";
+  return `<h1 class="kh-hi">${hello()}${firstOf() ? `, ${esc(firstOf())}` : ""}.</h1>${line ? `<p class="kh-lede">${line}${fresh ? " A new mark is released." : ""}</p>` : ""}
+    ${week}${dueSoon()}${latestAnn()}${partLinks()}`;
+}
+
+// Evaluations: every one, under its group's or type's head, with what it's worth; signed in, your mark on the right
+// (Released) or Pending. Each opens its page (its sessions, files, discussion and requests).
+const ST_WORD = { missed: "Not submitted", aiv: "Academic integrity issue", excused: "Excused", deferred: "Deferred" };
+function evalsPage() {
+  if (!open("evaluations")) return lockedPage("evaluations", "Evaluations");
+  const v = D.viewer, me = v.role === "student" && !v.preview, M = v.marks || {}, U = data("evaluations").units || [], MK = allEvals().filter(x => x.makeupFor);
+  const mark = e => { const m = M[e.id], t = e.total;
+    if (m && m.status) return `<span class="km"><b class="st">${esc(ST_WORD[m.status] || m.status)}</b></span>`;
+    if (m && m.pts != null) { const p = t ? Math.round(m.pts / t * 1000) / 10 : null;
+      return `<span class="km"><b class="${p == null ? "" : p >= 80 ? "hi" : p >= 60 ? "mid" : "lo"}">${p != null ? `${fmtW(p)}%` : fmtW(m.pts)}</b><small>${fmtW(m.pts)} / ${t ? fmtW(t) : "?"}</small></span>`; }
+    return me ? `<span class="km"><b class="none">—</b></span>` : ""; };
+  const state = e => (!me ? "" : M[e.id] ? "Released" : "Pending");
+  const row = (e, group, mk) => KL.row({ ic: EV_ICON[evType(e)], title: mk ? `${titleOf(e)}<span class="of"> · makeup for ${esc(mk.name)}</span>` : titleOf(e),
+    meta: esc([state(e), !M[e.id] ? evWhen1(e) : "", mk ? "" : worthText(e, group)].filter(Boolean).join(" · ")), right: `${mark(e)}${CHEV}`, href: `#evaluation/${encodeURIComponent(e.id)}`, cls: me ? `st-${M[e.id] ? "rel" : "pend"}` : "" });
+  const one = (e, group) => row(e, group) + MK.filter(x => x.makeupFor === e.id).map(x => row(x, group, e)).join("");
+  const rows = U.map(u => u.kind === "group"
+    ? KL.head(`<a href="#evaluation/${encodeURIComponent(u.id)}">${esc(u.name)}</a>`, esc(`Worth ${fmtW(u.weight)}% of your grade · the best ${u.keep} of ${u.count} count`)) + (u.members || []).map(m => one(m, u)).join("")
+    : one(u)).join("");
+  const seg = me ? `<span class="kl-seg" role="group" aria-label="Show">${[["all", "All"], ["rel", "Released"], ["pend", "Pending"]].map(([k, l], i) => `<button type="button" data-evf="${k}" aria-pressed="${i === 0}">${l}</button>`).join("")}</span>` : "";
+  const SF = v.sofar, sofar = me && SF && SF.current != null ? `<div class="km-big"><b>${fmtW(Math.round(SF.current * 10) / 10)}%</b><small>${SF.final ? "Your course grade" : "Your grade so far"}</small></div>` : "";
+  const n = allEvals().length;
+  return `${path([["Evaluations"]])}<article class="ec-card"><header class="ec-head"><span class="hs-ic ec-ic">${EV_ICON.assignment}</span><div class="ec-tt"><p class="hs-kick">Evaluations</p><h1>Evaluations</h1>
+      <p class="ec-subline">Every evaluation: when it is, what it's worth${me ? ", and your mark once it's released" : ""}. Open one for its sessions, files and discussion.</p></div>${sofar}</header>
+    ${KL.list(`${n} evaluation${n === 1 ? "" : "s"}`, seg, rows, "The marking scheme will appear here.")}</article>`;
+}
+document.addEventListener("click", e => {   // Evaluations' All / Released / Pending
+  const b = e.target.closest("[data-evf]"); if (!b) return;
+  const k = b.dataset.evf, box = b.closest(".kl");
+  box.querySelectorAll("[data-evf]").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+  box.querySelectorAll(".kl-row").forEach(r => { r.hidden = k !== "all" && !r.classList.contains(`st-${k}`); });
+  box.querySelectorAll(".kl-ghead").forEach(h => { let x = h.nextElementSibling, any = false; while (x && !x.classList.contains("kl-ghead")) { if (!x.hidden && x.classList.contains("kl-row")) any = true; x = x.nextElementSibling; } h.hidden = !any; });
+});
+
+// Activities: the weeks, newest first from this one (this week marked), a tinted head each with its activities
+// under it, their files on the right; three at first, then And N more weeks.
+function activitiesPage() {
+  if (!open("lectures")) return lockedPage("lectures", "Activities");
+  const now = thisWeek(), R = realWeeks(), L = weeks(), k = Math.max(0, L.findIndex(w => w.i === now));
+  const order = now == null ? L : [...L.slice(0, k + 1).reverse(), ...L.slice(k + 1)];   // (breaks too, where they fall)
+  const week = w => {
+    if (w.isBreak) return `<div class="kl-ghead kl-break"><span class="kl-gs">${esc(w.label || "Break")}</span></div>`;
+    const cards = cardsIn(w), evs = open("evaluations") ? evalsIn(w) : [];
+    return KL.head(`<a href="#week/${w.i}">${esc(w.label || "Week")}</a>`, esc([w.dates, w.topic].filter(Boolean).join(" · ")), w.i === now ? KL.pill("This week", "gold") : "", w.i === now ? "now" : "")
+      + cards.map(c => { const kk = kindOf(c);
+        return KL.row({ ic: KIND_ICON[kk], title: esc(c.title || c.label || "Untitled"), meta: esc([KIND_NAME[kk], datesOf(c).map(stampText).join(" · "), c.contFrom ? `continued from ${c.contFrom}` : ""].filter(Boolean).join(" · ")) + groupTag(c.groups),
+          right: (filesHTML(c.files) || "").replace('class="hs-files"', 'class="hs-files kl-files"'), go: c.id ? `#activity/${encodeURIComponent(c.id)}` : "" }); }).join("")
+      + evs.map(e => KL.row({ ic: EV_ICON[evType(e)], title: titleOf(e), meta: esc(evWhen1(e)), right: CHEV, href: `#evaluation/${encodeURIComponent(e.id)}` })).join("")
+      + (!cards.length && !evs.length ? `<div class="kl-row kl-none"><span class="kl-m">${w.noClass ? "No class this week." : "Nothing yet."}</span></div>` : "");
+  };
+  let cut = 0, seen = 0; while (cut < order.length && seen < 3) { if (!order[cut].isBreak) seen++; cut++; }   // three weeks at first
+  const shown = order.slice(0, cut).map(week).join(""), rest = order.slice(cut), nRest = rest.filter(w => !w.isBreak).length;
+  const hiddenWeeks = rest.length ? `<div class="kl-rest" hidden>${rest.map(week).join("")}</div>${nRest ? KL.more(nRest, nRest === 1 ? "week" : "weeks", "weeks") : ""}` : "";
+  return `${path([["Activities"]])}<article class="ec-card"><header class="ec-head"><span class="hs-ic ec-ic">${KIND_ICON.lecture}</span><div class="ec-tt"><p class="hs-kick">Activities</p><h1>Activities</h1>
+      <p class="ec-subline">${R.length} week${R.length === 1 ? "" : "s"}: lectures, tutorials and labs, with their files. Open one for its discussion.</p></div></header>
+    ${KL.list(`${R.length} week${R.length === 1 ? "" : "s"}`, "", shown + hiddenWeeks, "The weeks will appear here.")}</article>`;
+}
+document.addEventListener("click", e => {   // And N more weeks
+  const b = e.target.closest("[data-more]"); if (!b) return;
+  const r = b.previousElementSibling; if (r && r.classList.contains("kl-rest")) { r.hidden = false; b.remove(); }
+});
 
 // ── Pages ────────────────────────────────────────────────────────────
 const PAGES = {
@@ -822,9 +1008,12 @@ const PAGES = {
   myrequest(arg) {
     if (!open("accommodations")) return lockedPage("accommodations", "My Requests");
     setTimeout(() => MyRequest.start(arg), 0);
-    return `${path([["My Requests", "#accommodations"], ["Request"]])}<article class="ec-card rq-page" id="mr-card"><p class="hs-empty">Loading…</p></article>`;
+    return `${path([["Evaluations", "#evaluations"], ["Request"]])}<article class="ec-card rq-page" id="mr-card"><p class="hs-empty">Loading…</p></article>`;
   },
 };
+
+// The new pages (the Kit): Home, Evaluations (with your marks: My Marks is it now) and Activities.
+Object.assign(PAGES, { home: homePage, evaluations: evalsPage, marks: evalsPage, accommodations: evalsPage, activities: activitiesPage });
 
 const REQ_IC = {
   approved: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="m7.8 12.3 2.8 2.8 5.6-6"/></svg>',
@@ -897,8 +1086,10 @@ const MyRequest = (() => {
   function start(id) {
     fetch(`${root.dataset.api}/accommodations`, { credentials: "same-origin" }).then(r => r.json().then(d => (r.ok ? d : Promise.reject(new Error(d.error || "Your requests couldn't be loaded. Try again in a moment.")))))
       .then(d => { const card = document.getElementById("mr-card"); if (!card) return; R = (d.requests || []).find(x => x.id === id);
-        if (!R) { card.innerHTML = `<p class="hs-empty">That request isn't there any more. <a href="#accommodations">See your requests</a>.</p>`; return; }
-        const p = document.querySelector(".hs-path b:last-child, .hb-path b:last-child"); if (p) p.textContent = R.evalName || "Request";
+        if (!R) { card.innerHTML = `<p class="hs-empty">That request isn't there any more. <a href="#evaluations">See the evaluations</a>.</p>`; return; }
+        const p = document.querySelector(".hs-path b:last-child, .hb-path b:last-child");
+        if (p) { p.textContent = R.type === "remark" ? "Remark Request" : "Accommodation Request"; const ev = document.createElement("a"); ev.href = `#evaluation/${encodeURIComponent(R.eval)}`; ev.textContent = R.evalName || "Evaluation";
+          const sep = document.createElement("span"); sep.setAttribute("aria-hidden", "true"); sep.textContent = "›"; p.before(ev, sep); }
         draw(); },
       e => { const card = document.getElementById("mr-card"); if (card) card.innerHTML = `<p class="hs-empty">${esc(e.message)}</p>`; });
   }
@@ -1036,7 +1227,7 @@ function header() {
     };
     document.addEventListener("click", e => { if (menu && !menu.contains(e.target)) close(); });
     document.addEventListener("keydown", e => { if (menu && e.key === "Escape") { close(); btn.focus(); } });
-  } else if (!v.signedIn) { who.innerHTML = D.signInButton === false ? "" : `<a class="hb-acct" href="${esc(D.signIn || D.lectern)}">${USER}<span>Sign in</span></a>`; }   // (a course can turn the button off)
+  } else if (!v.signedIn) { who.innerHTML = D.signInButton === false ? "" : `<a class="hb-acct" href="${esc(D.signIn || D.lectern)}">${USER}<span>Sign In</span></a>`; }   // (a course can turn the button off)
   else {
     who.innerHTML = `<div class="hb-acct-wrap"><button type="button" class="hb-acct" id="hb-acct" aria-haspopup="menu" aria-expanded="false">${USER}<span>${esc(v.name)}</span>${DOWN}</button></div>`;
     const btn = $("hb-acct"); let menu = null;
@@ -1048,11 +1239,11 @@ function header() {
       const item = x => x.kind === "ann" ? `<a role="menuitem" class="hb-upd" href="#announcement/${encodeURIComponent(x.a.id)}"><b>New announcement</b><span>${esc(x.a.title || "Announcement")}</span></a>`
         : x.kind === "reply" ? `<a role="menuitem" class="hb-upd" href="#post/${encodeURIComponent(x.target)}/${x.post}"><b>${x.n} new repl${x.n === 1 ? "y" : "ies"}</b><span>${esc(x.title || "Your post")}</span></a>`
         : x.kind === "mark" ? `<a role="menuitem" class="hb-upd" href="#evaluation/${encodeURIComponent(x.eval)}"><b>Your mark is out</b><span>${esc(x.name)}</span></a>`
-        : `<a role="menuitem" class="hb-upd" href="#accommodations"><b>${x.type === "remark" ? "Remark" : "Accommodation"} request ${esc(x.status)}</b><span>${esc(x.evalName)}</span></a>`;
+        : `<a role="menuitem" class="hb-upd" href="#myrequest/${encodeURIComponent(x.id || "")}"><b>${x.type === "remark" ? "Remark" : "Accommodation"} request ${esc(x.status)}</b><span>${esc(x.evalName)}</span></a>`;
       menu.innerHTML = `${U.length ? `${U.map(item).join("")}<hr>` : ""}
         <p>Signed in as <b>${esc(v.name)}</b>${v.role ? `<br><span>${esc(ROLE[v.role] || v.role)}</span>` : ""}</p><hr>
         ${v.staff ? `<a role="menuitem" href="${esc(D.lectern)}">Edit in Lectern</a><a role="menuitem" href="${esc(location.pathname + "?as=public" + location.hash)}">See it as a visitor</a>` : ""}
-        ${v.role === "student" && open("evaluations") ? `<a role="menuitem" href="#marks">My Marks</a>` : ""}${v.role === "student" && open("accommodations") ? `<a role="menuitem" href="#accommodations">My Requests</a>` : ""}${v.role === "student" ? `<hr><button type="button" role="menuitem" id="hb-out">Sign out</button>` : ""}`;
+        ${v.role === "student" ? `<hr><button type="button" role="menuitem" id="hb-out">Sign out</button>` : ""}`;
       btn.after(menu); btn.setAttribute("aria-expanded", "true");
       menu.querySelectorAll('.hb-upd, a[href^="#"]').forEach(a => { a.onclick = () => close(); });
       const out = $("hb-out");

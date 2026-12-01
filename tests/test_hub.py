@@ -39,7 +39,7 @@ def test_the_hub_page_and_its_api(client, user, anon):
     assert j["course"]["code"] == "CSC258" and j["course"]["year"] == 2026
     assert [t["id"] for t in j["tabs"]] == ["week", "announcements", "lectures", "evaluations", "about", "accommodations"]
     assert set(j["data"]) == {"week", "announcements", "lectures", "evaluations", "about"}
-    assert j["viewer"] == {"signedIn": False, "role": None, "name": "", "staff": False, "preview": False, "staffRole": None}
+    assert j["viewer"] == {"signedIn": False, "role": None, "name": "", "first": "", "staff": False, "preview": False, "staffRole": None}
     # The page's old contact and meeting-time tables aren't shown: the teaching team's sections and times are.
     assert not [s for s in j["data"]["about"]["sections"] if s["type"] != "text"]
     weeks = j["data"]["week"]["weeks"]

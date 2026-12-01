@@ -649,6 +649,17 @@ def _scope_css(css):
     return "\n".join(out)
 
 
+def _first_name(owner_id, offering, student, u, role):
+    """Who to greet: a signed-in student's first name (the class list's), a team member's own first name."""
+    if student:
+        from .students import roster
+        return _s((roster(owner_id, offering).get(student) or {}).get("first"), 60)
+    if role in STAFF and u:
+        n = str(u["name"] or "").strip()
+        return _s(n.split(",")[-1].strip().split(" ")[0] if "," in n else n.split(" ")[0], 60)
+    return ""
+
+
 @hub_bp.get("/css/hub-in-lectern.css")
 def hub_css_scoped():
     import os
@@ -845,6 +856,8 @@ def hub_api(handle, course, term):
                 "term": term_name(term), "school": institution(),
                 "offering": offering, "year": year},
         viewer={"signedIn": signed, "role": None if preview == "public" else "student" if preview else role, "name": student or "",
+                # the greeting's name: a student's first name (the class list's); the teaching team's own
+                "first": _first_name(o["id"], offering, student, u, role),
                 "staff": role in STAFF, "preview": preview, "staffRole": role if role in STAFF else None,
                 **({"marks": marks} if student else {}),
                 **({"sofar": sofar} if student and sofar else {}),

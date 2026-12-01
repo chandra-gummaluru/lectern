@@ -94,26 +94,24 @@ def main():
         stu = b.new_context(viewport={"width": 1200, "height": 900}).new_page()
         stu.on("pageerror", lambda e: errors.append(f"student pageerror: {e}"))
         hub = srv.base + f"c/chandra/demo101/{T}/"
-        stu.goto(hub + "#marks"); stu.wait_for_selector(".hb-locked")
+        stu.goto(hub + "#evaluations"); stu.wait_for_selector(".kl-row")   # not signed in: no marks
+        assert not stu.query_selector(".km b:not(.none)"), "a visitor sees marks"
         stu.goto(hub + "sign-in"); stu.fill("#si-e", email); stu.click("#si-email button[type=submit]")
         stu.wait_for_selector("#si-c")
         code = re.search(r"\b(\d{8})\b", [m for m in mailer.sent if m["to"] == email and "code" in m["subject"]][-1]["body"]).group(1)
         stu.fill("#si-c", code); stu.click("#si-code button[type=submit]")
-        stu.wait_for_selector(".hs-sec")
-        stu.click("a.hs-link:has-text('My Marks')")
-        stu.wait_for_selector(".mm-sum")
-        big = stu.locator(".mm-big b").inner_text()
+        stu.wait_for_selector(".kh-hi")
+        stu.click(".kp-a:has-text('Evaluations')")   # Evaluations: each one with your mark (My Marks is it now)
+        stu.wait_for_selector(".km-big")
+        big = stu.locator(".km-big b").inner_text()
         assert re.match(r"^\d+(\.\d)?%$", big), big
-        expect(stu.locator(".mm-row .mm-mk:not(.mm-none)")).not_to_have_count(0)
+        expect(stu.locator(".kl-row.st-rel .km b:not(.none)")).not_to_have_count(0)
+        stu.click("[data-evf='pend']"); assert all(r.is_hidden() for r in stu.locator(".kl-row.st-rel").all()), "Pending shows a released one"
+        stu.click("[data-evf='all']")
         stu.wait_for_timeout(1200); stu.screenshot(path=f"{OUT}/705-my-marks.png", full_page=True)
         stu.set_viewport_size({"width": 390, "height": 844}); stu.wait_for_timeout(1200)
         stu.screenshot(path=f"{OUT}/706-my-marks-phone.png", full_page=True)
-        stu.click("#hb-acct"); expect(stu.locator(".hb-menu a[href='#marks']")).to_be_visible()
-        print("5 my marks:", s["first"], s["last"], "grade so far", big)
-
-        me.goto(hub + "#marks"); me.wait_for_selector(".mm-note"); me.wait_for_timeout(1200)
-        expect(me.locator(".mm-note")).to_contain_text("grade so far")
-        me.screenshot(path=f"{OUT}/707-my-marks-staff.png")
+        print("5 evaluations, with their marks:", s["first"], s["last"], "grade so far", big)
         b.close()
     assert not errors, errors
     print("flow_transfer: OK")

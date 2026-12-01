@@ -76,11 +76,11 @@ def main():
         print("2 title and description saved")
 
         v = b.new_context(viewport={"width": 1360, "height": 900}).new_page()
-        v.goto(srv.base + "c/chandra/csc258/f26/"); v.wait_for_selector(".hs-sec")
-        links = v.eval_on_selector_all(".hs-link b", "els => els.map(e => e.textContent.trim())")
-        assert links[:3] == ["All Announcements", "All Weeks", "Evaluations"], links   # under the newest announcement and this week: their All rows
+        v.goto(srv.base + "c/chandra/csc258/f26/"); v.wait_for_selector(".kp")
+        links = v.eval_on_selector_all(".kp-t", "els => els.map(e => e.textContent.trim())")
+        assert links == ["Activities", "Evaluations", "Announcements", "About the Course"], links   # the course's parts, at the bottom
         expect(v.locator(".hb-main")).to_contain_text("Midterm rooms posted")   # the newest announcement, in full
-        v.click(".hs-row:has-text('About the Course')")
+        v.click(".kp-a:has-text('About the Course')")
         expect(v.locator(".ab-desc")).to_contain_text("From transistors to processors.")   # on About the Course
         expect(v.locator(".hb-title")).to_have_text("CSC258: Computer Organization and Design")
         expect(v.locator(".hb-sub")).to_have_text("Fall 2026 · University of Toronto")
@@ -90,7 +90,7 @@ def main():
         # 3. View Course Page: the course page itself, in a new tab.
         with me.context.expect_page() as np:
             me.click("#lt-view-page")
-        cp = np.value; cp.wait_for_selector(".hs-sec")
+        cp = np.value; cp.wait_for_selector(".kh-hi")
         assert cp.url.split("#")[0].endswith("/c/chandra/csc258/f26/"), cp.url
         expect(cp.locator(".hb-title")).to_have_text("CSC258: Computer Organization and Design")
         cp.close()

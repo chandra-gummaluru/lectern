@@ -128,18 +128,24 @@ body.gb-limited #view button.add:disabled, body.gb-limited #view [data-ed=mkadd]
 /* Sessions (and Due dates): a row each, numbered, its when, where and who. */
 .ss-box { margin: 4px 0 8px; }
 .ss-box > .ss-row { border-top: 1px solid var(--home-line, #e6e5e1); }
-.ss-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px; align-items: start; padding: 14px 18px 14px; }
+.ss-row { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 14px; align-items: start; padding: 14px 14px 12px; }
 .ss-row + .ss-row { border-top: 1px solid var(--line); }
-.ss-n { margin: 0 0 10px; font: 500 19px/1.2 var(--font-serif, "EB Garamond", Georgia, serif); color: var(--ink, #1f2329); }   /* "Session 1": the row's title */
+.ss-c { width: 34px; height: 34px; box-sizing: border-box; border-radius: 50%; border: 1.5px solid #c99a06; display: grid; place-items: center; font: 500 19px/1 "EB Garamond", Georgia, serif; color: #8a6800; margin-top: 2px; }
+.ss-n { margin: 1px 0 0; font: 500 19px/1.2 var(--font-serif, "EB Garamond", Georgia, serif); color: var(--ink, #1f2329); }   /* "Session 1": the row's title, beside its number */
 .ss-body { min-width: 0; }
 .ss-line { display: grid; grid-template-columns: minmax(170px, 232px) minmax(170px, 240px) auto; gap: 8px 10px; align-items: center; }
-.ss-line.wh { grid-template-columns: minmax(170px, 232px) minmax(0, 1fr); }
-.ss-line.wh .ss-who { grid-column: 1; grid-row: 2; }
-.ss-line.wh .ss-count { grid-column: 2; grid-row: 2; }
+/* A session on one line: when, where (building and room), who, how many. On a narrow window: when and where, then who. */
+.ss-line.wh { grid-template-columns: minmax(0, 218px) minmax(150px, 1fr) minmax(0, 170px); gap: 8px; }
+.ss-line.wh .ss-when .when-btn { padding-left: 10px; padding-right: 10px; gap: 8px; font-size: 13.5px; }
+.ss-line.wh .ss-where .plc { grid-template-columns: minmax(0, 1fr) 72px !important; gap: 6px; }
+.ss-line.wh .ss-who .pk1-btn { padding-left: 10px; }
+@media (max-width: 980px) {
+  .ss-line.wh { grid-template-columns: minmax(170px, 232px) minmax(0, 1fr); gap: 8px 10px; }
+  .ss-line.wh .ss-who { grid-column: 1; grid-row: 2; }
+}
 .ss-line.rel { grid-template-columns: minmax(170px, 232px) minmax(0, 1fr); }
 .ss-line.rel .ss-when.two { grid-column: 1 / -1; max-width: 520px; }
 .ss-line.rel .ss-who { grid-column: 1; grid-row: 2; }
-.ss-line.rel .ss-count { grid-column: 2; grid-row: 2; }
 .ss-when.two { display: flex; align-items: center; gap: 8px; }
 .ss-when.two .when-btn { flex: 1; min-width: 0; }
 .ss-to { font-size: 13px; color: var(--ink-3, #80848b); }
@@ -156,7 +162,8 @@ body.gb-limited #view button.add:disabled, body.gb-limited #view [data-ed=mkadd]
 .ss-at-x:hover { color: #b42318; }
 .ss-count b { color: var(--ink, #1f2329); font-weight: 600; }
 .ss-dlb { white-space: nowrap; background: var(--field, #fff) !important; border: 1px solid var(--line) !important; color: var(--ink) !important; font-weight: 600; }
-.ss-count { margin: 0; font-size: 13px; color: var(--ink-3, #80848b); }
+.ss-count { margin: 1px 0 0; font-size: 13px; color: var(--ink-3, #80848b); }   /* under the title: "N students" (and how many are in) */
+.ss-line { margin-top: 12px; }
 .ss-count:empty { display: none; }
 .ss-acts { display: flex; align-items: center; gap: 4px; padding-top: 2px; }
 .ss-gap { width: 36px; }
@@ -1966,6 +1973,11 @@ button.btn.add.add:hover:not(:disabled) { background: var(--accent-bg) !importan
 .bk-grid thead th .h-t { display: block; text-transform: none; letter-spacing: 0; font-weight: 500; }
 .bk-grid .c-name { min-width: 290px; max-width: 360px; left: 0; padding: 8px 12px 8px 18px; }
 .bk-grid .c-name button { display: flex; gap: 12px; align-items: center; text-align: left; width: 100%; }
+/* The student column stays put as the table scrolls sideways (as the course grade does on the right). */
+.bk-grid .c-name { position: sticky; left: 0; z-index: 2; box-shadow: 1px 0 0 var(--home-line, #e6e5e1) !important; }
+.bk-grid tbody td.c-name { background: var(--home-card, #fff); }
+.bk-grid tbody tr.dropped td.c-name, .bk-grid tbody tr.notmine td.c-name { background: var(--home-card, #fff); }
+.bk-grid thead th.c-name { z-index: 5; }
 .bk-grid .c-name button:hover { text-decoration: none; }
 .bk-grid .c-name button:hover b { text-decoration: underline; }
 .bk-av { width: 32px; height: 32px; flex: none; border-radius: 50%; display: grid; place-items: center; background: #f1f0ec; border: 1px solid #e3e1db; font: 700 10.5px var(--font-ui, Inter, sans-serif); color: var(--ink-2, #4a4f57); }
@@ -3661,7 +3673,8 @@ function sessionsHTML(e) {
     const dl = !rel && folder ? `<span class="ss-dl" data-dl-slot="${n}" data-dl-folder="${esc(folder)}"></span>` : "", at = att ? `<span class="ss-at"></span>` : "";
     const label = `Session ${n} · ${whenLabel(w)}${[pl.where, pl.room].filter(Boolean).length ? ` · ${[pl.where, pl.room].filter(Boolean).join(", ")}` : ""}`;
     return `<div class="ss-row" data-k="${k}"${i != null ? ` data-i="${i}"` : ""}${att ? ` data-at-slot="${esc(slot)}" data-at-label="${esc(label)}"` : ""}>
-      <div class="ss-body"><p class="ss-n">${rel ? "Due Date" : "Session"} ${n}</p><div class="ss-line${wh ? " wh" : ""}${rel ? " rel" : ""}">${whenHTML}${wh ? `<div class="ss-where sd-where"><div data-${whereKey}></div></div>` : ""}<div class="ss-who">${whoHTML}</div><p class="ss-count"${num != null ? ` data-n="${num}"` : ""}>${cnt}</p></div>${at || dl ? `<div class="ss-btns">${at}${dl}</div>` : ""}</div>
+      <span class="ss-c" aria-hidden="true">${n}</span>
+      <div class="ss-body"><p class="ss-n">${rel ? "Due Date" : "Session"} ${n}</p><p class="ss-count"${num != null ? ` data-n="${num}"` : ""}>${cnt}</p><div class="ss-line${wh ? " wh" : ""}${rel ? " rel" : ""}">${whenHTML}${wh ? `<div class="ss-where sd-where"><div data-${whereKey}></div></div>` : ""}<div class="ss-who">${whoHTML}</div></div>${at || dl ? `<div class="ss-btns">${at}${dl}</div>` : ""}</div>
       <div class="ss-acts">${del || `<span class="ss-gap" aria-hidden="true"></span>`}</div></div>`; };
   const range = (relW, dueW, ar, ad, i) => rel ? `<div class="ss-when two">${when(relW, ar, i)}<span class="ss-to">to</span>${when(dueW, ad, i)}</div>` : `<div class="ss-when">${when(dueW, ad, i)}</div>`;
   const trash = (act, i, what) => `<button type="button" class="ic trash sd-del" data-ed="${act}" data-i="${i}" title="Remove this ${what}" aria-label="Remove this ${what}">${svg("trash")}</button>`;

@@ -675,9 +675,10 @@ function renderPage() {
   if (r.page === "attend") {   // taking attendance: the camera, for your session (the editor's Attendance section starts it)
     const key = hashFor(r), toEval = { label: "Evaluations", go: () => go({ page: "tool", tool: "grades", part: "evals", c: r.c, t: r.t }) };
     renderPath([HOME_STEP, offeringStep(r.c, r.t), toEval, { label: "Attendance" }]);
-    pageHTML(`<div class="lt-in lt-att"><div class="lx ed"><div id="at-box"><div class="lt-loading" style="min-height:160px">Reading attendance…</div></div></div></div>`);
-    const box = $("#at-box");
-    mountAttendance(box, { esc, toast, api: Auth.api, owner: curOwner() || "", c: r.c, t: r.t, e: r.e,
+    pageHTML(`<div class="lt-att2"><div id="at-box"><div class="lt-loading" style="min-height:160px">Reading attendance…</div></div></div>`);
+    const box = $("#at-box"), slot = Lectern._attSlot || ""; Lectern._attSlot = "";
+    mountAttendance(box, { esc, toast, api: Auth.api, confirmBox, owner: curOwner() || "", c: r.c, t: r.t, e: r.e, slot,
+      groups: () => readGroups(Store, area(Store.PRIV), r.c, r.t).then(x => (x.data && x.data.groups) || []),
       onDone: () => { if (hashFor(S.route) === key) Lectern.openAttendance(r.e); },
       path: ev => renderPath([HOME_STEP, offeringStep(r.c, r.t), toEval, { label: ev.name, go: () => Lectern.openAttendance(r.e) }, { label: "Attendance" }]) });
     return { leave: () => box._stop && box._stop() };
@@ -1698,7 +1699,8 @@ Lectern.attendanceOf = num => { const r = S.route; if (!r.c || !r.t) return Prom
 // An evaluation's attendance, on its Sessions rows (the editor's [data-at-slot] rows): Take Attendance and each
 // row's count (attendance.js attendRows). Take Attendance opens the scanner page; leaving it comes back here.
 Lectern.fillAttend = (root, id) => { const r = S.route; if (!r.c || !r.t) return;
-  attendRows(root, { esc, toast, api: Auth.api, confirmBox, owner: curOwner() || "", c: r.c, t: r.t, e: String(id), onScan: () => go({ page: "attend", c: r.c, t: r.t, e: String(id) }) }); };
+  attendRows(root, { esc, toast, api: Auth.api, confirmBox, owner: curOwner() || "", c: r.c, t: r.t, e: String(id), onScan: () => go({ page: "attend", c: r.c, t: r.t, e: String(id) }),
+    onOpen: slot => { Lectern._attSlot = slot; go({ page: "attend", c: r.c, t: r.t, e: String(id) }); } }); };
 Lectern.openAttendance = id => { const r = S.route; if (!r.c || !r.t) return;
   go({ page: "tool", tool: "grades", part: "evals", c: r.c, t: r.t }, { where: { view: "evals", evalEd: String(id), groupEd: "", student: "", stAcc: "", stFrom: "" } });
   let n = 0; const find = () => { const s = document.querySelector("[data-lt-tool='grades'] .ss-box"); if (s) { const h = s.previousElementSibling || s; h.scrollIntoView({ block: "start", behavior: "smooth" }); } else if (++n < 40) setTimeout(find, 100); }; setTimeout(find, 150); };

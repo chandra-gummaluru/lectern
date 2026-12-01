@@ -24,7 +24,7 @@ DEMO = os.path.join(ROOT, "sample-data/demo-courses/csc258/f26")
 OLD = open(os.path.join(DEMO, "info.html"), encoding="utf-8").read()
 DATA = open(os.path.join(DEMO, "course.json"), encoding="utf-8").read()
 C = "[data-lt-tool='course'] "
-HOME = ["Announcements", "Activities", "Evaluations", "My Marks", "About the Course", "My Requests"]   # the home page's links
+HOME = ["Activities", "Evaluations", "Announcements", "About the Course"]   # the home page's links to the course's parts
 TABS = ["This week", "Announcements", "Activities", "Evaluations", "About", "My requests"]   # the course page builder (Lectern) still has its tabs
 
 
@@ -75,12 +75,13 @@ def main():
         # 3. A visitor: the published address leads to the hub; Lectures is locked.
         v = browser("visitor")
         v.goto(srv.base + "p/chandra/csc258/f26/info.html")
-        v.wait_for_selector(".hs-sec")
+        v.wait_for_selector(".kh-hi")
         assert v.url.endswith("/c/chandra/csc258/f26/"), v.url
-        links = v.eval_on_selector_all(".hs-link b", "els => els.map(e => e.textContent.trim())")
-        assert links == ["All Announcements"] + [x for x in HOME if x != "Announcements"], links   # the newest announcement, then its All Announcements
-        v.screenshot(path=f"{OUT}/164-hub-home-visitor.png", full_page=True)
-        assert v.query_selector(".hs-link:has-text('Activities') .hs-lock"), "Activities isn't locked on the home page"
+        links = v.eval_on_selector_all(".kp-a .kp-t", "els => els.map(e => e.textContent.trim())")
+        assert links == HOME, links
+        assert v.inner_text(".kh-hi") == "Computer Organization" and v.query_selector(".kh-ask"), "the visitor's home: the course, and In the course? Sign In"
+        v.wait_for_timeout(700); v.screenshot(path=f"{OUT}/164-hub-home-visitor.png", full_page=True)
+        assert v.query_selector(".kp-a:has-text('Activities') .kl-lock"), "Activities isn't locked on the home page"
         v.goto(srv.base + "c/chandra/csc258/f26/#activities")
         expect(v.locator(".hb-locked h2")).to_have_text("Activities")
         assert "lec03.pdf" not in v.content()
@@ -91,7 +92,7 @@ def main():
 
         # 4. The owner on the hub, and a phone.
         me.goto(srv.base + "c/chandra/csc258/f26/#lectures")
-        me.wait_for_selector(".hs-wk")
+        me.wait_for_selector(".kl-ghead")
         expect(me.locator(".hb-staff")).to_contain_text("as a student sees it"); expect(me.locator("#hb-acct")).to_contain_text("Student")
         ph = browser("phone", 390)
         ph.goto(srv.base + "c/chandra/csc258/f26/#about")

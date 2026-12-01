@@ -113,32 +113,36 @@ def main():
         # Without a Team: a count, not every student; one shows when it's searched for.
         page.fill(L + "[data-tm='find']", ""); page.wait_for_selector(L + ".kit-ghead")
         assert page.locator(L + ".stm-lrow").count() == 0, "every student without a team is listed"
-        assert f"{len(enrolled) - 2} students" in page.inner_text(L + ".kit-ghead"), page.inner_text(L + ".kit-ghead")
+        assert f"{len(enrolled) - 2} Students Without a Team" in page.inner_text(L + ".kit-ghead"), page.inner_text(L + ".kit-ghead")
+        page.locator(L + ".stm-list").screenshot(path="/tmp/two-bars.png")
         inT = {m for st_ in page.request.get(srv.base + "api/student-teams/chandra/csc258/f26", headers={"X-Lectern": "1"}).json()["sets"] for t_ in st_["teams"] for m in t_["members"]}
         lone = next(s_ for s_ in enrolled if str(s_["num"]) not in inT and s_.get("last") and sum(x.get("last") == s_["last"] for x in enrolled) == 1)
         page.fill(L + "[data-tm='find']", lone["last"]); page.wait_for_selector(L + ".stm-lrow")
         assert lone["last"] in page.inner_text(L + ".stm-lrow"), page.inner_text(L + ".stm-lrow")
         shot(page, "404c-found-a-student")
         page.fill(L + "[data-tm='find']", ""); page.wait_for_selector(L + ".stm-lrow", state="detached")
-        page.click(L + "[data-tm='fill']"); page.wait_for_selector(L + ".kit-ghead", state="detached"); page.wait_for_timeout(500)
+        page.click(L + "[data-tm='fill']"); page.wait_for_selector(L + "[data-tm='fill']", state="detached"); page.wait_for_timeout(500)
         nteams = int(page.inner_text(L + ".kit-count > span").split()[0]); print("teams after placing:", nteams)
         assert nteams == (len(enrolled) + 1) // 2
         shot(page, "405-everyone-placed")
         sets = lambda: page.request.get(srv.base + "api/student-teams/chandra/csc258/f26", headers={"X-Lectern": "1"}).json()["sets"]
-        # Open the second team: its members as chips. Take one out (Without a Team again), then add them to the first team.
-        page.locator(L + ".stm-trow").nth(1).click(); page.wait_for_selector(L + ".stm-trow.open .stm-chip")
-        shot(page, "405b-opened")
-        who = page.locator(L + ".stm-trow.open [data-out]").first.get_attribute("data-out")
-        page.locator(L + ".stm-trow.open [data-out]").first.click(); page.wait_for_selector(L + f"[data-put='{who}']")
-        first = sets()[0]["teams"][0]
-        page.select_option(L + f"[data-put='{who}']", str(first["id"])); page.wait_for_selector(L + f"[data-put='{who}']", state="detached")
-        assert who in [t_ for t_ in sets()[0]["teams"] if t_["id"] == first["id"]][0]["members"], "added to the first team"
-        # Another out, into A New Team.
-        page.locator(L + ".stm-trow").nth(2).click(); page.wait_for_selector(L + ".stm-trow.open [data-out]")
-        two = page.locator(L + ".stm-trow.open [data-out]").first.get_attribute("data-out")
-        page.locator(L + ".stm-trow.open [data-out]").first.click(); page.wait_for_selector(L + f"[data-put='{two}']")
+        # No team is listed until it's searched for. A student in a team, searched for: Take Out, then into the first team.
+        assert page.locator(L + ".stm-trow").count() == 0 and page.locator(L + ".stm-lrow").count() == 0, "teams or students listed with no search"
+        T = sets()[0]["teams"]; who = T[1]["members"][0]; first = T[0]
+        page.fill(L + "[data-tm='find']", str(who)); page.wait_for_selector(L + f".stm-mrow [data-put='{who}']")
+        assert f"In {T[1]['name']}" in page.inner_text(L + ".stm-mrow"), page.inner_text(L + ".stm-mrow")
         shot(page, "406-move")
-        page.select_option(L + f"[data-put='{two}']", "new"); page.wait_for_selector(L + f"[data-put='{two}']", state="detached")
+        page.select_option(L + f"[data-put='{who}']", "out"); page.wait_for_selector(L + f".stm-lrow:not(.stm-mrow) [data-put='{who}']")
+        assert who not in [m for t_ in sets()[0]["teams"] for m in t_["members"]], "taken out"
+        page.select_option(L + f"[data-put='{who}']", str(first["id"])); page.wait_for_selector(L + f".stm-mrow [data-put='{who}']")
+        assert who in [t_ for t_ in sets()[0]["teams"] if t_["id"] == first["id"]][0]["members"], "added to the first team"
+        # A team, searched for by its name: opened, its members as chips. Another student moved straight into A New Team.
+        page.fill(L + "[data-tm='find']", T[2]["name"]); page.wait_for_selector(L + ".stm-trow")
+        page.locator(L + ".stm-trow").first.click(); page.wait_for_selector(L + ".stm-trow.open .stm-chip")
+        shot(page, "405b-opened")
+        two = T[2]["members"][0]
+        page.fill(L + "[data-tm='find']", str(two)); page.wait_for_selector(L + f".stm-mrow [data-put='{two}']")
+        page.select_option(L + f"[data-put='{two}']", "new"); page.wait_for_timeout(1200)
         assert len(sets()[0]["teams"]) == nteams + 1
 
         # 5. Assignment 1, done in teams the teaching team makes: students see theirs but can't change it.
@@ -149,7 +153,7 @@ def main():
         expect(page.locator(G + "[data-tm-slot] [data-mode='staff']")).to_have_attribute("aria-pressed", "true")
         assert page.inner_text(G + "[data-tm-slot] [data-tm='lock']").strip() == "None", "students can't change them"
         shot(page, "409-a1-teams")
-        page.click(G + "[data-tm-slot] [data-tm='fill']"); page.wait_for_selector(G + "[data-tm-slot] .kit-ghead", state="detached")
+        page.click(G + "[data-tm-slot] [data-tm='fill']"); page.wait_for_selector(G + "[data-tm-slot] [data-tm='fill']", state="detached")
         a.goto(srv.base + "c/chandra/csc258/f26/#evaluation/a1"); a.reload(); a.wait_for_selector(".tm-row .tm-mine b")
         print("A1:", a.inner_text(".tm-row .tm-box"))
         assert a.locator(".tm-row [data-tm-act]").count() == 0 and a.locator(".tm-row code").count() == 0

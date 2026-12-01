@@ -135,9 +135,15 @@ export function mountTeamsSection(el, ctx, c, t) {
     // Students without a team: a count (and Place Them Randomly); one shows, to put in a team, only when it's searched for.
     const allLoose = ((B && B.students) || []).filter(st => !st.dropped && !placed.has(String(st.num))).slice().sort(sortName).map(st => String(st.num));
     const loose = q ? allLoose.filter(hit) : allLoose.filter(n => ui.out.has(n));
-    const teams = S.teams.filter(x => (!ui.notFull || x.members.length < S.max) && (!q || x.name.toLowerCase().includes(q) || x.members.some(hit)));
+    // Teams: none listed until a search (a team by its name) or Not Full (the teams with room). A student searched
+    // for who's in a team: their own row, to move them to another team or take them out.
+    const teamOf = n => S.teams.find(x => x.members.includes(n));
+    const teams = S.teams.filter(x => (!ui.notFull || x.members.length < S.max) && (q ? x.name.toLowerCase().includes(q) : ui.notFull));
+    const inTeam = q ? S.teams.flatMap(x => x.members).filter(hit).sort((a, b) => full(a).localeCompare(full(b))) : [];
     const stack = ms => `<span class="stm-stack" aria-hidden="true">${ms.slice(0, 4).map(n => `<span class="kit-av">${esc(ini(full(n)).split("").reverse().join(""))}</span>`).join("")}${ms.length > 4 ? `<span class="kit-av more">+${ms.length - 4}</span>` : ""}${ms.length ? "" : `<span class="kit-av none"></span>`}</span>`;
-    const pickFor = n => `<select class="stm-put" data-put="${esc(n)}" aria-label="Add ${esc(full(n))} to a team"><option value="">Add to a team</option>${S.teams.map(x => `<option value="${x.id}">${esc(x.name)} (${x.members.length} of ${S.max}${x.members.length >= S.max ? ", full" : ""})</option>`).join("")}<option value="new">A New Team</option></select>`;
+    const pickFor = (n, cur) => `<select class="stm-put" data-put="${esc(n)}" aria-label="${cur ? `Move ${esc(full(n))}` : `Add ${esc(full(n))} to a team`}"><option value="">${cur ? "Move to a team" : "Add to a team"}</option>${S.teams.filter(x => x !== cur).map(x => `<option value="${x.id}">${esc(x.name)} (${x.members.length} of ${S.max}${x.members.length >= S.max ? ", full" : ""})</option>`).join("")}<option value="new">A New Team</option>${cur ? `<option value="out">Take Out of ${esc(cur.name)}</option>` : ""}</select>`;
+    const memberRow = n => { const x = teamOf(n);
+      return `<div class="kit-row stm-lrow stm-mrow"><span class="kit-av" aria-hidden="true">${esc(ini(full(n)).split("").reverse().join(""))}</span><div class="kit-row-main"><div class="kit-row-t">${esc(full(n))}</div><div class="kit-row-m">${esc([n, secOf(n), `In ${x.name}`].filter(Boolean).join(" · "))}</div></div>${lead ? `<div class="kit-row-r">${pickFor(n, x)}</div>` : ""}</div>`; };
     const looseRow = n => `<div class="kit-row stm-lrow"><span class="kit-av" aria-hidden="true">${esc(ini(full(n)).split("").reverse().join(""))}</span><div class="kit-row-main"><div class="kit-row-t">${esc(full(n))}</div><div class="kit-row-m">${esc([n, secOf(n)].filter(Boolean).join(" · "))}</div></div>${lead ? `<div class="kit-row-r">${pickFor(n)}</div>` : ""}</div>`;
     const teamRow = x => { const n = x.members.length, open = ui.open === x.id, secs = [...new Set(x.members.map(secOf).filter(Boolean))];
       const meta = [`${n} student${n === 1 ? "" : "s"}`, secs.length === 1 ? secs[0] : "", S.mode === "students" ? `Code ${x.code}` : "", n && n < S.min ? `Fewer than ${S.min}` : "", n > S.max ? `More than ${S.max}` : ""].filter(Boolean).join(" · ");
@@ -151,9 +157,11 @@ export function mountTeamsSection(el, ctx, c, t) {
       ${lead ? `<button type="button" class="lt-btn add" data-tm="add">${PLUS}Add a Team</button>` : ""}`;
     box.innerHTML = `<div class="kit-list stm-list${ui.all ? " open" : ""}">
       <div class="kit-count"><span>${S.teams.length} team${S.teams.length === 1 ? "" : "s"}</span><div class="kit-tools">${tools}</div></div>
-      ${allLoose.length ? `<div class="kit-row kit-ghead"><div class="kit-row-main"><div class="kit-row-t">Without a Team</div><div class="kit-row-m">${allLoose.length} student${allLoose.length === 1 ? "" : "s"}${lead ? (q ? (loose.length ? ` · ${loose.length} found` : " · none found") : " · Find one to put in a team, or place them all at random.") : ""}</div></div>${lead ? `<div class="kit-row-r"><button type="button" class="lt-btn" data-tm="fill">Place Them Randomly</button></div>` : ""}</div>${looseShown.map(looseRow).join("")}` : ""}
-      ${shown.map(teamRow).join("")}
-      ${!S.teams.length && !allLoose.length ? `<div class="kit-empty">No teams yet.</div>` : !teams.length && S.teams.length ? `<div class="kit-empty">No team matches.</div>` : ""}
+      ${allLoose.length ? `<div class="kit-row kit-ghead"><div class="kit-row-main"><div class="kit-row-t">${allLoose.length} Student${allLoose.length === 1 ? "" : "s"} Without a Team</div><div class="kit-row-m">${q ? (loose.length ? `${loose.length} found` : "None found") : lead ? "Find one to put in a team, or place them all at random." : ""}</div></div>${lead ? `<div class="kit-row-r"><button type="button" class="lt-btn" data-tm="fill">Place Them Randomly</button></div>` : ""}</div>${looseShown.map(looseRow).join("")}` : ""}
+      ${S.teams.length ? `<div class="kit-row kit-ghead stm-thead"><div class="kit-row-main"><div class="kit-row-t">${S.teams.length} Team${S.teams.length === 1 ? "" : "s"}</div><div class="kit-row-m">${q ? (teams.length + inTeam.length ? [teams.length ? `${teams.length} team${teams.length === 1 ? "" : "s"}` : "", inTeam.length ? `${inTeam.length} student${inTeam.length === 1 ? "" : "s"} in one` : ""].filter(Boolean).join(" and ") + " found" : "None found")
+          : ui.notFull ? `${teams.length} with room` : "Find a team, or a student to move or take out."}</div></div></div>` : ""}
+      ${inTeam.map(memberRow).join("")}${shown.map(teamRow).join("")}
+      ${!S.teams.length && !allLoose.length ? `<div class="kit-empty">No teams yet.</div>` : ""}
       ${hiddenN ? `<button type="button" class="kit-more" data-kit-more>And ${hiddenN} more</button>` : ""}
     </div>`;
     const f = box.querySelector('[data-tm="find"]');
@@ -166,7 +174,7 @@ export function mountTeamsSection(el, ctx, c, t) {
     box.querySelector('[data-tm="add"]').onclick = () => act("/teams", {}, res => { if (res && res.id) ui.open = res.id; });
     const fill = box.querySelector('[data-tm="fill"]');
     if (fill) fill.onclick = () => act("/fill", {}, res => toast(res.placed ? `Placed ${res.placed} student${res.placed === 1 ? "" : "s"}${res.made ? ` (${res.made} new team${res.made === 1 ? "" : "s"})` : ""}.` : "Nobody to place."));
-    box.querySelectorAll("[data-put]").forEach(sel => { sel.onchange = () => { if (sel.value) act("/move", { num: sel.dataset.put, team: sel.value === "new" ? "new" : Number(sel.value) }); }; });
+    box.querySelectorAll("[data-put]").forEach(sel => { sel.onchange = () => { if (sel.value) { if (sel.value === "out") ui.out.add(sel.dataset.put); act("/move", { num: sel.dataset.put, team: sel.value === "new" ? "new" : sel.value === "out" ? 0 : Number(sel.value) }); } }; });
     box.querySelectorAll("[data-out]").forEach(b => { b.onclick = () => { ui.out.add(b.dataset.out); act("/move", { num: b.dataset.out, team: 0 }); }; });
     box.querySelectorAll("[data-del-team]").forEach(b => { b.onclick = async () => {
       const x = S.teams.find(y => String(y.id) === b.dataset.delTeam);

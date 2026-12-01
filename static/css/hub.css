@@ -1423,3 +1423,5 @@ a.kl-more { text-decoration: none !important; }
 .kh-gh .kh-wic { width: 18px; height: auto; } .kh-gh .kh-wic svg { width: 16px; height: 16px; }
 .kh-gh .kh-wb h3 { font-size: 19px; } .kh-gh .kh-ww { font-weight: 400; font-size: 13px; color: var(--ink-2); }
 @media (max-width: 760px) { .kh-phead { flex-wrap: wrap; align-items: flex-start; } .kh-evs .kl-row.in { padding-left: 30px; } }
+.hb-main > .kh-h2:first-child { margin-top: 0; }
+.kh-ah.kh-top { margin-top: 0; } .kh-desc { font-size: 15.5px; line-height: 1.6; color: var(--ink-2); max-width: 820px; } .kh-desc p { margin: 0 0 8px; }

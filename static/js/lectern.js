@@ -1052,12 +1052,12 @@ function offeringPage(c, t) {
         <span class="lt-tile-t">Course Page</span><span class="lt-tile-s">The course's own page, as students see it. Opens in a new tab.</span>
         <span class="lt-tile-m">${esc(new URL(hubURL(c, t), location.href).pathname.replace(/\/$/, ""))}</span></a>
     </div>
-    <section class="lt-part lt-wide lt-team lt-calsec" id="lt-cal">
-      <div class="lt-part-head">${ICON.lectures}<h2>Calendar</h2></div>
-      <div class="lt-team-body"><p class="lt-part-text">Every week's sections and times to chat${edit ? ". Click one to cancel or move it for a week, and announce it; Add an Event for a one-off" : ""}.</p>
-      <div class="lt-cal-body"></div></div>
-    </section>
     <div class="lt-blocks">
+      <section class="lt-part lt-wide lt-team lt-calsec" id="lt-cal">
+        <div class="lt-part-head">${ICON.lectures}<h2>Calendar</h2></div>
+        <div class="lt-team-body"><p class="lt-part-text">Every week's sections and times to chat${edit ? ". Click one to move or cancel it for a week (and announce it); Add an Event for a one-off" : ""}.</p>
+        <div class="lt-cal-body"></div></div>
+      </section>
       <section class="lt-part lt-wide lt-team" id="lt-team">
         <div class="lt-part-head">${ICON.team}<h2>Teaching Team</h2></div>
         <div class="lt-team-body"><p class="lt-part-text">Loading…</p></div>

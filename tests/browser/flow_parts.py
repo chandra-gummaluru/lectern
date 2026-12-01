@@ -90,7 +90,7 @@ def main():
         # 3. the Course Page card: the course page itself, in a new tab.
         with me.context.expect_page() as np:
             me.click("#lt-view-page")
-        cp = np.value; cp.wait_for_selector(".kh-hi")
+        cp = np.value; cp.wait_for_selector(".kh-h2")
         assert cp.url.split("#")[0].endswith("/c/chandra/csc258/f26/"), cp.url
         expect(cp.locator(".hb-title")).to_have_text("CSC258: Computer Organization and Design")
         cp.close()

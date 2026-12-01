@@ -127,11 +127,11 @@ def main():
         stu.fill("#si-c", "00000000" if code != "000000" else "11111111"); stu.click("#si-code button[type=submit]")
         expect(stu.locator("#si-err2")).to_contain_text("isn't right")
         stu.fill("#si-c", code); stu.click("#si-code button[type=submit]")
-        stu.wait_for_selector(".kh-hi")
+        stu.wait_for_selector(".kh-h2")
         expect(stu.locator(".hb-who")).to_contain_text("maya.castillo@mail.utoronto.ca")
         # An announcement they haven't seen is New; once shown, it isn't the next time.
         expect(stu.locator(".kl-msg.new .kl-pill")).to_have_text("New")
-        expect(stu.locator(".kh-hi")).to_have_text(re.compile(r"^Good (morning|afternoon|evening), Maya\.$"))
+        assert not stu.query_selector(".kh-hi"), "a hello on the student's home"   # (straight to This Week)
         stu.screenshot(path=f"{OUT}/214a-new-announcement.png")
         stu.wait_for_timeout(2200); stu.reload(); stu.wait_for_selector(".kl-msg")
         expect(stu.locator(".kl-msg.new")).to_have_count(0)

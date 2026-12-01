@@ -2345,6 +2345,8 @@ button.link.at-open { font-weight: 600; color: var(--home-ink); }
 .lt-tile-out { margin-left: auto; color: var(--home-ink-3); display: flex; } .lt-tile-out svg { width: 15px; height: 15px; }
 #lt-view-page .lt-tile-m { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* The offering's calendar (calendar.js draws the week; its own styles) */
-.lt-cal-body { margin-top: 12px; }
+.lt-cal-body { margin-top: 10px; }
+.lt-blocks > #lt-cal { margin-top: 36px; }
 .lt-cal-body .cw-list .kit-count { flex-wrap: wrap; gap: 10px; }
 .lt-modal:has(> .cw-f) { width: min(560px, 100%); }
+.lt-cal-body .cw-list > .kit-count { border-radius: 9px 9px 0 0; } .lt-cal-body .cw-list > :last-child { border-radius: 0 0 9px 9px; }

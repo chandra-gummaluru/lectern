@@ -627,8 +627,6 @@ const worthText = (u, group) => group ? `Worth ${fmtW(group.weight / Math.max(1,
 const daysTo = s => { const d = fromIso(s), t = fromIso(today()); return d && t ? Math.round((d - t) / 864e5) : null; };
 const leftText = n => n == null ? "" : n <= 0 ? "Today" : n === 1 ? "Tomorrow" : `${n} days left`;
 const timeOfStamp = t => (/(\d{1,2}:\d\d)/.exec(t || "") || [])[1] || "";
-const firstOf = () => String((D.viewer && D.viewer.first) || "").trim();
-const hello = () => { const h = new Date().getHours(); return h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening"; };
 const LOCK_SM = `<span class="kl-lock" title="Sign in to see this">${LOCK}</span>`;
 
 // ── Home: hello (or, signed out, the course and Sign In); Latest (the newest announcements, then this week);
@@ -695,7 +693,7 @@ function homeWeek(w) {
   if (open("evaluations")) evalsIn(w).filter(e => !e.makeupFor).forEach(e => items.push({ d: e.date, t: e.time || "", h: evWeekRow(e) }));
   calChanges(s[0], s[1]).forEach(x => items.push({ d: x.d, t: x.t || "", h: `<div class="kh-wi kh-ch"><span class="kh-wic">${x.ic}</span><div class="kh-wb"><p class="kh-wk">${esc(x.kick)}</p><h3>${esc(x.title)}</h3><p class="kh-ww">${esc(x.when)}</p></div></div>` }));
   items.sort((a, b) => `${a.d}${a.t || "99"}`.localeCompare(`${b.d}${b.t || "99"}`));
-  return KL.list(`${now ? "This Week" : "Coming Up"}${R.length && k ? ` · Week ${k} of ${R.length}` : ""}`, "", weekHead(w, k, now, "") + (items.map(x => x.h).join("") || `<div class="kl-empty">${w.noClass ? "No class this week." : "Nothing on this week."}</div>`));
+  return KL.list(now ? "Activities" : `Activities · coming up${R.length && k ? `, Week ${k} of ${R.length}` : ""}`, "", weekHead(w, k, now, "") + (items.map(x => x.h).join("") || `<div class="kl-empty">${w.noClass ? "No class this week." : "Nothing on this week."}</div>`));
 }
 // The course's parts, three cards (a lock: sign in to see it).
 function homeCards() {
@@ -728,7 +726,7 @@ function homeAbout() {
     ${T.length ? `${h("Teaching Team")}${KL.list(`${T.length} ${T.length === 1 ? "person" : "people"}`, "", team)}` : ""}
     ${h("Course Calendar", `Every week of the term: the sections and when the teaching team is available to chat.${anyCal && signed && G.some(g => g.mine) ? " Yours are in yellow." : ""}`)}${anyCal ? `<div class="kl kh-cal"><div id="kh-cal"></div></div>` : KL.list(null, "", "", "No times yet.")}
     ${rules ? `${h("Course Rules")}<div class="kh-rules">${rules}</div>` : ""}
-    ${a.description && D.viewer.signedIn ? `${h("About the Course")}<div class="hs-body kh-desc">${markdown(a.description)}</div>` : ""}</div>`;
+</div>`;
 }
 // The week's calendar (static/js/calendar.js draws it): this week, with its changes; a student's own in yellow.
 function homeCal() {
@@ -745,18 +743,18 @@ function homeCal() {
 // This week's card, even when there's nothing on: why (the term hasn't started, it's over, or it's a break).
 function weekCard(w) {
   if (!tab("lectures")) return "";
-  if (!open("lectures")) return KL.list("This Week", "", "", `${LOCK_SM} Sign in to see this week's activities.`);
+  if (!open("lectures")) return KL.list("Activities", "", "", `${LOCK_SM} Sign in to see this week's activities.`);
   const got = w && weekSpan(w) ? homeWeek(w) : "";
   if (got) return got;
   const R = realWeeks().filter(x => x.start), td = today(), first = R[0], last = R[R.length - 1];
   const why = !R.length ? "The weeks will appear here." : first.start > td ? `The term starts ${first.dates ? `with ${first.label || "Week 1"}, ${first.dates}` : "soon"}.` : last && (last.end || last.start) < td ? "The term is over." : "No class this week.";
-  return KL.list("This Week", "", "", why);
+  return KL.list("Activities", "", "", why);
 }
 function homePage() {
   const c = D.course, v = D.viewer, a = data("about") || {}, signed = v.signedIn;
   const w = open("lectures") ? (realWeeks().find(x => x.i === thisWeek()) || realWeeks().find(x => x.start && x.start >= today()) || null) : null;
   const latest = [homeAnns(), weekCard(w)].filter(Boolean);
-  const L = latest.length ? `<h2 class="kh-h2">Latest</h2><div class="kh-latest">${latest.join("")}</div>` : "";
+  const L = latest.length ? `<h2 class="kh-h2">This Week</h2><div class="kh-latest">${latest.join("")}</div>` : "";
   const rest = `${L}${homeCards()}${homeAbout()}`;
   document.title = [c.code, c.title].filter(Boolean).join(": ") || "Course page";
   if (!signed) {
@@ -764,14 +762,9 @@ function homePage() {
     const ask = D.signInButton === false ? "" : `<div class="kh-ask"><span class="kh-ask-ic">${svg('<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/>')}</span><div><b>In the course?</b><span>Sign in with your school email for your sections, your marks, what's due and the discussion.</span></div><a class="hb-btn" href="${esc(D.signIn || D.lectern)}">Sign In</a></div>`;
     return `<h1 class="kh-hi">${esc(c.title || c.code || "Course page")}</h1>${desc}${ask}${rest}`;
   }
-  // Signed in: hello, and today in a sentence (what's on, and what's due next).
-  const td = today(), tdCards = w ? cardsIn(w).flatMap(x => datesOf(x).filter(t => isoOfStamp(t) === td).map(t => ({ x, t: timeOfStamp(t) }))).sort((p, q) => (p.t || "").localeCompare(q.t || "")) : [];
-  const next = allEvals().filter(e => !e.makeupFor && e.date && e.date >= td && !((v.marks || {})[e.id])).sort((p, q) => `${p.date}${p.time}`.localeCompare(`${q.date}${q.time}`))[0];
-  const bits = [];
-  if (tdCards.length) bits.push(`You have <b>${esc(tdCards[0].x.title || tdCards[0].x.label || "a class")}${tdCards[0].t ? ` at ${esc(tdCards[0].t)}` : ""}</b> today`);
-  if (next) { const n = daysTo(next.date); bits.push(`${bits.length ? "and " : ""}<b>${esc(next.name)} ${isDue(next) ? "is due" : "is"} ${n <= 0 ? "today" : n === 1 ? "tomorrow" : n < 7 ? `on ${fromIso(next.date).toLocaleDateString("en-CA", { weekday: "long" })}` : `on ${esc(day(next.date))}`}</b>`); }
-  const line = bits.length ? `${bits.join(", ")}.` : "Nothing on today.";
-  return `<h1 class="kh-hi">${hello()}${firstOf() ? `, ${esc(firstOf())}` : ""}.</h1><p class="kh-lede">${line}</p>${rest}`;
+  // Signed in: what the course is about first, then this week.
+  if (a.description && open("about")) return `<h3 class="kh-ah kh-top">About the Course</h3><div class="hs-body kh-desc">${markdown(a.description)}</div>${rest}`;
+  return rest;   // signed in: straight to this week (no hello: what's on is right there)
 }
 
 // A group's head, as Lectern's: GROUP OF TESTS (its members' type), its name, and what it's worth.

@@ -1359,6 +1359,9 @@ def my_booklet(handle, course, term):
             u, o = hub_offering(handle, course, term)
         except AuthRefusal as x:
             raise Refusal(404, str(x))
+        from .hub import lite
+        if lite(u["id"], course, term):   # a lite course page has no marks
+            raise Refusal(404, _NOT_HERE)
         owner = u["id"]
         email = student_of(owner, o)
         if not email:

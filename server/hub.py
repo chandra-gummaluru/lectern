@@ -13,6 +13,7 @@ below, which leaves out the tabs a viewer may not see.
 
 Tabs: every part of the course page is for signed-in people; someone who isn't sees its title and a Sign in
 button. With Allow auditing (about.json's "audit"), they also see the Activities, and nothing else.
+A lite page (about.json's "lite") has only Announcements and Activities: no Evaluations, About, marks or requests.
 (course.json's older "tabs" setting is ignored.) "Signed in" means someone with
 a part in this offering: its owner and teaching team (Lectern accounts), and students on its class list
 signed in to this course page (students.py: email and a one-time code).
@@ -401,12 +402,24 @@ def auditing(owner_id, course, term):
     return (about_of(owner_id, course, term) or {}).get("audit") is True
 
 
-def visibility(page, audit=False):
+def lite(owner_id, course, term):
+    """A lite course page (Lectern → the offering → Course Page; about.json's "lite"): only Announcements and
+    Activities, for an instructor who posts their own news and materials in a course run elsewhere. No
+    Evaluations, About (team, calendar, rules), marks or requests on it."""
+    return (about_of(owner_id, course, term) or {}).get("lite") is True
+
+
+LITE_OFF = ("evaluations", "about", "accommodations")
+
+
+def visibility(page, audit=False, lite=False):
     """Who sees each part: people in the course (signed in), every part; anyone else, nothing, or with
-    auditing allowed, the Activities."""
+    auditing allowed, the Activities. A lite page has only Announcements and Activities (the rest "off")."""
     vis = dict(DEFAULT_VIS)
     if audit:
         vis["lectures"] = "public"
+    if lite:
+        vis.update({t: "off" for t in LITE_OFF})
     return vis
 
 
@@ -735,8 +748,8 @@ def hub_api(handle, course, term):
     as_ = request.args.get("as")
     preview = (("public" if as_ == "public" else "student") if role in STAFF else False)
     signed = bool(role) and preview != "public"
-    audit = auditing(o["id"], course, term)
-    vis = visibility(page, audit)
+    audit, is_lite = auditing(o["id"], course, term), lite(o["id"], course, term)
+    vis = visibility(page, audit, is_lite)
     year = year_of(page, term)
     about = about_of(o["id"], course, term)
     all_b = buckets(page, year, gradebook_files(o["id"], course, term), lectures_of(o["id"], course, term), team_of(o["id"], course, term),
@@ -849,7 +862,7 @@ def hub_api(handle, course, term):
             ev["files"] = {k: v for k, v in ev["files"].items() if k not in withheld}
     # A signed-in student's own marks (the gradebook's), for each evaluation's page: points, or what happened.
     marks, sofar = {}, None
-    if student and "evaluations" in all_b:
+    if student and "evaluations" in all_b and not is_lite:   # (a lite page: no marks)
         from .students import roster
         num = (roster(o["id"], offering).get(student) or {}).get("num")
         try:
@@ -904,7 +917,7 @@ def hub_api(handle, course, term):
                 # a student: the announcements they've seen (the others are New for them)
                 **({"seen": [r["ann_id"] for r in db.all_("SELECT ann_id FROM announcements_seen WHERE owner_id = ? AND offering = ? AND email = ?", (o["id"], offering, student))]} if student else {})},
         tabs=tabs, data=data,
-        audit=audit,
+        audit=audit, lite=is_lite,
         # Where discussion is off (no Discussion on its page).
         closed=sorted(closed_discussions(o["id"], course, term)),
         lectern=app_url(), signIn=f"/c/{o['handle']}/{offering}/sign-in",

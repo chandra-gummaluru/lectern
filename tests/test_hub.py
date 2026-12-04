@@ -363,3 +363,17 @@ def test_the_calendars_changes_are_on_the_course_page(client, user, anon):
     v = anon.get("/api/hub/chandra/csc258/f26").get_json()
     if v["data"].get("about"):
         assert [e["id"] for e in v["data"]["about"]["calendar"]["events"]] == ["e"]   # a visitor: not a section's own
+
+
+def test_a_lite_course_page_has_only_announcements_and_activities(client, user, anon):
+    """Lite course page (about.json's "lite"): Announcements and Activities only; no Evaluations, About, marks or
+    requests (the requests' API refuses too). Auditing still opens its Activities to visitors."""
+    publish(user)
+    r = store.Repo(user["id"], "priv")
+    r.commit({"csc258/f26/about.json": json.dumps({"format": "lectern-about/2", "title": "Computer Organization", "description": "Gates.", "lite": True}).encode()}, "seed", r.head())
+    j = client.get("/api/hub/chandra/csc258/f26").get_json()
+    assert [t["id"] for t in j["tabs"]] == ["week", "announcements", "lectures"] and j["lite"] is True
+    assert set(j["data"]) == {"week", "announcements", "lectures"} and "Gates." not in json.dumps(j["data"])
+    assert anon.get("/api/hub/chandra/csc258/f26/accommodation?e=mt").status_code == 404
+    audit(user)
+    assert set(anon.get("/api/hub/chandra/csc258/f26").get_json()["data"]) == {"lectures"}

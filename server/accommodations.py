@@ -520,6 +520,9 @@ def _hub_student(handle, course, term):
         u, off = hub_offering(handle, course, term)
     except AuthRefusal as x:
         raise Refusal(x.status if hasattr(x, "status") else 404, str(x))
+    from .hub import lite
+    if lite(u["id"], *off.split("/", 1)):   # a lite course page has no requests
+        raise Refusal(404, "This course page doesn't take requests.")
     email = student_of(u["id"], off)
     if not email:
         raise Refusal(401, "Sign in to the course page to ask for an accommodation.", "signed-out")

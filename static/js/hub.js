@@ -759,7 +759,7 @@ function homePage() {
   document.title = [c.code, c.title].filter(Boolean).join(": ") || "Course page";
   if (!signed) {
     const desc = a.description ? `<div class="kh-lede hs-body">${markdown(a.description)}</div>` : "";
-    const ask = D.signInButton === false ? "" : `<div class="kh-ask"><span class="kh-ask-ic">${svg('<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/>')}</span><div><b>In the course?</b><span>${(D.tabs || []).some(x => x.open) ? "Anyone can see the Activities. Sign in with your school email for everything else: announcements, evaluations, your marks and the discussion." : "This course page is for students in the course. Sign in with your school email to see it."}</span></div><a class="hb-btn" href="${esc(D.signIn || D.lectern)}">Sign In</a></div>`;
+    const ask = D.signInButton === false ? "" : `<div class="kh-ask"><span class="kh-ask-ic">${svg('<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/>')}</span><div><b>In the course?</b><span>${(D.tabs || []).some(x => x.open) ? `Anyone can see the Activities. Sign in with your school email for everything else: ${D.lite ? "the announcements and the discussion" : "announcements, evaluations, your marks and the discussion"}.` : "This course page is for students in the course. Sign in with your school email to see it."}</span></div><a class="hb-btn" href="${esc(D.signIn || D.lectern)}">Sign In</a></div>`;
     return `<h1 class="kh-hi">${esc(c.title || c.code || "Course page")}</h1>${desc}${ask}${rest}`;
   }
   // Signed in: what the course is about first, then this week.

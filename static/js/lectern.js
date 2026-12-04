@@ -1071,6 +1071,11 @@ function offeringPage(c, t) {
         <div class="lt-part-head">${ICON.user}<h2>Students</h2></div>
         <div class="lt-team-body"><p class="lt-part-text">Loading…</p></div>
       </section>
+      <section class="lt-part lt-wide lt-team" id="lt-cpage">
+        <div class="lt-part-head">${ICON.page}<h2>Course Page</h2></div>
+        <p class="lt-part-text">What's on the course page, and who can see it.</p>
+        <div class="lt-team-body lt-page-body"></div>
+      </section>
       ${edit ? `<section class="lt-part lt-wide lt-team" id="lt-email">
         <div class="lt-part-head">${ICON.mail}<h2>Email</h2></div>
         <p class="lt-part-text">How emails to the class go out, and the signature on them.</p>
@@ -1110,6 +1115,7 @@ function offeringPage(c, t) {
   teamPart(c, t);
   groupsPart(c, t);
   studentsPart(c, t);
+  pagePart(c, t, edit);
   if (edit) emailCard({ box: $("#lt-email .em-body"), esc, toast, api: Auth.api, owner: curOwner() || S.user.handle, c, t });
   // Exams and handouts that no evaluation builds (made before they were linked): still reachable here.
   if (o.exams.length) docLinks(c, t).then(links => {
@@ -1149,6 +1155,26 @@ async function aboutPart(c, t, edit) {
     onChange: md => { d.description = md; saveAboutSoon(c, t, o, v); } });
 }
 
+// The course page's settings, in about.json (server/hub.py reads them): "lite" (only Announcements and
+// Activities on it) and "audit" (anyone can see its Activities). Each tick saves straight away.
+async function pagePart(c, t, edit) {
+  const o = curOwner(), box = $("#lt-cpage .lt-page-body");
+  const here = () => S.route.page === "offering" && S.route.c === c && S.route.t === t && curOwner() === o && document.body.contains(box);
+  let v;
+  try { v = await readAbout(c, t, o); } catch (e) { if (here()) box.innerHTML = `<p class="lt-note err">Couldn't read the course page's settings. ${esc(e.message)}</p>`; return; }
+  if (!here()) return;
+  const dis = edit ? "" : " disabled";
+  const tick = (k, title, line) => `<label class="lx-tick"><input type="checkbox" data-pg="${k}"${v.data[k] === true ? " checked" : ""}${dis}><b>${title}</b><span>${line}</span></label>`;
+  box.innerHTML = tick("lite", "Lite course page", "Only Announcements and Activities: for posting your own news and materials when the course is run somewhere else. No Evaluations, About, marks or requests on it.")
+    + tick("audit", "Allow auditing", "Anyone can see the Activities, signed in or not, but nothing else. Off: the course page is only for the students on the class list and the teaching team; anyone else sees its title and Sign in.");
+  const SAID = { lite: ["Lite course page: only Announcements and Activities.", "Full course page."], audit: ["Auditing allowed: anyone can see the Activities.", "Auditing off: the course page is only for people in the course."] };
+  box.querySelectorAll("[data-pg]").forEach(x => { x.onchange = () => {
+    const k = x.dataset.pg; v.data[k] = x.checked;
+    saveAboutSoon(c, t, o, v, `${x.checked ? "" : "No "}${k === "lite" ? "lite course page" : "auditing"}`);
+    toast(SAID[k][x.checked ? 0 : 1]);
+  }; });
+}
+
 // ── The teaching team: who else works on this offering, as instructor or TA ──
 // Instructors add people by email (someone without an account gets an invitation that makes one),
 // change roles and remove people; anyone can leave. The server enforces what each role may do.
@@ -1164,8 +1190,6 @@ function studentsPart(c, t) {
     groups: () => readGroups(Store, area(Store.PRIV, o), c, t).then(x => x.data.groups),
     groupIds: names => groupIdsFor(Store, area(Store.PRIV, o), c, t, names),
     groupsChanged: () => groupsPart(c, t),
-    // Allow auditing (about.json's "audit"): visitors see the course page's Activities, and nothing else.
-    audit: { get: () => readAbout(c, t, o).then(v => v.data.audit === true), set: on => readAbout(c, t, o).then(v => { v.data.audit = !!on; saveAboutSoon(c, t, o, v, on ? "Allow auditing" : "Don't allow auditing"); }) },
     // A student's own page, in the gradebook (their marks, accommodations, notes; dropping or deleting them).
     openStudent: num => { S.studentFrom = { num: String(num), route: { ...S.route } }; go({ page: "tool", tool: "grades", part: "book", c, t }, { where: { view: "students", student: num, stFrom: "grades", stAcc: "", evalEd: "", groupEd: "" } }); },
     here: () => S.route.page === "offering" && S.route.c === c && S.route.t === t && curOwner() === o && document.body.contains(box),

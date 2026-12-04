@@ -759,7 +759,7 @@ function homePage() {
   document.title = [c.code, c.title].filter(Boolean).join(": ") || "Course page";
   if (!signed) {
     const desc = a.description ? `<div class="kh-lede hs-body">${markdown(a.description)}</div>` : "";
-    const ask = D.signInButton === false ? "" : `<div class="kh-ask"><span class="kh-ask-ic">${svg('<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/>')}</span><div><b>In the course?</b><span>${(D.tabs || []).some(x => x.open) ? `Anyone can see the Activities. Sign in with your school email for everything else: ${D.lite ? "the announcements and the discussion" : "announcements, evaluations, your marks and the discussion"}.` : "This course page is for students in the course. Sign in with your school email to see it."}</span></div><a class="hb-btn" href="${esc(D.signIn || D.lectern)}">Sign In</a></div>`;
+    const ask = D.signInButton === false ? "" : `<div class="kh-ask"><span class="kh-ask-ic">${svg('<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/>')}</span><div><b>In the course?</b><span>${(D.tabs || []).some(x => x.open) ? "Anyone can see the Activities. Sign in with your school email for everything else: announcements, evaluations, your marks and the discussion." : "This course page is for students in the course. Sign in with your school email to see it."}</span></div><a class="hb-btn" href="${esc(D.signIn || D.lectern)}">Sign In</a></div>`;
     return `<h1 class="kh-hi">${esc(c.title || c.code || "Course page")}</h1>${desc}${ask}${rest}`;
   }
   // Signed in: what the course is about first, then this week.
@@ -1288,7 +1288,9 @@ function header() {
   const USER = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>';
   const DOWN = '<svg class="hb-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
   const who = $("hb-who");
-  if (v.staff) {   // the teaching team: which view (a student's, or a visitor's), not an account
+  if (v.staff && D.lite) {   // a lite page looks the same to everyone: no views to switch between
+    who.innerHTML = `<a class="hb-acct" href="${esc(D.lectern)}">${USER}<span>Open in Lectern</span></a>`;
+  } else if (v.staff) {   // the teaching team: which view (a student's, or a visitor's), not an account
     const here = v.preview === "public" ? "public" : "student";
     who.innerHTML = `<div class="hb-acct-wrap"><button type="button" class="hb-acct hb-view" id="hb-acct" aria-haspopup="menu" aria-expanded="false"><span class="hb-view-l">Viewing as</span><span>${here === "public" ? "Public" : "Student"}</span>${DOWN}</button></div>`;
     const btn = $("hb-acct"); let menu = null;

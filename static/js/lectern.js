@@ -1164,15 +1164,20 @@ async function pagePart(c, t, edit) {
   try { v = await readAbout(c, t, o); } catch (e) { if (here()) box.innerHTML = `<p class="lt-note err">Couldn't read the course page's settings. ${esc(e.message)}</p>`; return; }
   if (!here()) return;
   const dis = edit ? "" : " disabled";
-  const tick = (k, title, line) => `<label class="lx-tick"><input type="checkbox" data-pg="${k}"${v.data[k] === true ? " checked" : ""}${dis}><b>${title}</b><span>${line}</span></label>`;
-  box.innerHTML = tick("lite", "Lite course page", "Only Announcements and Activities: for posting your own news and materials when the course is run somewhere else. No Evaluations, About, marks or requests on it.")
-    + tick("audit", "Allow auditing", "Anyone can see the Activities, signed in or not, but nothing else. Off: the course page is only for the students on the class list and the teaching team; anyone else sees its title and Sign in.");
-  const SAID = { lite: ["Lite course page: only Announcements and Activities.", "Full course page."], audit: ["Auditing allowed: anyone can see the Activities.", "Auditing off: the course page is only for people in the course."] };
-  box.querySelectorAll("[data-pg]").forEach(x => { x.onchange = () => {
+  const tick = (k, title, line, off) => `<label class="lx-tick${off ? " off" : ""}"><input type="checkbox" data-pg="${k}"${v.data[k] === true ? " checked" : ""}${off ? " disabled" : dis}><b>${title}</b><span>${line}</span></label>`;
+  const draw = () => {
+    box.innerHTML = tick("lite", "Lite course page", "Only Announcements and Activities, for anyone to see, with no signing in: for posting your own news and materials when the course is run somewhere else. No Evaluations, About, marks, requests or discussion on it.")
+      + tick("audit", "Allow auditing", v.data.lite === true ? "A lite course page is open to everyone already." : "Anyone can see the Activities, signed in or not, but nothing else. Off: the course page is only for the students on the class list and the teaching team; anyone else sees its title and Sign in.", v.data.lite === true);
+    wireTicks();
+  };
+  const SAID = { lite: ["Lite course page: Announcements and Activities, for everyone.", "Full course page."], audit: ["Auditing allowed: anyone can see the Activities.", "Auditing off: the course page is only for people in the course."] };
+  const wireTicks = () => box.querySelectorAll("[data-pg]").forEach(x => { x.onchange = () => {
     const k = x.dataset.pg; v.data[k] = x.checked;
     saveAboutSoon(c, t, o, v, `${x.checked ? "" : "No "}${k === "lite" ? "lite course page" : "auditing"}`);
     toast(SAID[k][x.checked ? 0 : 1]);
+    if (k === "lite") draw();
   }; });
+  draw();
 }
 
 // ── The teaching team: who else works on this offering, as instructor or TA ──

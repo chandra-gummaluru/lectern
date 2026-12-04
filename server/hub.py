@@ -13,7 +13,7 @@ below, which leaves out the tabs a viewer may not see.
 
 Tabs: every part of the course page is for signed-in people; someone who isn't sees its title and a Sign in
 button. With Allow auditing (about.json's "audit"), they also see the Activities, and nothing else.
-A lite page (about.json's "lite") has only Announcements and Activities: no Evaluations, About, marks or requests.
+A lite page (about.json's "lite") has only Announcements and Activities, for everyone: no signing in at all.
 (course.json's older "tabs" setting is ignored.) "Signed in" means someone with
 a part in this offering: its owner and teaching team (Lectern accounts), and students on its class list
 signed in to this course page (students.py: email and a one-time code).
@@ -179,17 +179,17 @@ def lectures_of(owner_id, course, term):
     return d if isinstance(d, dict) and isinstance(d.get("weeks"), list) else None
 
 
-def sign_in_shown(page):
+def sign_in_shown(page, lite=False):
     """The course page has a Sign in button only when something on it is for enrolled students (a part set to
-    enrolled, like My Requests): with everything public or hidden, there's nothing to sign in for."""
-    return any(v == "signed-in" for v in visibility(page or {}).values())
+    enrolled, like My Requests): with everything public or hidden (a lite page), there's nothing to sign in for."""
+    return any(v == "signed-in" for v in visibility(page or {}, lite=lite).values())
 
 
 def discussions_off(owner_id, course, term):
     """Discussion is off for the whole course page when it has no Sign in button (sign_in_shown): without a
     way to sign in, no one in the course could take part."""
     page = page_data(owner_id, course, term)
-    return bool(page) and not sign_in_shown(page)
+    return lite(owner_id, course, term) or (bool(page) and not sign_in_shown(page))
 
 
 def closed_discussions(owner_id, course, term):
@@ -404,8 +404,8 @@ def auditing(owner_id, course, term):
 
 def lite(owner_id, course, term):
     """A lite course page (Lectern → the offering → Course Page; about.json's "lite"): only Announcements and
-    Activities, for an instructor who posts their own news and materials in a course run elsewhere. No
-    Evaluations, About (team, calendar, rules), marks or requests on it."""
+    Activities, for an instructor who posts their own news and materials in a course run elsewhere. It's for
+    everyone, with no signing in: no Evaluations, About (team, calendar, rules), marks, requests or discussion."""
     return (about_of(owner_id, course, term) or {}).get("lite") is True
 
 
@@ -414,12 +414,12 @@ LITE_OFF = ("evaluations", "about", "accommodations")
 
 def visibility(page, audit=False, lite=False):
     """Who sees each part: people in the course (signed in), every part; anyone else, nothing, or with
-    auditing allowed, the Activities. A lite page has only Announcements and Activities (the rest "off")."""
+    auditing allowed, the Activities. A lite page has only Announcements and Activities, for everyone (the rest "off")."""
     vis = dict(DEFAULT_VIS)
     if audit:
         vis["lectures"] = "public"
     if lite:
-        vis.update({t: "off" for t in LITE_OFF})
+        vis = {t: "off" if t in LITE_OFF else "public" for t in vis}
     return vis
 
 
@@ -749,6 +749,8 @@ def hub_api(handle, course, term):
     preview = (("public" if as_ == "public" else "student") if role in STAFF else False)
     signed = bool(role) and preview != "public"
     audit, is_lite = auditing(o["id"], course, term), lite(o["id"], course, term)
+    if is_lite and role == "student":   # a lite page has no signing in: a student is a visitor like anyone else
+        role, student = None, None
     vis = visibility(page, audit, is_lite)
     year = year_of(page, term)
     about = about_of(o["id"], course, term)
@@ -922,8 +924,8 @@ def hub_api(handle, course, term):
         closed=sorted(closed_discussions(o["id"], course, term)),
         lectern=app_url(), signIn=f"/c/{o['handle']}/{offering}/sign-in",
         # The header's Sign in button: there when something on the page is for enrolled students (sign_in_shown).
-        signInButton=sign_in_shown(page),
+        signInButton=sign_in_shown(page, is_lite),
         # No Sign in button, no discussions: none on the course page at all.
-        discussion=sign_in_shown(page),
+        discussion=sign_in_shown(page, is_lite),
         pages=f"{pages_base()}{o['handle']}/{offering}/",
     )

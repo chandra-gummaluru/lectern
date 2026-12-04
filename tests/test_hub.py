@@ -365,15 +365,18 @@ def test_the_calendars_changes_are_on_the_course_page(client, user, anon):
         assert [e["id"] for e in v["data"]["about"]["calendar"]["events"]] == ["e"]   # a visitor: not a section's own
 
 
-def test_a_lite_course_page_has_only_announcements_and_activities(client, user, anon):
-    """Lite course page (about.json's "lite"): Announcements and Activities only; no Evaluations, About, marks or
-    requests (the requests' API refuses too). Auditing still opens its Activities to visitors."""
+def test_a_lite_course_page_has_only_announcements_and_activities_for_everyone(client, user, anon):
+    """Lite course page (about.json's "lite"): Announcements and Activities, for anyone, with no signing in: no
+    Evaluations, About, marks, requests or discussion, no Sign in button, and the sign-in page and codes are gone."""
     publish(user)
     r = store.Repo(user["id"], "priv")
     r.commit({"csc258/f26/about.json": json.dumps({"format": "lectern-about/2", "title": "Computer Organization", "description": "Gates.", "lite": True}).encode()}, "seed", r.head())
-    j = client.get("/api/hub/chandra/csc258/f26").get_json()
-    assert [t["id"] for t in j["tabs"]] == ["week", "announcements", "lectures"] and j["lite"] is True
+    j = anon.get("/api/hub/chandra/csc258/f26").get_json()
+    assert [(t["id"], t["visibility"], t["open"]) for t in j["tabs"]] == [("week", "public", True), ("announcements", "public", True), ("lectures", "public", True)]
     assert set(j["data"]) == {"week", "announcements", "lectures"} and "Gates." not in json.dumps(j["data"])
+    assert j["lite"] is True and j["signInButton"] is False and j["discussion"] is False
+    assert client.get("/api/hub/chandra/csc258/f26").get_json()["data"].keys() == j["data"].keys()
     assert anon.get("/api/hub/chandra/csc258/f26/accommodation?e=mt").status_code == 404
-    audit(user)
-    assert set(anon.get("/api/hub/chandra/csc258/f26").get_json()["data"]) == {"lectures"}
+    assert anon.get("/c/chandra/csc258/f26/sign-in").status_code == 302
+    assert anon.post("/api/hub/chandra/csc258/f26/code", json={"email": "maya@utoronto.ca"}, headers=H).status_code == 404
+    assert anon.get("/api/hub/chandra/csc258/f26/discussion?t=act:x").status_code in (401, 403, 404)

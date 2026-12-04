@@ -25,7 +25,7 @@ import secrets
 import threading
 import time
 
-from flask import Blueprint, abort, g, jsonify, make_response, render_template, request
+from flask import Blueprint, abort, g, jsonify, make_response, redirect, render_template, request
 
 from . import db, mailer, security as sec
 from .auth import Refusal, body, handles, ip, limiter, signed_in, text
@@ -90,6 +90,12 @@ def _offering(handle, course, term):
     if not o or o["disabled"]:
         raise Refusal(404, "No such course offering.")
     return o, f"{course}/{term}"
+
+
+def _not_lite(o, course, term):
+    from .hub import lite
+    if lite(o["id"], course, term):
+        raise Refusal(404, "This course page has no signing in.")
 
 
 def _staff(owner, course, term, lead=True):
@@ -224,6 +230,9 @@ def sign_in_page(handle, course, term):
         abort(404)
     if page_or_blank(o["id"], course, term) is None:
         abort(404)
+    from .hub import lite
+    if lite(o["id"], course, term):   # a lite course page has no signing in
+        return redirect(f"/c/{o['handle']}/{off}/")
     return render_template("hub-signin.html", course=course_name(o["id"], course, term), api=f"/api/hub/{o['handle']}/{off}", back=f"/c/{o['handle']}/{off}/")
 
 
@@ -231,6 +240,7 @@ def sign_in_page(handle, course, term):
 @handles
 def send_code(handle, course, term):
     o, off = _offering(handle, course, term)
+    _not_lite(o, course, term)
     e = norm(text(body(), "email"))
     if not _EMAIL.match(e):
         raise Refusal(400, "Enter your email address.")
@@ -301,6 +311,7 @@ def check_confirm_code(owner_id, off, email, code):
 @handles
 def verify(handle, course, term):
     o, off = _offering(handle, course, term)
+    _not_lite(o, course, term)
     d = body()
     e, code = norm(text(d, "email")), _code_in(d.get("code"))
     _limit("verify-ip", ip())

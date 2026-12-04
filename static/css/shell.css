@@ -1095,6 +1095,7 @@ blockquote.lt-req-body { padding: 10px 14px; border-radius: 8px; background: var
 .lx-tick input { grid-row: span 2; align-self: start; margin: 4px 0 0; width: 16px; height: 16px; accent-color: var(--home-ink); }
 .lx-tick b { font-weight: 600; }
 .lx-tick span { grid-column: 2; font-size: 13px; color: var(--home-ink-3); }
+.lx-tick.off { cursor: default; opacity: .55; }   /* a tick that does nothing just now (Allow auditing, on a lite page) */
 
 /* An editor's head with a kicker: a small icon (or week circle) beside the kicker, the title under them,
    flush left (as the course page's pages); its status and buttons on the right. */

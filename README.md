@@ -17,7 +17,7 @@ Lectern is one place to run a course. For each course offering (a course in one 
 
 ## Who sees what
 
-- **Your course page** is the only thing that's ever published. You decide which of its tabs anyone can see and which need a sign-in.
+- **Your course page** is the only thing that's ever published, and only your students and teaching team can see it once signed in. Anyone else sees the course's title and a Sign in button. To let people audit, tick **Allow auditing** in the offering's Students section: then anyone can see the Activities (signed in or not), but nothing else.
 - **Grades, exams and accommodation requests** are private. Only you and the teaching team you've added can see them.
 - **Students** sign in to the course page with their email and a one-time code. They see their own requests, never anyone else's or the gradebook.
 

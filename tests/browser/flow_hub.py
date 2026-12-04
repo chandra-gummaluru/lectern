@@ -5,7 +5,7 @@
    (What's on the page is made in Lectern's parts: flow_lectures.py, flow_parts.py, flow_team.py,
    flow_evalfiles.py.)
 2. An older page (info.html only) opens, and saving it makes its course.json.
-3. A visitor: the published address leads to the hub; Lectures is locked.
+3. A visitor: the published address leads to the hub; everything is locked (with Allow auditing, not Activities).
 4. The owner sees everything, with the staff bar; on a phone the page doesn't scroll sideways.
 Asserts as it goes; screenshots in shots/.
 
@@ -72,7 +72,7 @@ def main():
         assert made and json.loads(made)["page"]["sections"], "no course.json for the older page"
         print("2 older page saved as course.json")
 
-        # 3. A visitor: the published address leads to the hub; every part is open (only requests need signing in).
+        # 3. A visitor: the published address leads to the hub: the course's title and Sign in, every part locked.
         v = browser("visitor")
         v.goto(srv.base + "p/chandra/csc258/f26/info.html")
         v.wait_for_selector(".kh-hi")
@@ -81,21 +81,27 @@ def main():
         assert links == HOME, links
         assert v.inner_text(".kh-hi") == "Computer Organization" and v.query_selector(".kh-ask"), "the visitor's home: the course, and In the course? Sign In"
         v.wait_for_timeout(700); v.screenshot(path=f"{OUT}/164-hub-home-visitor.png", full_page=True)
-        assert not v.query_selector(".kh-tile .kl-lock"), "a part of the course page is locked for a visitor"   # (everything's public)
-        v.goto(srv.base + "c/chandra/csc258/f26/#activities")
+        assert len(v.query_selector_all(".kh-tile .kl-lock")) == len(HOME), "a part of the course page is open to a visitor"
+        v.goto(srv.base + "c/chandra/csc258/f26/#about"); v.reload()
+        v.wait_for_selector(".hb-locked")
+        # With Allow auditing (about.json's "audit"): the Activities, and nothing else.
+        about = json.loads(srv.text("priv", "csc258/f26/about.json") or "{}")
+        srv.put("priv", {"csc258/f26/about.json": json.dumps({**about, "audit": True})})
+        v.goto(srv.base + "c/chandra/csc258/f26/#activities"); v.reload()
         v.wait_for_selector(".kh-wh")
-        v.goto(srv.base + "c/chandra/csc258/f26/#about")
-        expect(v.locator(".ab-desc")).to_contain_text("From transistors to processors")   # on About the Course
-        assert v.locator("#hb-desc").count() == 0                                          # not in the header
-        print("3 visitor: everything open, about shown")
+        v.goto(srv.base + "c/chandra/csc258/f26/#about"); v.reload()
+        v.wait_for_selector(".hb-locked")
+        srv.put("priv", {"csc258/f26/about.json": json.dumps({**about, "audit": False})})
+        print("3 visitor: everything locked; auditing: the Activities only")
 
         # 4. The owner on the hub, and a phone.
         me.goto(srv.base + "c/chandra/csc258/f26/#lectures")
         me.wait_for_selector(".kh-wh")
         assert me.locator(".hb-staff").is_hidden(), "the teaching team's banner is back"; expect(me.locator("#hb-acct")).to_contain_text("Student")
+        srv.put("priv", {"csc258/f26/about.json": json.dumps({**about, "audit": True})})   # (a visitor on a phone: the Activities)
         ph = browser("phone", 390)
-        ph.goto(srv.base + "c/chandra/csc258/f26/#about")
-        ph.wait_for_selector(".hb-person")
+        ph.goto(srv.base + "c/chandra/csc258/f26/#activities")
+        ph.wait_for_selector(".kh-wh")
         assert ph.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), "page scrolls sideways"
         print("4 owner: no banner, Viewing as Student; phone: no sideways scroll")
         b.close()

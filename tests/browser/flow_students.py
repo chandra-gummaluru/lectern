@@ -108,7 +108,7 @@ def main():
         me.keyboard.press("Control+s"); me.wait_for_timeout(2500)
         pol = json.loads(srv.text("pub", "csc258/f26/course.json"))["page"]["scheme"]["policies"]
         assert [x["show"] for x in pol if x["id"] == "round"] == [True], pol
-        hub = b.new_context().new_page(); hub.goto(srv.base + "c/chandra/csc258/f26/#about"); hub.wait_for_selector(".hs-head h1")
+        hub = me.context.new_page(); hub.goto(srv.base + "c/chandra/csc258/f26/#about")   # (the owner: About is for people in the course); hub.wait_for_selector(".hs-head h1")
         expect(hub.locator(".hb-main")).to_contain_text("rounded to the nearest whole percent")
         hub.close()
         print("3 the gradebook shows them; its settings are the grade rules, and the course page gets them on save")

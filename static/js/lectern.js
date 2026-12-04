@@ -995,7 +995,7 @@ async function readAbout(c, t, o = curOwner()) {
   return v;
 }
 let aboutTimer = 0, aboutSaving = null, aboutAgain = null;
-function saveAboutSoon(c, t, o, v) {
+function saveAboutSoon(c, t, o, v, msg = "Title and description") {
   const el = $("#lt-about-st"); if (el) { el.textContent = "Saving…"; el.classList.remove("bad"); }
   clearTimeout(aboutTimer);
   aboutTimer = setTimeout(async function save() {
@@ -1003,7 +1003,7 @@ function saveAboutSoon(c, t, o, v) {
     aboutSaving = (async () => {
       const st = () => $("#lt-about-st");
       try {
-        v.sha = await Store.writeText(area(Store.PRIV, o), `${c}/${t}/about.json`, JSON.stringify(v.data, null, 1) + "\n", "Title and description", v.sha);
+        v.sha = await Store.writeText(area(Store.PRIV, o), `${c}/${t}/about.json`, JSON.stringify(v.data, null, 1) + "\n", msg, v.sha);
         if (st()) st().textContent = "";
       } catch (e) {
         if (st()) { st().textContent = "Not saved"; st().classList.add("bad"); }
@@ -1164,6 +1164,8 @@ function studentsPart(c, t) {
     groups: () => readGroups(Store, area(Store.PRIV, o), c, t).then(x => x.data.groups),
     groupIds: names => groupIdsFor(Store, area(Store.PRIV, o), c, t, names),
     groupsChanged: () => groupsPart(c, t),
+    // Allow auditing (about.json's "audit"): visitors see the course page's Activities, and nothing else.
+    audit: { get: () => readAbout(c, t, o).then(v => v.data.audit === true), set: on => readAbout(c, t, o).then(v => { v.data.audit = !!on; saveAboutSoon(c, t, o, v, on ? "Allow auditing" : "Don't allow auditing"); }) },
     // A student's own page, in the gradebook (their marks, accommodations, notes; dropping or deleting them).
     openStudent: num => { S.studentFrom = { num: String(num), route: { ...S.route } }; go({ page: "tool", tool: "grades", part: "book", c, t }, { where: { view: "students", student: num, stFrom: "grades", stAcc: "", evalEd: "", groupEd: "" } }); },
     here: () => S.route.page === "offering" && S.route.c === c && S.route.t === t && curOwner() === o && document.body.contains(box),

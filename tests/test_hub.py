@@ -26,6 +26,15 @@ def with_tabs(**tabs):
     return page
 
 
+def audit(user, on=True, path="csc258/f26"):
+    """Allow auditing (Lectern → the offering → Students): about.json's "audit"."""
+    r = store.Repo(user["id"], "priv")
+    raw = r.read(f"{path}/about.json")
+    a = json.loads(raw) if raw else {"format": "lectern-about/2", "title": "", "description": ""}
+    a["audit"] = on
+    r.commit({f"{path}/about.json": json.dumps(a).encode()}, "audit", r.head())
+
+
 @pytest.fixture()
 def anon():
     return app.test_client()
@@ -35,11 +44,12 @@ def test_the_hub_page_and_its_api(client, user, anon):
     publish(user)
     r = anon.get("/c/chandra/csc258/f26/")
     assert r.status_code == 200 and b"/static/js/hub.js" in r.data
-    j = anon.get("/api/hub/chandra/csc258/f26").get_json()
+    v = anon.get("/api/hub/chandra/csc258/f26").get_json()
+    assert v["viewer"] == {"signedIn": False, "role": None, "name": "", "first": "", "staff": False, "preview": False, "staffRole": None}
+    j = client.get("/api/hub/chandra/csc258/f26").get_json()   # (the teaching team, seeing it as a student)
     assert j["course"]["code"] == "CSC258" and j["course"]["year"] == 2026
     assert [t["id"] for t in j["tabs"]] == ["week", "announcements", "lectures", "evaluations", "about", "accommodations"]
-    assert set(j["data"]) == {"week", "announcements", "lectures", "evaluations", "about"}
-    assert j["viewer"] == {"signedIn": False, "role": None, "name": "", "first": "", "staff": False, "preview": False, "staffRole": None}
+    assert set(j["data"]) == {"week", "announcements", "lectures", "evaluations", "about", "accommodations"}
     # The page's old contact and meeting-time tables aren't shown: the teaching team's sections and times are.
     assert not [s for s in j["data"]["about"]["sections"] if s["type"] != "text"]
     weeks = j["data"]["week"]["weeks"]
@@ -66,14 +76,25 @@ def test_the_published_address_leads_to_the_hub(client, user, anon):
     assert anon.get("/p/chandra/csc258/f26/course.json").status_code == 404
 
 
-def test_everything_is_public_but_a_students_own_requests(client, user, anon):
-    publish(user, with_tabs(lectures="signed-in", announcements="off", accommodations="public"))   # (the old setting: ignored)
+def test_only_people_in_the_course_see_it_unless_auditing_is_allowed(client, user, anon):
+    """Not signed in: the course's title and a Sign in button, nothing else. With Allow auditing (about.json's
+    "audit"), the Activities too, and still nothing else. Signed in: everything."""
+    publish(user, with_tabs(lectures="public", announcements="public", accommodations="public"))   # (the old setting: ignored)
+    j = anon.get("/api/hub/chandra/csc258/f26").get_json()
+    assert all(t["visibility"] == "signed-in" and not t["open"] for t in j["tabs"])
+    assert j["data"] == {} and j["signInButton"] is True and j["audit"] is False
+    assert j["course"]["code"] == "CSC258"
+    audit(user)
     j = anon.get("/api/hub/chandra/csc258/f26").get_json()
     vis = {t["id"]: (t["visibility"], t["open"]) for t in j["tabs"]}
-    assert vis["lectures"] == ("public", True) and vis["announcements"] == ("public", True) and vis["about"] == ("public", True)
-    assert vis["accommodations"] == ("signed-in", False)
-    assert "lectures" in j["data"] and "announcements" in j["data"]
-    assert j["signInButton"] is True
+    assert vis["lectures"] == ("public", True) and all(v == ("signed-in", False) for k, v in vis.items() if k != "lectures")
+    assert set(j["data"]) == {"lectures"} and j["audit"] is True
+    assert "Welcome to CSC258!" not in json.dumps(j)   # (an announcement: not for auditors)
+    # The teaching team's "See it as a visitor" is an auditor's view, too; signed in, everything.
+    assert set(client.get("/api/hub/chandra/csc258/f26?as=public").get_json()["data"]) == {"lectures"}
+    assert "announcements" in client.get("/api/hub/chandra/csc258/f26").get_json()["data"]
+    audit(user, False)
+    assert anon.get("/api/hub/chandra/csc258/f26").get_json()["data"] == {}
 
 
 def test_the_teaching_team_sees_it_as_a_student_or_a_visitor(client, user, anon):
@@ -103,7 +124,7 @@ def test_hidden_sections_and_bad_links(client, user, anon):
             s["hidden"] = True
     page["sections"][0]["weeks"][1]["cards"][0]["files"] = [{"label": "x", "url": ""}, {"label": "Slides", "url": "lec.pdf"}]
     publish(user, page)
-    j = anon.get("/api/hub/chandra/csc258/f26").get_json()
+    j = client.get("/api/hub/chandra/csc258/f26").get_json()
     assert not [s for s in j["data"]["about"]["sections"] if s["type"] == "table"]
     assert j["data"]["lectures"]["weeks"][1]["cards"][0]["files"] == [{"label": "Slides", "url": "lec.pdf"}]
     assert j["pages"].endswith("/p/chandra/csc258/f26/")
@@ -114,7 +135,7 @@ def test_junk_course_json(client, user, anon):
     p.commit({"csc258/f26/course.json": b"not json"}, "seed", p.head())
     assert anon.get("/api/hub/chandra/csc258/f26").status_code == 404
     p.commit({"csc258/f26/course.json": json.dumps({"page": {"title": "x", "sections": [{"type": "schedule", "weeks": [7, None, {"cards": "no"}]}, "junk"]}}).encode()}, "seed", p.head())
-    j = anon.get("/api/hub/chandra/csc258/f26").get_json()
+    j = client.get("/api/hub/chandra/csc258/f26").get_json()
     assert j["data"]["lectures"]["weeks"][0]["cards"] == []
 
 
@@ -125,7 +146,7 @@ def test_about_has_the_description_team_and_the_gradebooks_rules(client, user, a
     page["scheme"] = dict(page.get("scheme") or {}, policies=[{"id": "fail:1", "title": "Automatic Fail", "text": "Below 40% on the exam: at most 47%.", "show": True},
                                                             {"id": "round", "title": "Rounding", "text": "Rounded up.", "show": False}])
     publish(user, page)
-    a = anon.get("/api/hub/chandra/csc258/f26").get_json()["data"]["about"]
+    a = client.get("/api/hub/chandra/csc258/f26").get_json()["data"]["about"]
     assert a["rules"] == [{"title": "Automatic Fail", "text": "Below 40% on the exam: at most 47%."}]
     # The page's own sections and policies aren't shown any more: only the description, the team and the rules.
     assert a["sections"] == [] and a["policies"] == [] and "Secret" not in json.dumps(a)
@@ -133,7 +154,7 @@ def test_about_has_the_description_team_and_the_gradebooks_rules(client, user, a
 
 def test_evaluations_dont_point_at_the_old_request_form(client, user, anon):
     publish(user)
-    assert "request" not in anon.get("/api/hub/chandra/csc258/f26").get_json()["data"]["evaluations"]
+    assert "request" not in client.get("/api/hub/chandra/csc258/f26").get_json()["data"]["evaluations"]
 
 
 def test_evaluation_files_come_from_the_gradebook(client, user, anon):
@@ -143,7 +164,7 @@ def test_evaluation_files_come_from_the_gradebook(client, user, anon):
     book = {"evals": [{"id": "mt", "name": "Midterm", "files": [{"label": "Practice", "url": "https://example.edu/mt.pdf"}, {"label": "Empty", "url": ""}]},
                       {"id": "a1", "name": "A1"}], "students": [{"num": "1", "first": "Secret", "last": "Student"}], "marks": {"1": {"mt": {"pts": 3}}}}
     r = store.Repo(user["id"], "priv"); r.commit({"csc258/f26/grades.json": json.dumps(book).encode()}, "seed", r.head())
-    j = anon.get("/api/hub/chandra/csc258/f26").get_json()
+    j = client.get("/api/hub/chandra/csc258/f26").get_json()
     assert j["data"]["evaluations"]["files"] == {"mt": [{"label": "Practice", "url": "https://example.edu/mt.pdf"}, {"label": "Old practice", "url": "https://example.edu/old.pdf"}]}
     assert "Secret" not in json.dumps(j)
 
@@ -156,7 +177,7 @@ def test_lectures_come_from_the_lectures_part(client, user, anon):
         {"id": "b", "isBreak": True, "text": "Reading Week"},
         {"id": "c", "label": "Week 2", "start": "2026-09-14", "end": "2026-09-18", "cards": []}]}
     r = store.Repo(user["id"], "priv"); r.commit({"csc258/f26/lectures.json": json.dumps(lec).encode()}, "seed", r.head())
-    j = anon.get("/api/hub/chandra/csc258/f26").get_json()
+    j = client.get("/api/hub/chandra/csc258/f26").get_json()
     weeks = j["data"]["lectures"]["weeks"]
     assert [w["label"] for w in weeks] == ["Week 1", "Reading Week", "Week 2"]
     assert weeks[0]["dates"] == "Sept 7 – 11" and weeks[0]["cards"][0]["title"] == "Transistors"
@@ -174,26 +195,26 @@ def test_the_teaching_team_on_the_course_page(client, user, anon):
     info = {"people": {str(user["id"]): {"office": "BA 4010", "times": [{"kind": "lecture", "section": "LEC0101", "day": 1, "start": "10:00", "end": "11:00", "where": "BA 1170"}]},
                        str(tu["id"]): {"email": "alan@cs.example.edu", "times": [{"kind": "office", "day": "4", "start": "11:00", "end": "12:00", "where": "BA 3201"}]}}}
     r = store.Repo(user["id"], "priv"); r.commit({"csc258/f26/team.json": json.dumps(info).encode()}, "seed", r.head())
-    team = anon.get("/api/hub/chandra/csc258/f26").get_json()["data"]["about"]["team"]
+    team = client.get("/api/hub/chandra/csc258/f26").get_json()["data"]["about"]["team"]
     assert [(p["name"], p["role"], p["email"]) for p in team] == [("Chandra Gummaluru", "instructor", "chandra@utoronto.ca"), ("ALAN", "ta", "alan@cs.example.edu")]
     # Without an email on their page, a member's account email isn't shown (only the owner's is).
     del info["people"][str(tu["id"])]["email"]
     r.commit({"csc258/f26/team.json": json.dumps(info).encode()}, "seed", r.head())
-    team2 = anon.get("/api/hub/chandra/csc258/f26").get_json()["data"]["about"]["team"]
+    team2 = client.get("/api/hub/chandra/csc258/f26").get_json()["data"]["about"]["team"]
     assert [p["email"] for p in team2] == ["chandra@utoronto.ca", ""] and "alan@utoronto.ca" not in json.dumps(team2)
     info["people"][str(tu["id"])]["email"] = "alan@cs.example.edu"
     r.commit({"csc258/f26/team.json": json.dumps(info).encode()}, "seed", r.head())
     assert team[0]["times"][0]["section"] == "LEC0101" and team[1]["times"][0]["day"] == 4
     info["people"][str(tu["id"])]["show"] = False
     r.commit({"csc258/f26/team.json": json.dumps(info).encode()}, "seed", r.head())
-    assert len(anon.get("/api/hub/chandra/csc258/f26").get_json()["data"]["about"]["team"]) == 1
+    assert len(client.get("/api/hub/chandra/csc258/f26").get_json()["data"]["about"]["team"]) == 1
 
 
 def test_announcements_come_from_the_announcements_part(client, user, anon):
     publish(user)
     items = [{"id": "a", "title": "Midterm rooms", "date": "Oct 28, 2026, 09:00", "body": "EX 100"}, {"id": "b", "title": "", "body": ""}]
     r = store.Repo(user["id"], "priv"); r.commit({"csc258/f26/announcements.json": json.dumps({"items": items}).encode()}, "seed", r.head())
-    got = anon.get("/api/hub/chandra/csc258/f26").get_json()["data"]["announcements"]["items"]
+    got = client.get("/api/hub/chandra/csc258/f26").get_json()["data"]["announcements"]["items"]
     assert [(a["title"], a["week"]) for a in got] == [("Midterm rooms", "Week 7")]   # Oct 28 is in Week 7; the course page's own aren't shown
 
 
@@ -206,16 +227,17 @@ def test_the_offerings_title_and_description(client, user, anon):
     # The title is the offering's; the code, term and school come from the offering and this Lectern.
     assert j["course"]["title"] == "Computer Organization!" and j["course"]["code"] == "CSC258" and j["course"]["term"] == "Fall 2026"
     assert j["course"]["school"] == "University of Toronto"
-    # About is for everyone (an old setting, Overview's, doesn't change that).
-    assert anon.get("/api/hub/chandra/csc258/f26").get_json()["data"]["about"]["description"] == "Gates to CPUs."
+    # A visitor gets the title, but not the description (About is for people in the course).
+    v = anon.get("/api/hub/chandra/csc258/f26").get_json()
+    assert v["course"]["title"] == "Computer Organization!" and "Gates to CPUs." not in json.dumps(v)
 
 
 def test_an_offering_made_in_lectern_has_a_course_page_without_course_json(client, user, anon):
     r = store.Repo(user["id"], "priv")
     r.commit({"csc369/f26/about.json": json.dumps({"format": "lectern-about/2", "title": "Operating Systems", "description": ""}).encode()}, "seed", r.head())
     assert anon.get("/c/chandra/csc369/f26/").status_code == 200
-    j = anon.get("/api/hub/chandra/csc369/f26").get_json()
-    assert j["course"]["title"] == "Operating Systems" and all(t["open"] for t in j["tabs"] if t["id"] != "accommodations")
+    j = client.get("/api/hub/chandra/csc369/f26").get_json()
+    assert j["course"]["title"] == "Operating Systems" and all(t["open"] for t in j["tabs"])
     assert anon.get("/c/chandra/csc369/f26/sign-in").status_code == 200
     assert anon.get("/c/chandra/nothing/f26/").status_code == 404
 
@@ -232,11 +254,12 @@ def test_an_activity_or_announcement_for_one_activity_group(client, user, anon):
                                                             {"id": "2", "title": "For 0101", "date": "Sep 8, 2026, 09:00", "body": "x", "group": "g1"},
                                                             {"id": "3", "title": "About the 0101 lecture", "date": "Sep 8, 2026, 09:00", "body": "x", "on": "act:y"}]}
     r = store.Repo(user["id"], "priv"); r.commit({"csc258/f26/lectures.json": json.dumps(lec).encode(), "csc258/f26/announcements.json": json.dumps(ann).encode()}, "seed", r.head())
+    audit(user)   # (a visitor sees the Activities)
     j = anon.get("/api/hub/chandra/csc258/f26").get_json()
     assert [c["title"] for c in j["data"]["lectures"]["weeks"][0]["cards"]] == ["Gates"]
-    assert [a["title"] for a in j["data"]["announcements"]["items"]] == ["For all"]
     j = client.get("/api/hub/chandra/csc258/f26").get_json()   # the teaching team sees it as a typical student: not a section's own
     assert [c["title"] for c in j["data"]["lectures"]["weeks"][0]["cards"]] == ["Gates"]
+    assert [a["title"] for a in j["data"]["announcements"]["items"]] == ["For all"]
     assert [t["title"] for t in j["tabs"]][2] == "Activities"
 
 
@@ -263,7 +286,7 @@ def test_a_scheduled_announcement_waits_for_its_date(client, user, anon):
                                                             {"id": "later", "title": "Scheduled", "date": "Sep 8, 2099, 09:00", "body": "x"},
                                                             {"id": "nodate", "title": "No date", "body": "x"}]}
     r = store.Repo(user["id"], "priv"); r.commit({"csc258/f26/announcements.json": json.dumps(ann).encode()}, "seed", r.head())
-    for who in (anon, client):
+    for who in (client,):
         got = [a["title"] for a in who.get("/api/hub/chandra/csc258/f26").get_json()["data"]["announcements"]["items"]]
         assert "Posted" in got and "No date" in got and "Scheduled" not in got
     assert "Scheduled" not in json.dumps(anon.get("/api/hub/chandra/csc258/f26").get_json())
@@ -311,6 +334,7 @@ def test_an_activitys_files_wait_for_their_release(client, user, anon):
             {"id": "past", "kind": "lecture", "title": "Past", "release": "2020-01-11", "files": [{"label": "Slides", "url": "https://example.edu/past.pdf"}]},
             {"id": "none", "kind": "lecture", "title": "Always", "files": [{"label": "Slides", "url": "https://example.edu/always.pdf"}]}]}]}
     r = store.Repo(user["id"], "priv"); r.commit({"csc258/f26/lectures.json": json.dumps(lec).encode()}, "seed", r.head())
+    audit(user)   # (a visitor sees the Activities)
     j = anon.get("/api/hub/chandra/csc258/f26").get_json()
     cards = {c["id"]: c for c in j["data"]["lectures"]["weeks"][0]["cards"]}
     assert "example.edu/later.pdf" not in json.dumps(j)                  # not yet: no files anywhere

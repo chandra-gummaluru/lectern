@@ -71,16 +71,16 @@ const IDCARD = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strok
 const ui = {};   // per offering: what's typed in Find a student
 
 export async function studentsCard(ctx, c, t) {
-  const { box, esc, toast, modal, confirmBox, Store, area, api, owner, lead, ICON, here, gradebook, changedBook, termName, openStudent, groups, groupIds } = ctx;
+  const { box, esc, toast, modal, confirmBox, Store, area, api, owner, lead, ICON, here, gradebook, changedBook, termName, openStudent, groups, groupIds, audit } = ctx;
   const path = `${c}/${t}/grades.json`, repo = area(Store.PRIV), key = `${owner}/${c}/${t}`;
   const base = `/api/students/${encodeURIComponent(owner)}/${encodeURIComponent(c)}/${encodeURIComponent(t)}`;
   const st = (ui[key] = ui[key] || { find: "" });
-  let book = null, info = null, G = [];   // G: the sections (a student is in one of each type)
+  let book = null, info = null, G = [], audits = false;   // G: the sections (a student is in one of each type); audits: Allow auditing
 
   async function load() {
     try {
-      const [f, d, g] = await Promise.all([Store.readFile(repo, path), api(base), groups ? groups().catch(() => []) : []]);
-      book = f ? JSON.parse(f.text) : null; info = d; G = g || [];
+      const [f, d, g, au] = await Promise.all([Store.readFile(repo, path), api(base), groups ? groups().catch(() => []) : [], audit ? audit.get().catch(() => false) : false]);
+      book = f ? JSON.parse(f.text) : null; info = d; G = g || []; audits = au;
       // The gradebook open with changes not saved yet (a student dropped or deleted there): its copy.
       const gb = gradebook(); if (gb && gb.api && gb.api.state().path === path && gb.api.state().unsaved) book = gb.api.book();
     } catch (e) { if (here()) box.innerHTML = `<p class="lt-note err">Couldn't read the class list. ${esc(e.message)}</p>`; return; }
@@ -127,6 +127,7 @@ export async function studentsCard(ctx, c, t) {
     const fields = "";   // (what each student has is set when the offering is made)
 
     box.innerHTML = `<div class="lt-st-head"><p class="lt-part-text">The class list: each student here can sign in to the course page, with their email and a code it emails them, and the gradebook has them for marks.</p></div>
+      ${audit ? `<label class="lx-tick lt-st-audit"><input type="checkbox" id="st-audit"${audits ? " checked" : ""}${lead ? "" : " disabled"}><b>Allow auditing</b><span>Anyone can see the course page's Activities, signed in or not, but nothing else on it. Off: the course page is only for the students here and the teaching team; anyone else sees its title and Sign in.</span></label>` : ""}
       ${held ? `<p class="lt-note lt-st-note">${UNSAVED}</p>` : ""}
       ${lead && !info.email ? `<p class="lt-note lt-st-note">Email isn't set up on this server, so Lectern can't email students their link or a sign-in code.</p>` : ""}
       ${fields}
@@ -165,6 +166,8 @@ export async function studentsCard(ctx, c, t) {
     const find = $("#st-find"); if (find) find.oninput = () => { st.find = find.value; filter(); };
     box.querySelectorAll("[data-st-open]").forEach(x => { x.onclick = () => openStudent(x.dataset.stOpen); });
     if (!lead) return;
+    const au = $("#st-audit");
+    if (au) au.onchange = () => { audits = au.checked; audit.set(audits); toast(audits ? "Auditing allowed: anyone can see the Activities." : "Auditing off: the course page is only for people in the course."); };
     // What each student has: each change saves.
     const saveF = fn => run(b => { b.fields = fieldsOf(b); return fn(b.fields); }, "Student fields");
     const taken = (label, not) => /^\s*e-?mail( address)?\s*$/i.test(label) || /^(first|last) ?name$/i.test(label) || fieldsOf(book).custom.some(f => f.id !== not && f.label.toLowerCase() === label.toLowerCase());

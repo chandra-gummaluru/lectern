@@ -789,6 +789,7 @@ blockquote.lt-req-body { padding: 10px 14px; border-radius: 8px; background: var
 /* Teaching Team and Students: the buttons beside the card's text; people's names and details at the text size of the rest. */
 .lt-st-head { display: flex; align-items: center; gap: 12px 20px; flex-wrap: wrap; }
 .lt-st-head > .lt-part-text { flex: 1 1 360px; padding: 0 !important; }
+.lt-st-audit { margin: 12px 0 14px; max-width: 720px; }   /* Allow auditing, under the Students card's text */
 .lt-st-head > .lt-st-acts { flex: none; margin-top: 0; }
 .lt-user-who b { font-size: 14px; }
 .lt-user-who span { font-size: 14px; }
@@ -2256,7 +2257,6 @@ body.stm-dragging .stm-g .stm-subs { min-height: 44px; }
 .lx-flist { margin-top: 6px; }
 .lx-flist .lx-ffields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: 8px; }
 .lx-flist .lx-ffields input { height: 36px; }
-.lx-flist .lx-ffields input:first-child { font: 500 16px var(--font-serif); }
 .lx-wklist .lx-subs .lx-row, .lx-wklist .lx-evs .lx-row { padding-left: 20px; }
 .tm-ohlist .gr-items { display: block; gap: 0; margin: 0; }
 .tm-ohlist .gr-item { border: 0; border-top: 1px solid var(--home-line); border-radius: 0; margin: 0; box-shadow: none; }

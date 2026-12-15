@@ -43,10 +43,16 @@
 %    * No paragraph indent; the paragraphs environment puts a blank line
 %      between its paragraphs (\ParagraphSkip).
 %    * checklist: a list with a box to tick for each item (what to submit).
+%  Changes in v2.8:
+%    * callout: a black-and-white box with a small icon and a title, e.g.
+%      \begin{callout}[warning]{What's marked} ... \end{callout}
+%      (icons: info, note, tip, warning, alert, task, question, none).
+%    * Spacing for \subsubsection; the warning and note icons are shared
+%      with callout.
 % ============================================================================
 
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesClass{course}[2026/11/28 v2.7 course handout/assignment/exam/quiz class]
+\ProvidesClass{course}[2026/12/15 v2.8 course handout/assignment/exam/quiz class]
 
 % ---- switches (defined first so the class options can set them) ------------
 \newif\ifshowstudentinfo
@@ -274,6 +280,7 @@
   {\normalfont\normalsize\bfseries\itshape}{\thesubsubsection}{0.75em}{}
 \titlespacing*{\section}{0pt}{14pt}{6pt}
 \titlespacing*{\subsection}{0pt}{10pt}{4pt}
+\titlespacing*{\subsubsection}{0pt}{8pt}{3pt}
 
 % ---- Header / footer ---------------------------------------------------------
 \pagestyle{fancy}
@@ -677,21 +684,52 @@
 }
 
 % ============================================================================
-%  ADMONITIONS -- \begin{warning} ... \end{warning}, \begin{note} ... \end{note}
+%  ADMONITIONS AND CALLOUTS -- all black and white, each with a small icon.
+%    \begin{warning} ... \end{warning}, \begin{note} ... \end{note}:
+%      a paragraph with its icon in the margin.
+%    \begin{callout}[icon]{Title} ... \end{callout}: a framed box with the
+%      icon at its top left, the title in bold, then the text. It can break
+%      across pages. The title can be empty: \begin{callout}[tip]{}.
+%      Icons: info (the default), note, tip, warning, alert, task, question,
+%      none (no icon).
 % ============================================================================
-\newcommand{\CT@WarningIcon}{%
-  \begin{tikzpicture}[baseline={([yshift=-0.55ex]current bounding box.center)}]
-    \draw[black,line width=0.8pt,line join=round]
-      (0,0) -- (0.18,0.31) -- (0.36,0) -- cycle;
-    \node at (0.18,0.115) {\fontsize{6}{6}\selectfont\bfseries !};
+\tikzset{CT@icon/.style={black, line width=0.8pt, line cap=round, line join=round}}
+\newcommand{\CT@IconPic}[1]{%
+  \begin{tikzpicture}[baseline={([yshift=-0.55ex]current bounding box.center)}, CT@icon]
+    \useasboundingbox (0,0) rectangle (0.38,0.38);
+    #1
   \end{tikzpicture}%
 }
-\newcommand{\CT@NoteIcon}{%
-  \begin{tikzpicture}[baseline={([yshift=-0.55ex]current bounding box.center)}]
-    \draw[black,line width=0.8pt] (0.19,0.19) circle (0.19);
-    \node at (0.19,0.19) {\fontsize{6}{6}\selectfont\itshape i};
-  \end{tikzpicture}%
-}
+% An exclamation mark, centred on x, from y1 (top) down to y2, with its dot at y3.
+\newcommand{\CT@Bang}[4]{\draw (#1,#2) -- (#1,#3); \fill (#1,#4) circle (0.032);}
+\newcommand{\CT@Icon@info}{\CT@IconPic{%
+  \draw (0.19,0.19) circle (0.18);
+  \fill (0.19,0.285) circle (0.032);
+  \draw (0.19,0.215) -- (0.19,0.09);}}
+\newcommand{\CT@Icon@note}{\CT@IconPic{%
+  \draw (0.05,0.01) -- (0.05,0.37) -- (0.23,0.37) -- (0.33,0.27) -- (0.33,0.01) -- cycle;
+  \draw (0.23,0.37) -- (0.23,0.27) -- (0.33,0.27);
+  \draw (0.11,0.19) -- (0.27,0.19) (0.11,0.11) -- (0.27,0.11);}}
+\newcommand{\CT@Icon@tip}{\CT@IconPic{%
+  \draw (0.25,0.09) -- (0.259,0.14) arc[start angle=-58, end angle=238, radius=0.13] -- (0.13,0.09) -- cycle;
+  \draw (0.15,0.025) -- (0.23,0.025);}}
+\newcommand{\CT@Icon@warning}{\CT@IconPic{%
+  \draw (0.01,0.02) -- (0.19,0.36) -- (0.37,0.02) -- cycle;
+  \CT@Bang{0.19}{0.235}{0.135}{0.075}}}
+\newcommand{\CT@Icon@alert}{\CT@IconPic{%
+  \draw (0.19,0.19) +(22.5:0.195) -- +(67.5:0.195) -- +(112.5:0.195) -- +(157.5:0.195)
+    -- +(202.5:0.195) -- +(247.5:0.195) -- +(292.5:0.195) -- +(337.5:0.195) -- cycle;
+  \CT@Bang{0.19}{0.29}{0.155}{0.09}}}
+\newcommand{\CT@Icon@task}{\CT@IconPic{%
+  \draw[rounded corners=0.6pt] (0.02,0.02) rectangle (0.36,0.36);
+  \draw (0.09,0.195) -- (0.165,0.115) -- (0.295,0.275);}}
+\newcommand{\CT@Icon@question}{\CT@IconPic{%
+  \draw (0.19,0.19) circle (0.18);
+  \draw (0.13,0.255) arc[start angle=180, end angle=-50, radius=0.06] -- (0.19,0.175) -- (0.19,0.145);
+  \fill (0.19,0.085) circle (0.032);}}
+\newcommand{\CT@Icon@none}{}
+\newcommand{\CT@WarningIcon}{\CT@Icon@warning}
+\newcommand{\CT@NoteIcon}{\CT@Icon@info}
 \newlength{\CT@IconSep}
 \setlength{\CT@IconSep}{1.2em}
 \newcommand{\CT@StartAdmonition}[1]{%
@@ -709,6 +747,37 @@
 \newenvironment{note}
   {\CT@StartAdmonition{\CT@NoteIcon}}
   {\par\medskip}
+
+\RequirePackage{tcolorbox}
+\tcbuselibrary{breakable, skins}
+\newcommand{\CT@co@icon}{info}
+\newcommand{\CT@co@title}{}
+\newlength{\CT@co@left}
+\newcommand{\CT@CalloutIcon}{%
+  \ifx\CT@co@icon\CT@co@none\else
+    \node[anchor=north west, inner sep=0pt] at ([xshift=8pt, yshift=-6.2pt]frame.north west)
+      {\csname CT@Icon@\CT@co@icon\endcsname};%
+  \fi
+}
+\def\CT@co@none{none}
+\newtcolorbox{CT@calloutbox}{%
+  enhanced, breakable,
+  colback=white, colframe=black, boxrule=0.6pt, arc=1.5pt,
+  left=\CT@co@left, right=8pt, top=5pt, bottom=5pt,
+  before skip=8pt, after skip=8pt,
+  parbox=false,
+  before upper={\setlength{\parindent}{0pt}\setlength{\parskip}{0pt}\ifx\CT@co@title\@empty\else{\bfseries\CT@co@title\par}\nobreak\vspace{3pt}\fi},
+  overlay unbroken and first={\CT@CalloutIcon},
+}
+\newenvironment{callout}[2][info]{%
+  \def\CT@co@icon{#1}%
+  \@ifundefined{CT@Icon@\CT@co@icon}{\def\CT@co@icon{info}}{}%
+  \def\CT@co@title{#2}%
+  \ifx\CT@co@icon\CT@co@none\setlength{\CT@co@left}{8pt}\else\setlength{\CT@co@left}{26pt}\fi
+  \begin{CT@calloutbox}%
+}{%
+  \end{CT@calloutbox}%
+}
 
 % ============================================================================
 %  QUIZ WIDGETS

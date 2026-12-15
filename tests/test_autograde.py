@@ -26,7 +26,7 @@ from server.autograde import grade, layout, report, scan  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BUILDER = os.path.join(ROOT, "tools", "exam-builder.html")
-NAMES = ["LET", "num", "fmtNum", "TOKEN", "isQ", "nodePoints", "variantFor", "numbering", "KINDS", "layoutOf", "assignment", "handout", "paras", "paraTex", "texEsc", "ptsTex", "cm",
+NAMES = ["LET", "num", "fmtNum", "TOKEN", "isQ", "levelOf", "LEVEL_NAME", "nodePoints", "variantFor", "numbering", "KINDS", "layoutOf", "assignment", "handout", "braced", "findEnv", "paras", "calloutTex", "paraTex", "texEsc", "ptsTex", "cm",
          "examSlug", "pts", "scanning", "scanReady", "spaced", "scanId", "scanCode", "spaceTex", "solutionTex", "markingTex", "itemize", "widestRow",
          "boxSizeTex", "studentInfoTex", "compTex", "bodyTex", "choicesTex", "nodeTex", "genTex"]
 
@@ -167,6 +167,26 @@ def test_a_handout_has_no_marks(tmp_path):
     shutil.copy(os.path.join(ROOT, "tools", "course.cls"), tmp_path / "course.cls")
     (tmp_path / "h.tex").write_text(tex, encoding="utf-8")
     r = subprocess.run(["pdflatex", "-interaction=nonstopmode", "-halt-on-error", "h.tex"], cwd=tmp_path, capture_output=True, text=True, timeout=120)
+    assert r.returncode == 0, r.stdout[-3000:]
+
+
+def test_subsections_and_callouts(tmp_path):
+    # Subsections and subsubsections follow on in any kind of document (no new page, even in an assignment), and a
+    # callout's lines are paragraphs of their own, as at the top level. And it compiles.
+    exam = make_exam()
+    exam["settings"].update(layout="assignment", versions=1, scan=False)
+    exam["cover"]["on"] = False
+    box = "Before.\n\\begin{callout}[task]{What's marked: Pre-lab (1 mark)}\nSubmit all of these.\nEvery one.\n\\begin{checklist}\n\\item a\n\\end{checklist}\n\\end{callout}\nAfter."
+    exam["items"] = [{"kind": "page", "id": "s1", "level": 2, "title": "Part I", "body": box},
+                     {"kind": "page", "id": "s2", "level": 3, "title": "The truth table", "body": "\\begin{callout}[tip]{}\nOne line.\n\\end{callout}"}] + exam["items"][:2]
+    tex = tex_of(exam)
+    assert "\\subsection*{Part I}" in tex and "\\subsubsection*{The truth table}" in tex and "\\clearpage" not in tex
+    assert ("\\begin{callout}[task]{What's marked: Pre-lab (1 mark)}\n\\begin{paragraphs}\nSubmit all of these.\n\nEvery one.\n"
+            "\\begin{checklist}\n\\item a\n\\end{checklist}\n\\end{paragraphs}\n\\end{callout}") in tex, tex
+    assert "\\begin{callout}[tip]{}\nOne line.\n\\end{callout}" in tex
+    shutil.copy(os.path.join(ROOT, "tools", "course.cls"), tmp_path / "course.cls")
+    (tmp_path / "s.tex").write_text(tex, encoding="utf-8")
+    r = subprocess.run(["pdflatex", "-interaction=nonstopmode", "-halt-on-error", "s.tex"], cwd=tmp_path, capture_output=True, text=True, timeout=120)
     assert r.returncode == 0, r.stdout[-3000:]
 
 

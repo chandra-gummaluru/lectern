@@ -106,7 +106,7 @@ def main():
         me.wait_for_selector(SC, timeout=15000)
         assert not me.locator(G + ".ss-row .ss-dlb").count(), "a session's row still has Download Scripts"
         me.click(SC); me.wait_for_selector(".sc-ddpop [data-sit='1']")
-        assert "ONE COPY" in me.inner_text(".sc-ddpop").upper() and "Session 1" in me.inner_text(".sc-ddpop"), me.inner_text(".sc-ddpop")
+        assert me.inner_text(".sc-ddpop").split() == ["Template", "Copy", "Session", "1"], me.inner_text(".sc-ddpop")
         me.locator(".sc-ddpop").screenshot(path=f"{OUT}/scan-00b-student-copy-menu.png")
         me.click(".sc-ddpop [data-sit='1']")
         me.wait_for_selector(".sc-bk #sc-bk-n")

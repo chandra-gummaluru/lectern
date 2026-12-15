@@ -788,7 +788,7 @@
   \CT@doneid
 }
 \newcommand{\anscells}[2][7mm]{%
-  \tikz[baseline=0.25*#1]{\foreach \x [count=\i from 0] in {#2} {\draw[line width=0.7pt] (\i*#1,0) rectangle ++(#1,#1); \CT@ptag{:c\i}{\i*#1}{0pt}{#1}{#1}\ifshowsolutions\node at (\i*#1+0.5*#1,0.5*#1) {\x};\fi}}%
+  \tikz[baseline=0.25*#1]{\foreach \x [count=\i from 0] in {#2} {\draw[line width=0.4pt] (\i*#1,0) rectangle ++(#1,#1); \CT@ptag{:c\i}{\i*#1}{0pt}{#1}{#1}\ifshowsolutions\node at (\i*#1+0.5*#1,0.5*#1) {\x};\fi}}%
   \CT@doneid
 }
 

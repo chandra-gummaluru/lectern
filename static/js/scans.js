@@ -311,17 +311,24 @@ export function scansPage({ $, esc, pageHTML, toast, confirmBox, go, api, render
       catch (e) { sc.checked = !sc.checked; sc.disabled = false; toast(e.message); } };
     [box, filesInto].filter(Boolean).flatMap(h => [...h.querySelectorAll("[data-ddoc]")]).forEach(b => { b.onclick = e => {
       e.stopPropagation();
-      const was = b.closest(".sc-dd").parentNode.querySelector(".sc-ddpop") || box.querySelector(".sc-ddpop"); if (was) { was.remove(); if (was.dataset.for === b.dataset.ddoc) return; }
+      const was = document.querySelector("body > .sc-ddpop"); if (was) { was.remove(); if (was.dataset.for === b.dataset.ddoc) return; }
       const doc = b.dataset.ddoc, pop = document.createElement("div");
       pop.className = "sc-ddpop"; pop.dataset.for = doc; pop.setAttribute("role", "menu");
       const sits = doc === "student" && X.scan && S.can.print ? (S.sittings || []) : [];
-      pop.innerHTML = (sits.length ? `<p class="sc-ddh">One copy</p>` : "")
-        + S.copies.map(c => `<a role="menuitem" href="/api/scans/pdf?${params({ doc, v: c.version, ...(doc === "student" && S.can.print && X.scan ? { print: 1 } : {}) })}&download=1">${S.copies.length > 1 ? `Version ${esc(c.version)}` : "The Student Copy"}</a>`).join("")
-        + (sits.length ? `<p class="sc-ddh">Numbered booklets, for a session</p>${sits.map(x => `<button type="button" role="menuitem" data-sit="${esc(x.n)}"><b>Session ${esc(x.n)}</b><span>${esc(x.text || "")}${x.students != null ? ` · ${x.students} student${x.students === 1 ? "" : "s"}` : ""}</span></button>`).join("")}` : "");
+      // Plain: the copy (the template the booklets are made from, when there are sessions), then each session's booklets.
+      const one = sits.length ? "Template Copy" : "The Student Copy";
+      pop.innerHTML = S.copies.map(c => `<a role="menuitem" href="/api/scans/pdf?${params({ doc, v: c.version, ...(doc === "student" && S.can.print && X.scan ? { print: 1 } : {}) })}&download=1">${S.copies.length > 1 ? (sits.length ? `${one}, Version ${esc(c.version)}` : `Version ${esc(c.version)}`) : one}</a>`).join("")
+        + sits.map(x => `<button type="button" role="menuitem" data-sit="${esc(x.n)}">Session ${esc(x.n)}</button>`).join("");
       pop.querySelectorAll("[data-sit]").forEach(o => { o.onclick = () => { pop.remove(); bookletsDialog(S.sittings.find(x => String(x.n) === o.dataset.sit)); }; });
-      b.parentNode.append(pop);
-      const off = ev => { if (!pop.contains(ev.target)) { pop.remove(); document.removeEventListener("click", off); } };
-      setTimeout(() => document.addEventListener("click", off));
+      // On the page itself, not in the card (which clips what overflows it): under the button, right-aligned with it,
+      // or above it when there isn't room below.
+      document.body.append(pop);
+      const r = b.getBoundingClientRect(), ph = pop.offsetHeight, below = innerHeight - r.bottom - 8;
+      pop.style.right = `${Math.max(8, document.documentElement.clientWidth - r.right)}px`;
+      pop.style.top = `${below >= ph || below >= r.top - 8 ? r.bottom + 4 : Math.max(8, r.top - 4 - ph)}px`;
+      const close = () => { pop.remove(); document.removeEventListener("click", off); removeEventListener("scroll", close, true); removeEventListener("resize", close); };
+      const off = ev => { if (!pop.contains(ev.target)) close(); };
+      setTimeout(() => { document.addEventListener("click", off); addEventListener("scroll", close, true); addEventListener("resize", close); });
     }; });
     box.querySelectorAll("[data-sit]").forEach(b => { b.onclick = () => bookletsDialog(S.sittings.find(x => String(x.n) === b.dataset.sit)); });
   }

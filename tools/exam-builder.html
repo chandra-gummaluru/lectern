@@ -797,6 +797,9 @@ body.dock-open .shell { padding-bottom: calc(34vh + 80px); }
 .pq-line > b { margin-right: 2px; }
 .pq-line > .ptbox { float: left; display: inline-flex; align-items: center; box-sizing: border-box; height: 24px; margin: 0 8px; padding: 0 4px 0 calc(.3in + 4px); line-height: 1; }
 .pq-part .pq-line > .ptbox { margin-left: 0; }
+/* The text's own lines are shorter than the box, so its first line is made as tall as the box (as LaTeX makes a line
+   that holds one): the second line then starts below the box, at the margin, not beside it. */
+.pq-line > .pq-text > .ed.rich::first-line { line-height: 24px; }
 .ptbox .pt-in { height: 18px; line-height: 18px; }
 .zoom .zfit[aria-pressed="true"] { background: var(--bg); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); }
 .tb .ver-sel { appearance: none; -webkit-appearance: none; height: 34px; padding: 0 32px 0 12px; border-radius: 8px; border: 1px solid var(--line); background-color: var(--field); color: var(--ink); font: 600 13.5px var(--font-ui); cursor: pointer;
@@ -868,6 +871,18 @@ body.dock-open .shell { padding-bottom: calc(34vh + 80px); }
 .code-code:empty::before { content: "Type or paste code…"; color: #b3b6bb; font-style: italic; }
 .code-code:focus { background: #fff; box-shadow: inset 0 0 0 2px rgb(247 197 72 / .35); }
 .ed.ro .code-h button { display: none; }
+/* A code block opens (its header and source) only in the selected question or part. Otherwise it shows as it prints:
+   the server's picture of it (as a TeX figure's), and until that's in, its code in a plain box like the PDF's. */
+.codeblk:not(.open) { cursor: pointer; border-radius: 0; }
+.codeblk:not(.open) > .code-h { display: none; }
+.codeblk:not(.open) > .code-code { pointer-events: none; }
+.codeblk > img { display: none; }
+.codeblk.pv:not(.open), .codeblk.pv-stale:not(.open) { position: relative; border-color: transparent; background: transparent; overflow: visible; }
+.codeblk.pv:not(.open) > .code-code, .codeblk.pv-stale:not(.open) > .code-code { display: none; }
+.codeblk.pv:not(.open) > img, .codeblk.pv-stale:not(.open) > img { display: block; max-width: 100%; height: auto; }
+.codeblk.pv-stale:not(.open) > img { opacity: .45; transition: opacity .15s; }
+.codeblk.pv-stale:not(.open)::before { content: ""; position: absolute; top: 6px; right: 6px; z-index: 1; width: 12px; height: 12px; border: 2px solid #dcdcd8; border-top-color: var(--accent); border-radius: 50%; animation: pv-spin .8s linear infinite; }
+.mode-edit .codeblk.pv:not(.open):hover { outline: 1.5px solid var(--accent); outline-offset: 2px; }
 .ed.ro .codeblk .cd-s[aria-pressed="true"] { display: inline-block; pointer-events: none; }
 
 /* Callouts: a black-and-white box with a small icon, as course.cls draws it */
@@ -2069,10 +2084,15 @@ function busyShow() {
 const pvWidth = chip => { const host = chip.parentElement || chip, pt = (parseFloat(getComputedStyle(host).fontSize) || 16) / 11;
   return Math.round(host.getBoundingClientRect().width / (ui.zoom || 1) / pt); };
 const pvKey = (src, w) => JSON.stringify([src, model.settings.preamble || "", model.settings.macros || "", w]);
+// A code block's LaTeX, as it's saved (see richToTex).
+const codeSrc = c => { const code = (($(".code-code", c) || {}).innerText || "").replace(/^\n+|\s+$/g, ""), opts = [`style=${c.dataset.style || "struct"}`, c.dataset.extra].filter(Boolean).join(", ");
+  return code ? `\\begin{lstlisting}[${opts}]\n${code}\n\\end{lstlisting}` : ""; };
+const pvSrc = el => el.classList.contains("codeblk") ? codeSrc(el) : el.dataset.src || "";
 function fillPreviews(root = stage) {
   if (!(window.Lectern && window.Lectern.hosting && window.Lectern.texPreview)) return;
-  root.querySelectorAll(".rchip.block").forEach(chip => {
-    const src = chip.dataset.src || "", w = pvWidth(chip), key = pvKey(src, w);
+  root.querySelectorAll(".rchip.block, .codeblk:not(.open)").forEach(chip => {
+    const src = pvSrc(chip), w = pvWidth(chip), key = pvKey(src, w);
+    if (!src) return;
     if (chip.dataset.pv === key) return;
     const got = PV.get(key);
     if (got && got !== "wait") return showPreview(chip, key, got);
@@ -2087,7 +2107,7 @@ function fillPreviews(root = stage) {
 // Waiting for a chip's picture: the last one drawn for it, faded, if there is one; else its "TeX" tag with a spinner.
 function showStale(chip) {
   chip.classList.add("pv-wait");
-  const old = PV_LAST.get(chip.dataset.src || "");
+  const old = PV_LAST.get(pvSrc(chip)) || chip._pvLast;   // (a code block keeps its last picture while its code is edited)
   if (!old) return;
   placePreview(chip, old);
   chip.classList.add("pv-stale"); chip.title = "LaTeX: being drawn again…";
@@ -2095,9 +2115,10 @@ function showStale(chip) {
 function showPreview(chip, key, x) {
   chip.dataset.pv = key; delete chip.dataset.pvWait; chip.classList.remove("pv-wait", "pv-stale", "pv", "pv-bad");
   chip.querySelectorAll("img").forEach(i => i.remove());
+  if (x.err && chip.classList.contains("codeblk")) { chip.title = `Code: click to edit. It couldn't be drawn: ${x.err}`; return; }   // shown as its code
   if (x.err) { chip.classList.add("pv-bad"); chip.title = `LaTeX: click to edit. It couldn't be drawn: ${x.err}`; return; }
-  placePreview(chip, x);
-  chip.classList.add("pv"); chip.title = "LaTeX: click to edit";
+  placePreview(chip, x); chip._pvLast = x;
+  chip.classList.add("pv"); chip.title = chip.classList.contains("codeblk") ? "Code: click to edit" : "LaTeX: click to edit";
 }
 function placePreview(chip, x) {
   chip.querySelectorAll("img").forEach(i => i.remove());
@@ -3310,6 +3331,8 @@ function syncTex() {
   $$("#sheet .texed-in").forEach(box => { if (!sel || ownerOf(box) !== sel) closeTex(box); });
   $$("#sheet .blk.q .chip[data-c]").forEach(ch => setLive(ch, !!sel && ownerOf(ch) === sel));
   if (sel) sel.querySelectorAll(".rchip.block").forEach(c => { if (ownerOf(c) === sel) openTex(c, false); });
+  $$("#sheet .codeblk").forEach(c => { const open = !!sel && ownerOf(c) === sel; if (c.classList.contains("open") !== open) { c.classList.toggle("open", open); if (!open) delete c.dataset.pv; } });
+  fillPreviews();   // (a block just closed: its picture, which a class change alone doesn't ask for)
 }
 // (An inline chip, in a line of text, opens the same way when it's clicked.)
 function editChip(chip, isNew) {
@@ -3576,7 +3599,7 @@ function act(b, e) {
     case "code": {
       const r = targetRich(false); if (!r) return;
       pushUndo(); clearTimeout(typingTimer); typingTimer = 0;
-      const blk = nodeFrom(codeBlock("", "python")); placeInRich(r, blk); syncEd(r);
+      const blk = nodeFrom(codeBlock("", "python")); blk.classList.add("open"); placeInRich(r, blk); syncEd(r);
       $(".code-code", blk).focus(); return;
     }
     case "callout": {

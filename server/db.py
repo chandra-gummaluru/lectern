@@ -364,10 +364,48 @@ def data_dir():
 _local = threading.local()
 _init_lock = threading.Lock()
 _ready = set()
+# Every open connection with the thread that made it. The development server starts a thread per
+# request, and since Python 3.14 a finished thread's sqlite connection isn't reliably closed when the
+# thread goes away, so each request left the database files open until the server hit "Too many open
+# files". close() ends a request's connection; _sweep() closes any left by threads that have ended
+# (background jobs that didn't call close()).
+_open = {}            # id(connection) -> (thread, connection)
+_open_lock = threading.Lock()
+
+
+def _sweep():
+    with _open_lock:
+        dead = [k for k, (t, _) in _open.items() if not t.is_alive()]
+        gone = [_open.pop(k)[1] for k in dead]
+    for c in gone:
+        try:
+            c.close()
+        except Exception:
+            pass
+
+
+def close():
+    """Close this thread's connections (the next conn() opens a fresh one). Called after every request."""
+    conns = getattr(_local, "conns", None) or {}
+    _local.conns = {}
+    for c in conns.values():
+        with _open_lock:
+            _open.pop(id(c), None)
+        try:
+            if c.in_transaction:
+                c.execute("ROLLBACK")
+        except Exception:
+            pass
+        try:
+            c.close()
+        except Exception:
+            pass
 
 
 def _connect(path):
-    c = sqlite3.connect(path, timeout=30, isolation_level=None)   # autocommit; transaction() opens its own
+    # check_same_thread=False only so _sweep() can close a connection after the thread that made it has
+    # ended; each connection is still used by one thread only.
+    c = sqlite3.connect(path, timeout=30, isolation_level=None, check_same_thread=False)   # autocommit; transaction() opens its own
     c.row_factory = sqlite3.Row
     c.execute("PRAGMA foreign_keys = ON")
     c.execute("PRAGMA busy_timeout = 30000")
@@ -409,7 +447,10 @@ def conn():
                     os.chmod(path, 0o600)
                 except OSError:
                     pass
+        _sweep()
         c = _connect(path)
+        with _open_lock:
+            _open[id(c)] = (threading.current_thread(), c)
         if not hasattr(_local, "conns"):
             _local.conns = {}
         _local.conns[path] = c
@@ -447,10 +488,6 @@ def run(sql, args=()):
 
 def reset_for_tests():
     """Forget every connection (tests point LECTERN_DATA_DIR somewhere new each time)."""
-    for c in getattr(_local, "conns", {}).values():
-        try:
-            c.close()
-        except Exception:
-            pass
-    _local.conns = {}
+    close()
+    _sweep()
     _ready.clear()

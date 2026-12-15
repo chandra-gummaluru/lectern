@@ -9,6 +9,7 @@ from urllib.parse import urlsplit
 from flask import Flask, jsonify, redirect, request
 
 from .paths import STATIC_DIR, TEMPLATES_DIR
+from . import db
 from .security import Busy
 
 app = Flask(
@@ -111,6 +112,12 @@ def _guard():
             return jsonify(error="Refused: this request came from another site."), 403
         if request.headers.get("Sec-Fetch-Site") == "cross-site":
             return jsonify(error="Refused: this request came from another site."), 403
+
+
+@app.teardown_appcontext
+def _close_db(_exc=None):
+    # Each request's database connection is closed when it ends (see db.close()).
+    db.close()
 
 
 @app.after_request

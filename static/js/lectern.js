@@ -1305,7 +1305,7 @@ async function teamPart(c, t) {
         <div><span class="lt-field-l">Role</span>${roleSeg("ta", 'data-newrole=""', "Role", false)}<small class="lt-role-help" id="tm-new-help"></small></div>
       </div>
       <p class="lt-err" id="tm-new-err"></p>
-      <div class="lt-modal-acts"><button type="button" class="lt-btn" data-no>Cancel</button><button type="button" class="lt-btn" data-hold>Add Without Inviting</button><button type="button" class="lt-btn primary" data-ok>Add and Send Invitation</button></div>`, (m, close) => {
+      <div class="lt-modal-acts"><button type="button" class="lt-btn" data-no>Cancel</button><button type="button" class="lt-btn" data-hold>Add Without Inviting</button><button type="button" class="lt-btn primary" data-ok>Add and Invite</button></div>`, (m, close) => {
     let newRole = "ta";
     const HELP = { coordinator: "Does everything here, the team too.", instructor: "Adds and changes the activities and announcements for the sections they run (set on their page).", ta: "Enters marks for every student and decides remark requests; sees the gradebook and exams.", staff: "Decides accommodation requests from any activity group; changes nothing else." };
     const help = () => { m.querySelector("#tm-new-help").textContent = HELP[newRole]; };
@@ -1320,7 +1320,7 @@ async function teamPart(c, t) {
       try {
         const r = await Auth.api(`${base}/add`, { email, role: newRole, name: nm.value.trim(), send: now });
         close();
-        if (!now) { await again(); toast(`Added ${nm.value.trim() || email}. Send the invitation when you're ready.`); return; }
+        if (!now) { await again(); toast(`Added ${(nm.value.trim() || email).replace(/\.$/, "")}. Send the invitation when you're ready.`); return; }
         await sent({ sent: [{ id: r.id, email, emailed: r.emailed, ...(r.link ? { link: r.link } : {}) }] }, true);
       } catch (x) { err.textContent = x.message; ok.disabled = hold.disabled = false; }
     };

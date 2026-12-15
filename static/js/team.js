@@ -92,8 +92,8 @@ export function teamMemberPage(ctx, r) {
           <span class="lx-acts">${canChange ? `<span class="lx-status" id="tm-status"></span>` : ""}${mayRole ? `<button type="button" class="lx-ic" id="tm-remove" title="Remove them from the team" aria-label="Remove them from the team">${ICON.trash}</button>` : self ? `<button type="button" class="lx-btn" id="tm-leave">Leave the Team</button>` : ""}</span></div>
         ${waiting && lead ? `<h3 class="lx-sec lx-first">Invitation</h3>
         <p class="lx-help">${esc(invState)}</p>
-        <div class="lx-grid two tm-two"><label class="lx-f">Name<input type="text" id="tm-name" value="${esc(who.name || "")}" placeholder="${esc(who.email)}" autocomplete="off"></label>
-          <div class="lx-f"><span>&nbsp;</span><button type="button" class="lt-btn primary" id="tm-send">${who.sent ? "Send the Invitation Again" : "Send the Invitation"}</button></div></div>
+        <p><button type="button" class="lt-btn primary" id="tm-send">${who.sent ? "Send the Invitation Again" : "Send the Invitation"}</button></p>
+        <div class="lx-grid two tm-two"><label class="lx-f">Name<input type="text" id="tm-name" value="${esc(who.name || "")}" placeholder="${esc(who.email)}" autocomplete="off"></label><span></span></div>
         <p class="lx-help">Their name until they join (then their account's).</p>` : ""}
         ${mayRole ? `<h3 class="lx-sec${waiting && lead ? "" : " lx-first"}">Role</h3>
         <span class="lt-seg" role="radiogroup" aria-label="Role">${[["coordinator", "Coordinator"], ["instructor", "Instructor"], ["ta", "TA"], ["staff", "Staff"]].map(([v, n]) => `<button type="button" role="radio" data-role="${v}" aria-checked="${who.role === v}" aria-pressed="${who.role === v}">${n}</button>`).join("")}</span>

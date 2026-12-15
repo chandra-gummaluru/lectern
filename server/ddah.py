@@ -112,11 +112,15 @@ def _s(x, n=500):
 
 
 def _team(owner, off):
-    """Everyone on the team: {id: {name, email, role}}, the owner first."""
+    """Everyone on the team: {id: {name, email, role}}, the owner first; then whoever was added and hasn't
+    accepted yet, by their pid (teams.py: their DDAH can be made before they join)."""
+    from .teams import invitees
     out = {str(owner["id"]): {"name": owner["name"] or owner["email"], "email": owner["email"], "role": "owner"}}
     for r in db.all_("SELECT u.id, u.name, u.email, m.role FROM members m JOIN users u ON u.id = m.user_id "
                      "WHERE m.owner_id = ? AND m.offering = ? ORDER BY u.name", (owner["id"], off)):
         out[str(r["id"])] = {"name": r["name"] or r["email"], "email": r["email"], "role": r["role"]}
+    for pid, r in invitees(owner["id"], off).items():
+        out.setdefault(pid, {"name": r["name"] or r["email"], "email": r["email"], "role": r["role"], "pending": True})
     return out
 
 
@@ -271,8 +275,7 @@ def suggest(owner, off, uid):
     # Marking: each evaluation's papers shared among the TAs; invigilating each test's sessions.
     evals = [e for e in _list(book.get("evals")) if isinstance(e, dict) and e.get("id") and not e.get("makeupFor")]
     students = [s for s in _list(book.get("students")) if isinstance(s, dict) and not s.get("dropped")]
-    tas = max(1, db.one("SELECT COUNT(*) AS n FROM members WHERE owner_id = ? AND offering = ? AND role = 'ta'",
-                        (owner["id"], off))["n"])
+    tas = max(1, sum(1 for p in _team(owner, off).values() if p["role"] == "ta"))
     share = math.ceil(len(students) / tas) if students else 0
     lengths = _exam_minutes(owner["id"], off)
     for e in evals:

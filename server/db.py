@@ -106,8 +106,11 @@ CREATE TABLE IF NOT EXISTS team_invites (     -- someone asked to join a team: t
   role       TEXT NOT NULL,
   created_by INTEGER NOT NULL,
   created    REAL NOT NULL,
-  expires    REAL NOT NULL,
-  used       REAL NOT NULL DEFAULT 0
+  expires    REAL NOT NULL,                     -- the link's (0 while it isn't sent)
+  used       REAL NOT NULL DEFAULT 0,
+  pid        TEXT,                              -- who they are until they accept ("i…"): team.json, groups.json, ddah.json
+  name       TEXT NOT NULL DEFAULT '',          -- what they're called until then
+  sent       REAL NOT NULL DEFAULT 0            -- when the link was last emailed (0: added, not invited yet)
 );
 CREATE INDEX IF NOT EXISTS team_invites_offering ON team_invites(owner_id, offering);
 CREATE TABLE IF NOT EXISTS settings (         -- set in the admin panel (email): over the .env's
@@ -416,6 +419,9 @@ def _connect(path):
 MIGRATIONS = [
     ("objects", "uploader", "INTEGER"),   # who uploaded a save's piece (a teaching team member's count separately)
     ("attendance_sessions", "slot", "TEXT NOT NULL DEFAULT ''"),   # which of the evaluation's Sessions: e, or a dates or sittings row's id ('' = e)
+    ("team_invites", "pid", "TEXT"),                       # someone added to a team before they accept (teams.py)
+    ("team_invites", "name", "TEXT NOT NULL DEFAULT ''"),
+    ("team_invites", "sent", "REAL NOT NULL DEFAULT 0"),
 ]
 
 
@@ -428,6 +434,12 @@ def _migrate(c):
         c.execute("UPDATE members SET role = 'coordinator' WHERE role = 'instructor'")
         c.execute("UPDATE team_invites SET role = 'coordinator' WHERE role = 'instructor'")
         c.execute("INSERT INTO settings (key, value) VALUES ('roles-v2', '1')")
+    # Team invitations from before people could be added without one: all were sent, when made.
+    if not c.execute("SELECT 1 FROM settings WHERE key = 'invites-v2'").fetchone():
+        c.execute("UPDATE team_invites SET sent = created WHERE sent = 0")
+        c.execute("INSERT INTO settings (key, value) VALUES ('invites-v2', '1')")
+    c.execute("UPDATE team_invites SET pid = 'i' || substr(token_hash, 1, 12) WHERE pid IS NULL OR pid = ''")
+    c.execute("CREATE UNIQUE INDEX IF NOT EXISTS team_invites_pid ON team_invites(pid)")
 
 
 def conn():

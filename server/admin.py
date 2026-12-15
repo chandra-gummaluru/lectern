@@ -357,7 +357,8 @@ def delete_user(u):
             c.execute("DELETE FROM objects WHERE user_id = ?", (uid,))
             c.execute("DELETE FROM commits WHERE user_id = ?", (uid,))
             c.execute("DELETE FROM invites WHERE email = ? AND used = 0", (u["email"],))
-            c.execute("DELETE FROM team_invites WHERE created_by = ? AND used = 0", (uid,))
+            # The links they sent stop working; the people they added stay (anyone who can add people can invite them).
+            c.execute("UPDATE team_invites SET expires = 0 WHERE created_by = ? AND used = 0 AND sent > 0", (uid,))
             c.execute("DELETE FROM users WHERE id = ?", (uid,))   # sessions, codes, teams, repos… go with it
     except Exception:
         for part in moved:                    # put things back as they were

@@ -135,10 +135,11 @@ export function ddahListPage(ctx, r) {
     const enrolled = ((book && book.students) || []).filter(s => !s.dropped).length;
     // A new file starts with what Lectern knows: the course's code and title, its owner, its class.
     if (st.fresh && !C.position) Object.assign(C, { position: c.toUpperCase(), title: (about && about.title) || "", supervisor: nameOf(owner) || "", ...(enrolled ? { enrolment: enrolled } : {}) });
-    const people = team.people.filter(p => p.role === "ta" || st.data.people[p.id]).sort((a, b) => sortName(nameOf(a)).localeCompare(sortName(nameOf(b))));
+    // (With TAs added who haven't joined yet: their DDAH can be made first, and becomes theirs when they accept.)
+    const people = [...team.people, ...(team.invites || [])].filter(p => p.role === "ta" || st.data.people[p.id]).sort((a, b) => sortName(nameOf(a)).localeCompare(sortName(nameOf(b))));
     const row = p => {
       const d = st.data.people[p.id], { training } = totals(d || {});
-      const meta = [p.role === "ta" ? "" : `${ctx.ROLE_NAME[p.role] || p.role} now`, d && d.utorid ? d.utorid : p.email, d && d.hours ? `${fmtH(d.hours)} hour position` : "No hours yet", training ? `${fmtH(training)} h training` : ""].filter(Boolean).join(" · ");
+      const meta = [p.role === "ta" ? "" : `${ctx.ROLE_NAME[p.role] || p.role} now`, p.pending ? "Not joined yet" : "", d && d.utorid ? d.utorid : p.email, d && d.hours ? `${fmtH(d.hours)} hour position` : "No hours yet", training ? `${fmtH(training)} h training` : ""].filter(Boolean).join(" · ");
       return Kit.row({ lead: Kit.avatar(nameOf(p), p.role), title: esc(nameOf(p)), meta: esc(meta), right: hoursPill(d), attrs: `data-open="${esc(p.id)}" role="button" tabindex="0"`, cls: "dd-row" });
     };
     const f = (k, label, ph, type = "text", extra = "") => `<label class="lx-f">${label}<input type="${type}" data-c="${k}" value="${esc(C[k] ?? "")}" placeholder="${esc(ph)}" autocomplete="off"${extra}></label>`;
@@ -179,7 +180,7 @@ export function ddahPage(ctx, r) {
     try {
       const team = await api(teamBase(ctx, c, t));
       id = r.p === "me" ? String(team.me) : String(r.p);
-      who = team.people.find(p => String(p.id) === id);
+      who = team.people.find(p => String(p.id) === id) || (team.invites || []).find(p => String(p.id) === id);
       if (lead) { await st.load(); C = st.data.course; P = st.data.people[id] || null; }
       else {
         if (id !== String(team.me)) throw new Error("You can see only your own DDAH.");

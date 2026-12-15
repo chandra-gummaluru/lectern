@@ -1218,7 +1218,10 @@ async function teamsBook(c, t, o = curOwner()) {
   return { ...(b || {}), groupsList: G.data.groups, sectionKinds: Object.fromEntries(G.data.groups.map(g => [g.id, sectionKind(g)])) };
 }
 // ── Sections (groups.js): the course's lecture, tutorial and lab sections and their weekly times ──
-const teamPeople = (c, t) => Auth.api(`/api/teams/${encodeURIComponent(curOwner() || S.user.handle)}/${encodeURIComponent(c)}/${encodeURIComponent(t)}`).then(d => d.people.map(p => ({ id: String(p.id), name: p.name || p.email, email: p.email })));
+// (With whoever was added and hasn't accepted yet, by their pid, for coordinators: they can be set up meanwhile.)
+const teamPeople = (c, t) => Auth.api(`/api/teams/${encodeURIComponent(curOwner() || S.user.handle)}/${encodeURIComponent(c)}/${encodeURIComponent(t)}`).then(d => [...d.people, ...(d.invites || [])].map(p => ({ id: String(p.id), name: p.name || p.email, email: p.email, ...(p.pending ? { pending: true } : {}) })));
+// Someone added who hasn't accepted: where their invitation is.
+const inviteState = i => !i.sent ? "Not invited yet" : i.expired ? "Invitation expired: send it again" : `Invited ${new Date(i.sent * 1000).toLocaleDateString(undefined, { month: "short", day: "numeric" })}: waiting for them to accept`;
 function groupsPart(c, t) {
   const box = $("#lt-groups .lt-team-body"), o = curOwner();
   return groupsCard({ box, esc, toast, modal, go, Store, repo: area(Store.PRIV, o), lead: canEdit(c, t), ICON,
@@ -1234,17 +1237,19 @@ async function teamPart(c, t) {
   try { d = await Auth.api(base); } catch (e) { if (here()) box.innerHTML = `<p class="lt-note err">${esc(e.message)}</p>`; return; }
   if (!here()) return;
   const lead = d.you === "owner" || d.you === "coordinator";
+  const toSend = d.invites.filter(i => !i.sent || i.expired).length;
   // Coordinator, instructor, TA or staff: a switch, like Lectern's other choices.
   const roleSeg = (cur, attrs, label, small = true) => `<span class="lt-seg${small ? " lt-seg-sm" : ""}" role="radiogroup" aria-label="${esc(label)}">${[["coordinator", "Coordinator"], ["instructor", "Instructor"], ["ta", "TA"], ["staff", "Staff"]].map(([v, n]) =>
     `<button type="button" role="radio" ${attrs} data-v="${v}" aria-checked="${cur === v}" aria-pressed="${cur === v}">${n}</button>`).join("")}</span>`;
   const roleSel = p => roleSeg(p.role, `data-role="${p.id}"`, `Role for ${p.email}`);
   box.innerHTML = `<div class="lt-st-head"><p class="lt-part-text">${lead ? "Coordinators do everything here (the team too). Instructors add and change their sections' activities and announcements. TAs enter marks for every student and decide remark requests. Staff decide accommodation requests." : "The people who work on this offering."}</p></div>
-    <div class="lt-olist lt-team-list kit-list"><div class="kit-count"><span>${d.people.length} member${d.people.length === 1 ? "" : "s"}${d.invites.length ? ` · ${d.invites.length} invited` : ""}</span>${lead || d.you === "ta" ? `<div class="kit-tools"><button type="button" class="lt-btn" id="lt-team-ddah" title="${lead ? "Each TA's Description of Duties and Allocation of Hours: for TAPP, or to print" : "Your Description of Duties and Allocation of Hours"}">${DDAH_ICON}${lead ? "DDAHs" : "My DDAH"}</button>${lead ? `<button type="button" class="lt-btn add" id="lt-team-new">${ICON.plus}Add a Team Member</button>` : ""}</div>` : ""}</div>${d.people.map(p => `<div class="lt-orow lt-user">${Kit.avatar(p.name || p.email, p.role)}
+    <div class="lt-olist lt-team-list kit-list"><div class="kit-count"><span>${d.people.length} member${d.people.length === 1 ? "" : "s"}${d.invites.length ? ` · ${d.invites.length} not joined yet` : ""}</span>${lead || d.you === "ta" ? `<div class="kit-tools">${lead && toSend ? `<button type="button" class="lt-btn" id="lt-team-sendall" title="Email an invitation to everyone not invited yet, or whose invitation expired">${ICON.send || ""}Send All Invites (${toSend})</button>` : ""}<button type="button" class="lt-btn" id="lt-team-ddah" title="${lead ? "Each TA's Description of Duties and Allocation of Hours: for TAPP, or to print" : "Your Description of Duties and Allocation of Hours"}">${DDAH_ICON}${lead ? "DDAHs" : "My DDAH"}</button>${lead ? `<button type="button" class="lt-btn add" id="lt-team-new">${ICON.plus}Add a Team Member</button>` : ""}</div>` : ""}</div>${d.people.map(p => `<div class="lt-orow lt-user">${Kit.avatar(p.name || p.email, p.role)}
         <button type="button" class="lt-user-who lt-user-open" data-person="${p.id}" title="${lead && p.role !== "owner" ? "Their role, the sections they run, office hours and contact details" : "Their sections, office hours and contact details"}"><b>${esc(p.name || p.email)}${p.id === d.me ? " (you)" : ""}</b><span>${esc(p.email)}</span></button>
         <span class="lt-orow-r">${p.role === "owner" ? Kit.pill("Owner", "yes") : Kit.pill(ROLE_NAME[p.role], p.role === "ta" || p.role === "staff" ? "grey" : "")}</span>
       </div>`).join("")}
-      ${d.invites.map(i => `<div class="lt-orow lt-user">${Kit.avatar(i.email)}<div class="lt-user-who"><b>${esc(i.email)}</b><span>Invited as ${A_ROLE[i.role] || "an instructor"}: waiting for them to accept</span></div>
-        <span class="lt-orow-r"><button type="button" class="lt-link" data-uninvite="${esc(i.id)}">Cancel</button></span></div>`).join("")}</div>
+      ${d.invites.map(i => `<div class="lt-orow lt-user lt-user-waiting">${Kit.avatar(i.name || i.email)}
+        <button type="button" class="lt-user-who lt-user-open" data-person="${esc(i.id)}" title="Their role, the sections they run, office hours and DDAH: set them up before they join"><b>${esc(i.name || i.email)}</b><span>${i.name ? `${esc(i.email)} · ` : ""}${esc(inviteState(i))}</span></button>
+        <span class="lt-orow-r"><button type="button" class="lt-link" data-send="${esc(i.id)}">${i.sent ? "Send Again" : "Send Invite"}</button>${Kit.pill(ROLE_NAME[i.role] || i.role, "grey")}</span></div>`).join("")}</div>
     ${lead ? `<div id="lt-team-msg"></div>` : ""}`;
   const again = () => teamPart(c, t);
   const call = async (what, body) => { try { await Auth.api(`${base}/${what}`, body); return true; } catch (e) { toast(e.message); again(); return false; } };
@@ -1266,40 +1271,62 @@ async function teamPart(c, t) {
       again();
     };
   });
-  box.querySelectorAll("[data-uninvite]").forEach(b => { b.onclick = async () => { if (await call("uninvite", { id: b.dataset.uninvite })) again(); }; });
-  // Adding someone: their email and role, in a window; they get an invitation to accept.
+  // Links the server couldn't email: shown (only to coordinators) to send another way.
+  const showLinks = list => {
+    const msg = $("#lt-team-msg"); if (!msg || !list.length) return;
+    msg.innerHTML = `<p class="lt-note">The server can't send email, so send ${list.length === 1 ? "them this link" : "each of them their link"}: they join once they open it (and sign in, or make an account). Only to them: a link works for whoever has it.
+      ${list.map(x => `${list.length > 1 ? `<b>${esc(x.email)}</b>` : ""}<span class="lt-linkbox"><input type="text" readonly value="${esc(x.link)}"><button type="button" class="lt-btn" data-copy="${esc(x.link)}">Copy</button></span>`).join("")}</p>`;
+    msg.querySelectorAll("[data-copy]").forEach(cp => { cp.onclick = async () => { try { await navigator.clipboard.writeText(cp.dataset.copy); toast("Copied."); } catch (_) { cp.previousElementSibling.select(); } }; });
+  };
+  const sent = async (r, one) => {
+    await again();
+    const links = r.sent.filter(x => x.link), mailed = r.sent.length - links.length;
+    if (r.stopped) toast(`Sent ${r.sent.length}. ${r.stopped}`);
+    else if (mailed) toast(one ? `Invitation emailed to ${r.sent[0].email}. They join once they accept it.` : `Emailed ${mailed} invitation${mailed === 1 ? "" : "s"}.`);
+    else if (!r.sent.length) toast("Everyone's already been invited.");
+    showLinks(links);
+  };
+  box.querySelectorAll("[data-send]").forEach(b => { b.onclick = async () => {
+    b.disabled = true;
+    try { await sent(await Auth.api(`${base}/send`, { id: b.dataset.send }), true); } catch (e) { toast(e.message); b.disabled = false; }
+  }; });
+  const all = $("#lt-team-sendall");
+  if (all) all.onclick = async () => {
+    if (!await confirmBox("Send all invites?", `${toSend} ${toSend === 1 ? "person gets" : "people get"} an email with a link to join this offering's teaching team.`, "Send")) return;
+    all.disabled = true;
+    try { await sent(await Auth.api(`${base}/send`, { all: true }), false); } catch (e) { toast(e.message); all.disabled = false; }
+  };
+  // Adding someone: their email and role, in a window; an invitation to accept, now or later.
   const add = $("#lt-team-new");
-  if (add) add.onclick = () => modal(`<h2>Add a Team Member</h2><p>They get an email with a link to join this offering's teaching team. They join once they accept it (signing in, or making an account).</p>
+  if (add) add.onclick = () => modal(`<h2>Add a Team Member</h2><p>They get an email with a link to join this offering's teaching team, and join once they accept it (signing in, or making an account). Or add them without inviting them yet: set up their sections, office hours and DDAH, then send the invitation when you're ready.</p>
       <div class="lt-form">
         <label>Email<input type="email" id="tm-new-email" placeholder="name@utoronto.ca" autocomplete="off" spellcheck="false"></label>
+        <label>Name <small>(until they join, when their account's is used)</small><input type="text" id="tm-new-name" placeholder="Optional" autocomplete="off"></label>
         <div><span class="lt-field-l">Role</span>${roleSeg("ta", 'data-newrole=""', "Role", false)}<small class="lt-role-help" id="tm-new-help"></small></div>
       </div>
       <p class="lt-err" id="tm-new-err"></p>
-      <div class="lt-modal-acts"><button type="button" class="lt-btn" data-no>Cancel</button><button type="button" class="lt-btn primary" data-ok>Send the Invitation</button></div>`, (m, close) => {
+      <div class="lt-modal-acts"><button type="button" class="lt-btn" data-no>Cancel</button><button type="button" class="lt-btn" data-hold>Add Without Inviting</button><button type="button" class="lt-btn primary" data-ok>Add and Send Invitation</button></div>`, (m, close) => {
     let newRole = "ta";
     const HELP = { coordinator: "Does everything here, the team too.", instructor: "Adds and changes the activities and announcements for the sections they run (set on their page).", ta: "Enters marks for every student and decides remark requests; sees the gradebook and exams.", staff: "Decides accommodation requests from any activity group; changes nothing else." };
     const help = () => { m.querySelector("#tm-new-help").textContent = HELP[newRole]; };
     help();
     m.querySelectorAll("button[data-newrole]").forEach(b => { b.onclick = () => { newRole = b.dataset.v; m.querySelectorAll("button[data-newrole]").forEach(x => { const on = x === b; x.setAttribute("aria-pressed", on); x.setAttribute("aria-checked", on); }); help(); }; });
     m.querySelector("[data-no]").onclick = close;
-    const ok = m.querySelector("[data-ok]"), err = m.querySelector("#tm-new-err"), em = m.querySelector("#tm-new-email");
-    const send = async () => {
+    const ok = m.querySelector("[data-ok]"), hold = m.querySelector("[data-hold]"), err = m.querySelector("#tm-new-err"), em = m.querySelector("#tm-new-email"), nm = m.querySelector("#tm-new-name");
+    const send = async (now = true) => {
       const email = em.value.trim();
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { err.textContent = "Enter their email address."; return em.focus(); }
-      ok.disabled = true; err.textContent = "";
+      ok.disabled = hold.disabled = true; err.textContent = "";
       try {
-        const r = await Auth.api(`${base}/add`, { email, role: newRole });
+        const r = await Auth.api(`${base}/add`, { email, role: newRole, name: nm.value.trim(), send: now });
         close();
-        await again();
-        const msg = $("#lt-team-msg"); if (!msg) return;
-        if (r.emailed) { toast(`Invitation emailed to ${email}. They join once they accept it.`); return; }
-        msg.innerHTML = `<p class="lt-note">The server can't send email, so send them this link: they join once they open it (and sign in, or make an account). Only to them: it works for whoever has it.
-          <span class="lt-linkbox"><input type="text" readonly value="${esc(r.link)}"><button type="button" class="lt-btn" data-copy>Copy</button></span></p>`;
-        const cp = msg.querySelector("[data-copy]"); if (cp) cp.onclick = async () => { try { await navigator.clipboard.writeText(r.link); toast("Copied."); } catch (_) { msg.querySelector("input").select(); } };
-      } catch (x) { err.textContent = x.message; ok.disabled = false; }
+        if (!now) { await again(); toast(`Added ${nm.value.trim() || email}. Send the invitation when you're ready.`); return; }
+        await sent({ sent: [{ id: r.id, email, emailed: r.emailed, ...(r.link ? { link: r.link } : {}) }] }, true);
+      } catch (x) { err.textContent = x.message; ok.disabled = hold.disabled = false; }
     };
-    ok.onclick = send;
-    em.addEventListener("keydown", e => { if (e.key === "Enter") send(); });
+    ok.onclick = () => send(true);
+    hold.onclick = () => send(false);
+    [em, nm].forEach(el => el.addEventListener("keydown", e => { if (e.key === "Enter") send(true); }));
   });
 }
 function deleteOfferingDialog(c, t) {

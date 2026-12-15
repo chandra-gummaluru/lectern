@@ -521,10 +521,10 @@ body { background: var(--bg); color: var(--ink); font-family: var(--font-ui); }
 .mchip:hover { background: rgb(29 79 145 / .08); box-shadow: 0 0 0 1px rgb(29 79 145 / .25); }
 .mchip.block { display: block; width: fit-content; margin: 6px auto; }
 .mchip i { font: italic 13px var(--font-ui); color: #6b7a90; }
-.rchip { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; height: 24px; padding: 0 7px; margin: 0 1px; vertical-align: -6px; border-radius: 6px; background: #f1f1ef; border: 1px solid #dcdcd8; cursor: pointer; user-select: none; overflow: hidden; }
-.rchip.block { display: flex; width: fit-content; margin: 6px 0; }
-.rchip b { font: 700 10.5px var(--font-ui); letter-spacing: .04em; color: #7a7f87; }
-.rchip code { font: 12.5px var(--font-mono); color: #3d4148; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rchip { display: inline-flex; align-items: center; gap: 5px; max-width: 100%; height: 1.3em; line-height: 1; padding: 0 5px; margin: 0 1px; vertical-align: -0.25em; border-radius: 6px; background: #f1f1ef; border: 1px solid #dcdcd8; cursor: pointer; user-select: none; overflow: hidden; }
+.rchip.block { display: flex; width: fit-content; height: 24px; gap: 6px; padding: 0 7px; margin: 6px 0; vertical-align: baseline; }
+.rchip b { font: 700 9.5px var(--font-ui); letter-spacing: .04em; color: #7a7f87; }
+.rchip code { font: 11.5px var(--font-mono); color: #3d4148; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rchip:hover { border-color: var(--accent); }
 /* In Lectern, a block chip shows what it draws (the server typesets it); hover says it's LaTeX to click and edit */
 .rchip.block.pv { display: block; width: auto; height: auto; padding: 0; background: transparent; border-color: transparent; position: relative; }
@@ -2321,7 +2321,7 @@ const plainEd = (owner, f, value, ph, cls = "") => guide()
   ? `<span class="ed plain ro${cls ? " " + cls : ""}">${esc(value)}</span>`
   : `<span class="ed plain${cls ? " " + cls : ""}" contenteditable="plaintext-only" spellcheck="false" data-item="${owner}" data-f="${f}" data-ph="${esc(ph)}">${esc(value)}</span>`;
 // Lines edited in place, one per line (aids, instructions).
-const linesEd = (owner, f, value, ph) => `<ul class="ed lines${guide() ? " ro" : ""}" contenteditable="${!guide()}" data-item="${owner}" data-f="${f}" data-ph="${esc(ph)}">${String(value || "").split("\n").map(x => x.trim()).filter(Boolean).map(x => `<li>${esc(x.replace(/^\\item\s*/, ""))}</li>`).join("") || "<li><br></li>"}</ul>`;
+const linesEd = (owner, f, value, ph) => `<ul class="ed lines${guide() ? " ro" : ""}" contenteditable="${!guide()}" data-item="${owner}" data-f="${f}" data-ph="${esc(ph)}">${String(value || "").split("\n").map(x => x.trim()).filter(Boolean).map(x => `<li>${texToRich(x.replace(/^\\item\s*/, ""), null, true) || "<br>"}</li>`).join("") || "<li><br></li>"}</ul>`;
 // Rich text edited in place: formatting shows as itself, maths and answer pieces as chips.
 const richIn = (itemId, f, value, comps, ph, cls = "") => `<div class="ed rich${cls ? " " + cls : ""}${guide() && cls !== "sol-body" ? " ro" : ""}" contenteditable="${!guide() || cls === "sol-body"}" spellcheck="true" data-item="${itemId}" data-f="${f}"${comps ? " data-comps" : ""} data-ph="${esc(ph)}">${texToRich(value, comps)}</div>`;
 
@@ -2878,7 +2878,7 @@ function syncEd(el) {
     }
   } else if (el.classList.contains("lines")) {
     if (!$("li", el)) el.innerHTML = "<li><br></li>";
-    setP(owner, f, $$("li", el).map(li => li.innerText.trim()).filter(Boolean).join("\n"));
+    setP(owner, f, $$("li", el).map(li => richToTex(li).replace(/\s*\n\s*/g, " ").trim()).filter(Boolean).join("\n"));
     const row = el.closest(".mrow, .cv-ins"); if (row) row.classList.toggle("empty", !getP(owner, f));
   } else {
     const v = el.innerText.replace(/\s*\n\s*/g, " ").trim();

@@ -25,12 +25,19 @@ public: only people an instructor of a real offering asked can join, and only th
 joins without accepting, and the answer is the same whether or not the email has an account. A link
 works once, for 7 days, and only while whoever sent it is still an instructor of the offering.
 
+Someone can be added without the email, too, and invited later (Send Invite, or Send All Invites). Until
+they accept, they're on the team page by a placeholder id ("i…", their pid), and can be set up like anyone
+on it: the sections they run (groups.json), their page (team.json) and their DDAH (ddah.json) use that id.
+When they accept, those become their account's (_adopt). They see and can do nothing before then.
+
   GET  /api/teams/mine                         the offerings shared with you, and your role in each
   GET  /api/teams/<owner>/<course>/<term>      the team (and, for instructors, waiting invitations)
-  POST /api/teams/<owner>/<course>/<term>/add       { email, role }        instructors
+  POST /api/teams/<owner>/<course>/<term>/add       { email, role, name?, send? }   instructors (send: false, no email yet)
+  POST /api/teams/<owner>/<course>/<term>/send      { id } | { all: true }  instructors: email the invitation (again)
+  POST /api/teams/<owner>/<course>/<term>/invitee   { id, role?, name? }    instructors: someone who hasn't accepted
   POST /api/teams/<owner>/<course>/<term>/role      { user, role }         instructors
   POST /api/teams/<owner>/<course>/<term>/remove    { user }               instructors; anyone: themselves
-  POST /api/teams/<owner>/<course>/<term>/uninvite  { id }                 instructors
+  POST /api/teams/<owner>/<course>/<term>/uninvite  { id }                 instructors (their pid)
   POST /api/teams/join/check   { token }                     what it's for, and whether to sign in or make an account
   POST /api/teams/join         { token }                     (signed in, as that email) join
   POST /api/teams/join/create  { token, name, handle, password }   make the account and join
@@ -38,6 +45,7 @@ works once, for 7 days, and only while whoever sent it is still an instructor of
 import json
 import os
 import re
+import secrets
 import time
 
 from flask import Blueprint, g, jsonify, make_response
@@ -346,13 +354,27 @@ def team(owner, course, term):
         (o["id"], off))]
     invites = []
     if role in LEAD:
-        invites = [{"id": r["token_hash"][:16], "email": r["email"], "role": r["role"], "expires": r["expires"]} for r in db.all_(
-            "SELECT * FROM team_invites WHERE owner_id = ? AND offering = ? AND used = 0 AND expires > ? ORDER BY created", (o["id"], off, time.time()))]
+        now = time.time()
+        invites = [invitee_json(r, now) for r in db.all_(
+            "SELECT * FROM team_invites WHERE owner_id = ? AND offering = ? AND used = 0 ORDER BY created", (o["id"], off))]
     return jsonify(you=role, me=g.user["id"], people=people, invites=invites)
 
 
+def invitee_json(r, now=None):
+    """Someone added who hasn't accepted: by their pid. sent 0: not invited yet; expired: the link no longer works."""
+    now = time.time() if now is None else now
+    return {"id": r["pid"], "name": r["name"] or "", "email": r["email"], "role": r["role"], "pending": True,
+            "sent": r["sent"] or 0, "expires": r["expires"] if r["sent"] else 0, "expired": bool(r["sent"]) and r["expires"] < now}
+
+
+def invitees(owner_id, off):
+    """{pid: row} of everyone added to the offering's team who hasn't accepted yet."""
+    return {r["pid"]: r for r in db.all_("SELECT * FROM team_invites WHERE owner_id = ? AND offering = ? AND used = 0 AND pid IS NOT NULL ORDER BY created",
+                                         (owner_id, off))}
+
+
 JOIN_DAYS = 7
-LIMITS = {"add": (30, 3600)}
+LIMITS = {"add": (60, 3600), "hold": (300, 3600)}   # invitations emailed; people added without one
 
 
 def offering_exists(owner_id, off):
@@ -374,39 +396,118 @@ def new_accounts_allowed(email):
 @teams_bp.post("/api/teams/<owner>/<course>/<term>/add")
 @signed_in
 def add(owner, course, term):
-    """Ask someone to join: an email with a link to accept. The same answer whether or not they have an account."""
+    """Add someone, and (unless send is false) ask them to join: an email with a link to accept. The same answer
+    whether or not they have an account."""
     o, off, role = _where(owner, course, term)
     _instructor(role)
     if not offering_exists(o["id"], off):
         raise Refusal(409, "Save this offering's gradebook or course page first, then add its team.")
-    if not limiter.ok(f"team-add:{g.user['id']}", *LIMITS["add"]):
-        raise Refusal(429, "That's a lot of invitations at once. Wait a while, then try again.", "rate")
     d = body()
+    send = d.get("send", True) is not False
+    if not send and not limiter.ok(f"team-hold:{g.user['id']}", *LIMITS["hold"]):
+        raise Refusal(429, "That's a lot of people at once. Wait a while, then try again.", "rate")
     email, new_role = norm_email(text(d, "email")), text(d, "role", 20)
+    name = " ".join(text(d, "name", 120).split())
     if new_role not in ROLES:
         raise Refusal(400, "Choose coordinator, instructor, TA or staff.")
     if not _EMAIL.match(email):
         raise Refusal(400, "Enter an email address.")
     if email == o["email"] or db.one("SELECT 1 FROM members m JOIN users u ON u.id = m.user_id WHERE m.owner_id = ? AND m.offering = ? AND u.email = ?", (o["id"], off, email)):
         raise Refusal(409, f"{email} is already on this team.")
+    if send and not link_base():
+        raise Refusal(503, "Set LECTERN_APP_URL on the server first: links in emails use only that address.")
+    # Added again (still waiting): the same person, so what's set up for them stays; the new role, and name if given.
+    was = db.one("SELECT pid, name FROM team_invites WHERE owner_id = ? AND offering = ? AND email = ? AND used = 0", (o["id"], off, email))
+    pid = (was and was["pid"]) or "i" + secrets.token_hex(6)
+    with db.transaction() as c:   # one waiting row per email and offering. Its token is never shown until it's sent.
+        c.execute("DELETE FROM team_invites WHERE owner_id = ? AND offering = ? AND email = ? AND used = 0", (o["id"], off, email))
+        c.execute("INSERT INTO team_invites (token_hash, owner_id, offering, email, role, created_by, created, expires, pid, name, sent) "
+                  "VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?, ?, 0)",
+                  (sec.token_hash(sec.new_token()), o["id"], off, email, new_role, g.user["id"], time.time(), pid, name or (was and was["name"]) or ""))
+    log(g.user["id"], "team-add", f"{o['handle']}/{off} {email} {new_role}")
+    if not send:
+        return jsonify(ok=True, id=pid, sent=False)
+    return jsonify(ok=True, id=pid, sent=True, **_send(o, off, pid))
+
+
+def _send(o, off, pid):
+    """Email someone's invitation: a new link (any earlier one stops working), good for JOIN_DAYS, from whoever sends it.
+    → {emailed}, and the link when it couldn't be emailed (so it can be sent another way)."""
     base = link_base()
     if not base:
         raise Refusal(503, "Set LECTERN_APP_URL on the server first: links in emails use only that address.")
-    tok = sec.new_token()
-    with db.transaction() as c:   # a new invitation replaces an earlier one for the same email and offering (only)
-        c.execute("DELETE FROM team_invites WHERE owner_id = ? AND offering = ? AND email = ? AND used = 0", (o["id"], off, email))
-        c.execute("INSERT INTO team_invites (token_hash, owner_id, offering, email, role, created_by, created, expires) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-                  (sec.token_hash(tok), o["id"], off, email, new_role, g.user["id"], time.time(), time.time() + JOIN_DAYS * 86400))
+    r = db.one("SELECT * FROM team_invites WHERE owner_id = ? AND offering = ? AND pid = ? AND used = 0", (o["id"], off, pid))
+    if not r:
+        raise Refusal(404, "They aren't waiting to join this team (they may have accepted already).")
+    if not limiter.ok(f"team-add:{g.user['id']}", *LIMITS["add"]):
+        raise Refusal(429, "That's a lot of invitations at once. Wait a while, then try again.", "rate")
+    tok, now = sec.new_token(), time.time()
+    with db.transaction() as c:
+        if c.execute("UPDATE team_invites SET token_hash = ?, created_by = ?, sent = ?, expires = ? WHERE token_hash = ? AND used = 0",
+                     (sec.token_hash(tok), g.user["id"], now, now + JOIN_DAYS * 86400, r["token_hash"])).rowcount != 1:
+            raise Refusal(409, "They just accepted, or were changed somewhere else. Reload the page.")
     link = f"{base}#join={tok}"
     who = g.user["name"] or g.user["email"]
     from .classmail import head_for
-    emailed = mailer.send_later(email, f"{off.split('/')[0].upper()}: join the teaching team", mailer.Mail(
+    emailed = mailer.send_later(r["email"], f"{off.split('/')[0].upper()}: join the teaching team", mailer.Mail(
                                 f"{mailer.hi()}\n\n{who} ({g.user['email']}) has asked you to join the teaching team for {off.split('/')[0].upper()} on Lectern, "
-                                f"as {A_ROLE[new_role]}. To accept, open this link within {JOIN_DAYS} days:\n\n{link}\n\n"
+                                f"as {A_ROLE[r['role']]}. To accept, open this link within {JOIN_DAYS} days:\n\n{link}\n\n"
                                 "If you weren't expecting this, you can ignore this email: nothing happens unless you accept.\n", head=head_for(o["id"], off)))
-    log(g.user["id"], "team-invite", f"{o['handle']}/{off} {email} {new_role}")
-    # The link is shown only when it couldn't be emailed (so it can be sent another way).
-    return jsonify(ok=True, emailed=emailed, **({} if emailed else {"link": link}))
+    log(g.user["id"], "team-invite", f"{o['handle']}/{off} {r['email']} {r['role']}")
+    return {"emailed": emailed, **({} if emailed else {"link": link})}
+
+
+@teams_bp.post("/api/teams/<owner>/<course>/<term>/send")
+@signed_in
+def send_invites(owner, course, term):
+    """Email one person's invitation ({id}: theirs, again if it was sent), or ({all: true}) everyone's that wasn't sent
+    or has run out. → {sent: [{id, email, emailed, link?}], stopped?: why the rest weren't (all: too many at once)}."""
+    o, off, role = _where(owner, course, term)
+    _instructor(role)
+    if not offering_exists(o["id"], off):
+        raise Refusal(409, "Save this offering's gradebook or course page first, then add its team.")
+    d, now = body(), time.time()
+    rows = list(invitees(o["id"], off).values())
+    if d.get("all") is True:
+        rows = [r for r in rows if not r["sent"] or r["expires"] < now]
+    else:
+        pid = text(d, "id", 40)
+        rows = [r for r in rows if r["pid"] == pid]
+        if not rows:
+            raise Refusal(404, "They aren't waiting to join this team (they may have accepted already).")
+    out, stopped = [], None
+    for r in rows:
+        try:
+            out.append({"id": r["pid"], "email": r["email"], **_send(o, off, r["pid"])})
+        except Refusal as e:
+            if not out or e.status == 503:
+                raise
+            stopped = str(e)
+            break
+    return jsonify(ok=True, sent=out, **({"stopped": stopped} if stopped else {}))
+
+
+@teams_bp.post("/api/teams/<owner>/<course>/<term>/invitee")
+@signed_in
+def change_invitee(owner, course, term):
+    """The role or name of someone who hasn't accepted yet (a link already sent joins them with the new role)."""
+    o, off, role = _where(owner, course, term)
+    _instructor(role)
+    d = body()
+    pid, sets = text(d, "id", 40), {}
+    if "role" in d:
+        sets["role"] = text(d, "role", 20)
+        if sets["role"] not in ROLES:
+            raise Refusal(400, "Choose coordinator, instructor, TA or staff.")
+    if "name" in d:
+        sets["name"] = " ".join(text(d, "name", 120).split())
+    if not sets:
+        return jsonify(ok=True)
+    if db.run(f"UPDATE team_invites SET {', '.join(f'{k} = ?' for k in sets)} WHERE owner_id = ? AND offering = ? AND pid = ? AND used = 0",
+              (*sets.values(), o["id"], off, pid)).rowcount != 1:
+        raise Refusal(404, "They aren't waiting to join this team (they may have accepted already).")
+    log(g.user["id"], "team-invitee", f"{o['handle']}/{off} {pid} {sets.get('role', '')}")
+    return jsonify(ok=True)
 
 
 @teams_bp.post("/api/teams/<owner>/<course>/<term>/role")
@@ -420,8 +521,8 @@ def change_role(owner, course, term):
         raise Refusal(400, "Choose coordinator, instructor, TA or staff.")
     if db.run("UPDATE members SET role = ? WHERE owner_id = ? AND offering = ? AND user_id = ?", (new_role, o["id"], off, uid)).rowcount != 1:
         raise Refusal(404, "They're not on this team.")
-    if new_role != "coordinator":   # their waiting invitations stop working too
-        db.run("DELETE FROM team_invites WHERE owner_id = ? AND offering = ? AND created_by = ? AND used = 0", (o["id"], off, uid))
+    if new_role != "coordinator":   # the invitations they sent stop working too (the people stay, to invite again)
+        _expire_sent_by(o["id"], off, uid)
     log(g.user["id"], "team-role", f"{o['handle']}/{off} {uid} {new_role}")
     return jsonify(ok=True)
 
@@ -437,7 +538,7 @@ def remove(owner, course, term):
         raise Refusal(400, "The owner can't be removed: the offering is in their files.")
     if db.run("DELETE FROM members WHERE owner_id = ? AND offering = ? AND user_id = ?", (o["id"], off, uid)).rowcount != 1:
         raise Refusal(404, "They're not on this team.")
-    db.run("DELETE FROM team_invites WHERE owner_id = ? AND offering = ? AND created_by = ? AND used = 0", (o["id"], off, uid))
+    _expire_sent_by(o["id"], off, uid)
     log(g.user["id"], "team-remove", f"{o['handle']}/{off} {uid}")
     return jsonify(ok=True)
 
@@ -448,8 +549,13 @@ def uninvite(owner, course, term):
     o, off, role = _where(owner, course, term)
     _instructor(role)
     which = text(body(), "id", 40)
-    db.run("DELETE FROM team_invites WHERE substr(token_hash, 1, 16) = ? AND owner_id = ? AND offering = ? AND used = 0", (which, o["id"], off))
+    if which:
+        db.run("DELETE FROM team_invites WHERE pid = ? AND owner_id = ? AND offering = ? AND used = 0", (which, o["id"], off))
     return jsonify(ok=True)
+
+
+def _expire_sent_by(owner_id, off, uid):
+    db.run("UPDATE team_invites SET expires = 0 WHERE owner_id = ? AND offering = ? AND created_by = ? AND used = 0 AND sent > 0", (owner_id, off, uid))
 
 
 # ── Accepting ────────────────────────────────────────────────────────
@@ -457,7 +563,7 @@ def _join_row(tok):
     limit("token")
     r = db.one("SELECT * FROM team_invites WHERE token_hash = ?", (sec.token_hash(tok),)) if tok and len(tok) < 200 else None
     gone = Refusal(410, "That invitation has expired, was already used, or was cancelled. Ask for a new one.", "expired")
-    if not r or r["used"] or r["expires"] < time.time():
+    if not r or r["used"] or not r["sent"] or r["expires"] < time.time():
         raise gone
     # Only while whoever sent it can still add people, as that role, to an offering that's still there.
     sender = role_of(r["created_by"], r["owner_id"], r["offering"])
@@ -474,6 +580,52 @@ def _claim(c, r, user_id):
     c.execute("INSERT INTO members (owner_id, offering, user_id, role, added_by, added) VALUES (?, ?, ?, ?, ?, ?) "
               "ON CONFLICT(owner_id, offering, user_id) DO UPDATE SET role = excluded.role",
               (r["owner_id"], r["offering"], user_id, r["role"], r["created_by"], time.time()))
+
+
+ADOPT = ("team.json", "groups.json", "ddah.json")
+
+
+def _adopt(r, user_id):
+    """They accepted: what was set up for them by their pid (their page, the sections they run, their DDAH) is
+    their account's now, in one save of the owner's files."""
+    pid, uid = r["pid"], str(user_id)
+    if not pid:
+        return
+    from .store import Repo, StoreError
+    repo, changes = Repo(r["owner_id"], "priv"), {}
+
+    def swap(lst):
+        if not isinstance(lst, list) or pid not in [str(x) for x in lst]:
+            return None
+        return list(dict.fromkeys(uid if str(x) == pid else str(x) for x in lst))
+
+    for name in ADOPT:
+        path = f"{r['offering']}/{name}"
+        raw = repo.read(path)
+        try:
+            d = json.loads(raw.decode("utf-8")) if raw else None
+        except (ValueError, UnicodeDecodeError):
+            continue
+        if not isinstance(d, dict):
+            continue
+        hit = False
+        if isinstance(d.get("people"), dict) and pid in d["people"]:          # team.json, ddah.json
+            d["people"][uid] = d["people"].pop(pid)
+            hit = True
+        for gr in d.get("groups") if isinstance(d.get("groups"), list) else []:   # groups.json: who runs each section
+            if not isinstance(gr, dict):
+                continue
+            for x in [gr] + [i for i in (gr.get("items") if isinstance(gr.get("items"), list) else []) if isinstance(i, dict)]:
+                new = swap(x.get("people"))
+                if new is not None:
+                    x["people"], hit = new, True
+        if hit:
+            changes[path] = (json.dumps(d, indent=1, ensure_ascii=False) + "\n").encode("utf-8")
+    if changes:
+        try:
+            repo.commit(changes, "Teaching team: joined", repo.head(), force=True)
+        except StoreError as e:   # they're on the team either way; what was set up for them can be set again
+            log(user_id, "team-adopt-failed", f"{r['offering']} {pid} {e}")
 
 
 @teams_bp.post("/api/teams/join/check")
@@ -497,6 +649,7 @@ def join():
         raise Refusal(400, "It's your own course offering.")
     with db.transaction() as c:
         _claim(c, r, g.user["id"])
+    _adopt(r, g.user["id"])
     log(g.user["id"], "team-joined", f"{owner['handle']}/{r['offering']} {r['role']}")
     return jsonify(ok=True, owner=owner["handle"], offering=r["offering"], role=r["role"])
 
@@ -527,6 +680,7 @@ def join_create():
             _claim(c, r, uid)
     except db.sqlite3.IntegrityError:
         raise Refusal(409, "That name is taken. Choose another.", "handle")
+    _adopt(r, uid)
     log(uid, "account-created", f"team {owner['handle']}/{r['offering']}")
     u = db.one("SELECT * FROM users WHERE id = ?", (uid,))
     return start_session(make_response(jsonify(ok=True, user=user_json(u), team={"owner": owner["handle"], "offering": r["offering"]})), u)

@@ -11,7 +11,11 @@
 
    (Older offerings kept everyone's lectures, tutorials and labs in "times" too, by section: the sections
    start from those.) Their name and role come from their account and the team; email is their
-   account's unless set here. Changes save by themselves. Instructors change anyone's; TAs see theirs. */
+   account's unless set here. Changes save by themselves. Instructors change anyone's; TAs see theirs.
+
+   Someone added who hasn't accepted yet has a page too, by their placeholder id ("i…": teams.py), so they can be
+   set up before they join: their role, name, sections, office hours and DDAH, and their invitation (Send Invite).
+   When they accept, the server moves all of it to their account's id. */
 
 export const KINDS = [["lecture", "Lecture"], ["tutorial", "Tutorial"], ["lab", "Lab"], ["office", "Available to chat"], ["other", "Other"]];
 import { parseTime } from "./when.js";
@@ -46,7 +50,7 @@ export function teamMemberPage(ctx, r) {
       team = tm;
       st.groups = groups ? await groups().catch(() => []) : [];
     } catch (e) { if (here()) pageHTML(`<div class="lt-in"><p class="lt-note err">Couldn't read the teaching team. ${esc(e.message)}</p></div>`); return; }
-    const who = team.people.find(p => String(p.id) === id);
+    const who = team.people.find(p => String(p.id) === id) || (team.invites || []).find(p => String(p.id) === id);
     if (!here()) return;
     if (!who) { renderPath([...steps, { label: "Teaching team" }]); pageHTML(`<div class="lt-in"><p class="lt-note">They're not on this offering's teaching team any more.</p></div>`); return; }
     draw(who, edit || false);
@@ -69,7 +73,8 @@ export function teamMemberPage(ctx, r) {
     const me = st.data.people[id] || {}, times = me.times || [], dis = canChange ? "" : " disabled";
     // Their role, and taking them off the team: for coordinators (not the owner's, nor their own); leaving, for themselves.
     const lead = team && (team.you === "owner" || team.you === "coordinator"), mine = team && String(team.me) === id;
-    const mayRole = lead && who.role !== "owner" && !mine, self = mine && who.role !== "owner";
+    const mayRole = lead && who.role !== "owner" && !mine, self = mine && who.role !== "owner", waiting = !!who.pending;
+    const invState = !waiting ? "" : !who.sent ? "Not invited yet. Set them up here; they see none of it until they accept." : who.expired ? "Their invitation expired. Send it again: they join once they accept it." : `Invited on ${new Date(who.sent * 1000).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })}: waiting for them to accept.`;
     // The sections they run (picked here, kept with the sections). Their office hours: their own, here.
     const G = sortSections(st.groups || []), run = G.filter(g => runsSection(g, id));
     const office = times.map((x, i) => [x, i]).filter(([x]) => x.kind === "office");
@@ -83,9 +88,14 @@ export function teamMemberPage(ctx, r) {
     pageHTML(`<div class="lt-in tm-page"><div class="lx ed">
       ${canChange ? "" : `<p class="lt-note lx-note">An instructor sets these.</p>`}
       <div class="lx-editor tm-ed" style="--c:#c99a06">
-        <div class="lx-ed-head tm-head"><span class="tm-av" aria-hidden="true">${esc(ini)}</span><div class="gr-tt"><h2>${esc(who.name || who.email)}</h2><p class="tm-sub">${esc(ROLE_NAME[who.role] || who.role)}${who.name && who.email ? ` · ${esc(who.email)}` : ""}</p></div>
+        <div class="lx-ed-head tm-head"><span class="tm-av" aria-hidden="true">${esc(ini)}</span><div class="gr-tt"><h2>${esc(who.name || who.email)}</h2><p class="tm-sub">${esc(ROLE_NAME[who.role] || who.role)}${who.name && who.email ? ` · ${esc(who.email)}` : ""}${waiting ? " · Not joined yet" : ""}</p></div>
           <span class="lx-acts">${canChange ? `<span class="lx-status" id="tm-status"></span>` : ""}${mayRole ? `<button type="button" class="lx-ic" id="tm-remove" title="Remove them from the team" aria-label="Remove them from the team">${ICON.trash}</button>` : self ? `<button type="button" class="lx-btn" id="tm-leave">Leave the Team</button>` : ""}</span></div>
-        ${mayRole ? `<h3 class="lx-sec lx-first">Role</h3>
+        ${waiting && lead ? `<h3 class="lx-sec lx-first">Invitation</h3>
+        <p class="lx-help">${esc(invState)}</p>
+        <div class="lx-grid two tm-two"><label class="lx-f">Name<input type="text" id="tm-name" value="${esc(who.name || "")}" placeholder="${esc(who.email)}" autocomplete="off"></label>
+          <div class="lx-f"><span>&nbsp;</span><button type="button" class="lt-btn primary" id="tm-send">${who.sent ? "Send the Invitation Again" : "Send the Invitation"}</button></div></div>
+        <p class="lx-help">Their name until they join (then their account's).</p>` : ""}
+        ${mayRole ? `<h3 class="lx-sec${waiting && lead ? "" : " lx-first"}">Role</h3>
         <span class="lt-seg" role="radiogroup" aria-label="Role">${[["coordinator", "Coordinator"], ["instructor", "Instructor"], ["ta", "TA"], ["staff", "Staff"]].map(([v, n]) => `<button type="button" role="radio" data-role="${v}" aria-checked="${who.role === v}" aria-pressed="${who.role === v}">${n}</button>`).join("")}</span>
         <p class="lx-help" id="tm-role-help">${esc(ROLE_HELP[who.role] || "")}</p>` : ""}
         <h3 class="lx-sec${mayRole ? "" : " lx-first"}">General</h3>
@@ -119,14 +129,30 @@ export function teamMemberPage(ctx, r) {
     document.querySelectorAll(".tm-page [data-role]").forEach(b => { b.onclick = async () => {
       if (b.getAttribute("aria-pressed") === "true") return;
       try {
-        await api(`${base()}/role`, { user: Number(id), role: b.dataset.role });
+        await (waiting ? api(`${base()}/invitee`, { id, role: b.dataset.role }) : api(`${base()}/role`, { user: Number(id), role: b.dataset.role }));
         who.role = b.dataset.role; toast(`${who.name || who.email} is now ${A_ROLE[who.role]}.`); draw(who, canChange);
       } catch (e) { toast(e.message); }
     }; });
     const rm = $("#tm-remove");
     if (rm) rm.onclick = async () => {
-      if (!await confirmBox("Remove them from the team?", `${esc(who.name || who.email)} won't see this offering any more. You can add them again.`, "Remove")) return;
-      try { await api(`${base()}/remove`, { user: Number(id) }); toast(`${who.name || who.email} is off the team.`); go({ page: "offering", c, t }); } catch (e) { toast(e.message); }
+      if (!await confirmBox("Remove them from the team?", waiting ? `${esc(who.name || who.email)} hasn't joined yet.${who.sent ? " Their invitation stops working." : ""} What's set up for them here goes too: you can add them again, but start over.` : `${esc(who.name || who.email)} won't see this offering any more. You can add them again.`, "Remove")) return;
+      try { await (waiting ? api(`${base()}/uninvite`, { id }) : api(`${base()}/remove`, { user: Number(id) })); toast(`${who.name || who.email} is off the team.`); go({ page: "offering", c, t }); } catch (e) { toast(e.message); }
+    };
+    // Someone who hasn't joined: their name until they do, and their invitation.
+    const nmEl = $("#tm-name");
+    if (nmEl) nmEl.onchange = async () => {
+      const v = nmEl.value.trim();
+      try { await api(`${base()}/invitee`, { id, name: v }); who.name = v; renderPath([...steps, { label: v || who.email }]); const h = document.querySelector(".tm-head h2"); if (h) h.textContent = v || who.email; } catch (e) { toast(e.message); }
+    };
+    const sendEl = $("#tm-send");
+    if (sendEl) sendEl.onclick = async () => {
+      sendEl.disabled = true;
+      try {
+        const r = (await api(`${base()}/send`, { id })).sent[0] || {};
+        if (r.emailed) toast(`Invitation emailed to ${who.email}. They join once they accept it.`);
+        else if (r.link) { try { await navigator.clipboard.writeText(r.link); toast("The server can't send email: their link is copied. Send it to them (only them: it works for whoever has it)."); } catch (_) { window.prompt("The server can't send email. Send them this link (only them):", r.link); } }
+        load();
+      } catch (e) { toast(e.message); sendEl.disabled = false; }
     };
     const lv = $("#tm-leave");
     if (lv) lv.onclick = async () => {

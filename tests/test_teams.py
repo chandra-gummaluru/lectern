@@ -80,7 +80,7 @@ def test_the_answer_doesnt_reveal_accounts(client, course):
     member("ta@x.ca", "ta")
     a = client.post("/api/teams/chandra/csc258/f26/add", json={"email": "ta@x.ca", "role": "ta"}, headers=H).get_json()
     b = client.post("/api/teams/chandra/csc258/f26/add", json={"email": "nobody@x.ca", "role": "ta"}, headers=H).get_json()
-    assert set(a) == set(b) == {"ok", "emailed", "link"}
+    assert set(a) == set(b) == {"ok", "id", "sent", "emailed", "link"}
 
 
 def test_no_invitations_for_offerings_that_dont_exist(client, course):
@@ -312,3 +312,92 @@ def test_section_kinds_from_older_files():
     assert section_kind({"name": "TUT0102"}) == "tutorial" and section_kind({"name": "PRA0101"}) == "lab"
     assert section_kind({"name": "Group A", "items": [{"kind": "lecture"}, {"kind": "lecture"}, {"kind": "tutorial"}]}) == "lecture"
     assert section_kind({"name": "Seminars"}) == "lecture"   # a name that doesn't say: a lecture section
+
+
+# ── Adding someone without inviting them yet ─────────────────────────
+def _hold(client, email, role="ta", name=""):
+    r = client.post("/api/teams/chandra/csc258/f26/add", json={"email": email, "role": role, "name": name, "send": False}, headers=H)
+    assert r.status_code == 200, r.get_json()
+    return r.get_json()
+
+
+def test_added_without_an_invitation_until_its_sent(client, course, monkeypatch):
+    sent = []
+    monkeypatch.setattr(mailer, "send_later", lambda to, *a, **k: sent.append(to) or False)
+    a = _hold(client, "ta@x.ca", name="Tara  Ahmed")
+    assert a["sent"] is False and a["id"].startswith("i") and "link" not in a and sent == []
+    inv = client.get("/api/teams/chandra/csc258/f26").get_json()["invites"]
+    assert inv == [{"id": a["id"], "name": "Tara Ahmed", "email": "ta@x.ca", "role": "ta", "pending": True, "sent": 0, "expires": 0, "expired": False}]
+    row = db.one("SELECT token_hash FROM team_invites WHERE pid = ?", (a["id"],))
+    assert row and not any(k in str(inv) for k in (row["token_hash"],))       # no link exists for anyone to use
+    r = client.post("/api/teams/chandra/csc258/f26/send", json={"id": a["id"]}, headers=H).get_json()
+    assert sent == ["ta@x.ca"] and r["sent"][0]["id"] == a["id"]
+    tok = r["sent"][0]["link"].split("#join=")[1]
+    i = client.get("/api/teams/chandra/csc258/f26").get_json()["invites"][0]
+    assert i["sent"] > 0 and i["expires"] > i["sent"] and not i["expired"]
+    ta, tu = member("ta@x.ca", "ta")
+    assert ta.post("/api/teams/join", json={"token": tok}, headers=H).status_code == 200
+    assert client.get("/api/teams/chandra/csc258/f26").get_json()["invites"] == []
+
+
+def test_send_all_sends_only_whats_not_out(client, course, monkeypatch):
+    sent = []
+    monkeypatch.setattr(mailer, "send_later", lambda to, *a, **k: sent.append(to) or True)
+    _hold(client, "a@x.ca"); _hold(client, "b@x.ca")
+    add(client, "c@x.ca", "ta")                                     # emailed at once
+    assert sent == ["c@x.ca"]
+    r = client.post("/api/teams/chandra/csc258/f26/send", json={"all": True}, headers=H).get_json()
+    assert sorted(x["email"] for x in r["sent"]) == ["a@x.ca", "b@x.ca"] and sorted(sent) == ["a@x.ca", "b@x.ca", "c@x.ca"]
+    assert client.post("/api/teams/chandra/csc258/f26/send", json={"all": True}, headers=H).get_json()["sent"] == []
+
+
+def test_set_up_before_they_accept_becomes_theirs(client, course):
+    pid = _hold(client, "ta@x.ca", name="Tara")["id"]
+    r = store.Repo(course["id"], "priv")
+    r.commit({"csc258/f26/team.json": json.dumps({"format": "lectern-team/1", "people": {pid: {"office": "BA 4010"}}}).encode(),
+              "csc258/f26/groups.json": json.dumps({"groups": [{"id": "t1", "name": "TUT0101", "kind": "tutorial", "people": [pid], "items": []}]}).encode(),
+              "csc258/f26/ddah.json": json.dumps({"format": "lectern-ddah/1", "course": {}, "people": {pid: {"hours": 60, "duties": []}}}).encode()},
+             "set up", r.head())
+    assert client.post("/api/teams/chandra/csc258/f26/invitee", json={"id": pid, "role": "coordinator"}, headers=H).status_code == 200
+    assert client.post("/api/teams/chandra/csc258/f26/invitee", json={"id": pid, "role": "boss"}, headers=H).status_code == 400
+    tok = client.post("/api/teams/chandra/csc258/f26/send", json={"id": pid}, headers=H).get_json()["sent"][0]["link"].split("#join=")[1]
+    c = app.test_client()
+    j = c.post("/api/teams/join/create", json={"token": tok, "name": "Tara Ahmed", "handle": "tara", "password": PASSWORD}, headers=H)
+    assert j.status_code == 200, j.get_json()
+    uid = str(j.get_json()["user"]["id"])
+    assert c.get("/api/teams/mine").get_json()["shared"][0]["role"] == "coordinator"
+    team = json.loads(r.read("csc258/f26/team.json")); groups = json.loads(r.read("csc258/f26/groups.json")); ddah = json.loads(r.read("csc258/f26/ddah.json"))
+    assert team["people"] == {uid: {"office": "BA 4010"}} and groups["groups"][0]["people"] == [uid] and ddah["people"] == {uid: {"hours": 60, "duties": []}}
+
+
+def test_waiting_people_can_be_changed_and_removed_only_by_coordinators(client, course):
+    ta, tu = member("ta@x.ca", "ta")
+    add(client, "ta@x.ca", "ta", who=ta)
+    pid = _hold(client, "x@x.ca")["id"]
+    base = "/api/teams/chandra/csc258/f26"
+    assert ta.post(f"{base}/send", json={"id": pid}, headers=H).status_code == 403
+    assert ta.post(f"{base}/invitee", json={"id": pid, "role": "coordinator"}, headers=H).status_code == 403
+    assert ta.post(f"{base}/uninvite", json={"id": pid}, headers=H).status_code == 403
+    assert "invites" not in ta.get(base).get_json() or ta.get(base).get_json()["invites"] == []
+    assert client.post(f"{base}/uninvite", json={"id": pid}, headers=H).status_code == 200
+    assert client.post(f"{base}/send", json={"id": pid}, headers=H).status_code == 404
+
+
+def test_adding_again_keeps_the_same_person(client, course):
+    a = _hold(client, "ta@x.ca", name="Tara")
+    b = client.post("/api/teams/chandra/csc258/f26/add", json={"email": "ta@x.ca", "role": "staff"}, headers=H).get_json()
+    assert a["id"] == b["id"]
+    i = client.get("/api/teams/chandra/csc258/f26").get_json()["invites"]
+    assert len(i) == 1 and i[0]["role"] == "staff" and i[0]["name"] == "Tara" and i[0]["sent"] > 0
+
+
+def test_a_removed_coordinators_people_stay_their_links_expire(client, course):
+    ins, iu = member("ins@x.ca", "ins")
+    add(client, "ins@x.ca", "coordinator", who=ins)
+    sent = add(ins, "s@x.ca", "ta").get_json()
+    held = ins.post("/api/teams/chandra/csc258/f26/add", json={"email": "h@x.ca", "role": "ta", "send": False}, headers=H).get_json()
+    client.post("/api/teams/chandra/csc258/f26/remove", json={"user": iu["id"]}, headers=H)
+    inv = {i["id"]: i for i in client.get("/api/teams/chandra/csc258/f26").get_json()["invites"]}
+    assert inv[sent["id"]]["expired"] and inv[held["id"]]["sent"] == 0 and not inv[held["id"]]["expired"]
+    tok = client.post("/api/teams/chandra/csc258/f26/send", json={"id": held["id"]}, headers=H).get_json()["sent"][0]["link"].split("#join=")[1]
+    assert app.test_client().post("/api/teams/join/check", json={"token": tok}, headers=H).status_code == 200   # sent by the owner now

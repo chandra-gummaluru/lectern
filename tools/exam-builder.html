@@ -501,7 +501,7 @@ body { background: var(--bg); color: var(--ink); font-family: var(--font-ui); }
 .pq-text .ed.rich { display: block; }
 .ed.rich ul, .ed.rich ol { margin: 4px 0; padding-left: 1.6em; white-space: normal; }
 .ed.rich li { white-space: pre-wrap; }
-.ed.rich code, .ed code { padding: 0 3px; border-radius: 3px; background: rgb(0 0 0 / .055); font: .92em var(--font-mono, ui-monospace, Menlo, Consolas, monospace); }
+.ed.rich code, .ed code { padding: 0; border-radius: 0; background: none; font: .92em var(--font-mono, ui-monospace, Menlo, Consolas, monospace); }   /* \texttt: plain typewriter, as in the PDF */
 .ed.lines { margin: 2px 0 0; padding-left: 1.6em; }
 .cv-aids, .mrow .ed.lines { list-style: none; padding-left: 0; text-align: left; }
 .mrow.empty, .cv-ins.empty { opacity: .55; }

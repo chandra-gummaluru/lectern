@@ -2046,7 +2046,7 @@ const COURSE_CLS = "% ==========================================================
 // other LaTeX (a figure, a table, \vspace…) as a "TeX" chip that keeps its
 // source exactly. Saved back as LaTeX; typed text is escaped (50% → 50\%).
 const TEX_ESC = { "\\": "\\textbackslash{}", "{": "\\{", "}": "\\}", $: "\\$", "&": "\\&", "#": "\\#", _: "\\_", "%": "\\%", "^": "\\^{}" };
-const escTex = s => s.replace(/[\\{}$&#_%^]/g, c => TEX_ESC[c]).replace(/\u00a0/g, " ");   // the browser's non-breaking spaces are ordinary spaces
+const escTex = s => s.replace(/\u200b/g, "").replace(/[\\{}$&#_%^]/g, c => TEX_ESC[c]).replace(/\u00a0/g, " ");   // the browser's non-breaking spaces are ordinary spaces
 
 const mathChip = (src, display) => `<span class="mchip${display ? " block" : ""}" contenteditable="false" data-src="${esc(src)}" data-display="${display ? 1 : 0}" data-act="mathedit" title="Maths: click to edit">${src.trim() ? katexHTML(src, false) : "<i>maths</i>"}</span>`;
 // A TikZ figure: its code edited right on the page (it's drawn in the PDF).
@@ -3095,7 +3095,7 @@ function reveal(el) { if (!el) return; const r = el.getBoundingClientRect(); if 
 
 // ── The floating toolbar ─────────────────────────────────────────────
 let activeRich = null;   // the text box the formatting buttons act on
-const tb = (act, icon, title, extra = "") => `<button type="button" class="tbl-b" data-act="${act}" ${extra} title="${title}" aria-label="${title}">${pic(icon)}</button>`;
+const tb = (act, icon, title, extra = "") => `<button type="button" class="tb-b" data-act="${act}" ${extra} title="${title}" aria-label="${title}">${pic(icon)}</button>`;
 const fmtButtons = (comps) => `${tb("fmt", "bold", "Bold (Ctrl+B)", 'data-v="bold"')}${tb("fmt", "italic", "Italic (Ctrl+I)", 'data-v="italic"')}${tb("fmt", "underline", "Underline (Ctrl+U)", 'data-v="underline"')}${tb("icode", "icode", "Inline code (Ctrl+E)")}${tb("hl", "hl", "Highlight (Ctrl+Shift+H)")}<i></i>
   ${tb("fmt", "ul", "Bulleted list", 'data-v="insertUnorderedList"')}${tb("fmt", "ol", "Numbered list", 'data-v="insertOrderedList"')}<i></i>
   ${tb("math", "math", "Maths")}${tb("code", "code", "Code block")}${tb("callout", "callout", "A box with an icon: info, a tip, a warning…")}<i></i>
@@ -3351,6 +3351,27 @@ stage.addEventListener("paste", e => {
   const ed = e.target.closest && e.target.closest(".ed"); if (!ed) return;
   e.preventDefault(); document.execCommand("insertText", false, (e.clipboardData || window.clipboardData).getData("text/plain"));
 });
+// Typing $ in text opens maths where you are, as the Σ button does; $$ (a second $ straight away) makes it display
+// maths; a $ after the maths closes it, as in LaTeX. Not in code, where $ is a $ ($t0). An empty one left with Esc
+// is a plain $. (Table cells and a box's title are plain text for now.)
+stage.addEventListener("beforeinput", e => {
+  if (e.inputType !== "insertText" || e.data !== "$" || !e.target.closest) return;
+  const src = e.target.closest(".m-src");
+  if (src) {
+    const chip = src.closest(".mchip"); e.preventDefault();
+    if (!src.textContent.trim() && chip.dataset.typed && chip.dataset.display !== "1") {
+      chip.dataset.display = "1"; chip.classList.add("block"); const d = $(".m-disp", chip); if (d) d.setAttribute("aria-pressed", true);
+    } else if (src.textContent.trim()) finishMath(chip, true);
+    else document.execCommand("insertText", false, "\\$");   // (a $ in maths you opened with the button: LaTeX's \$)
+    return;
+  }
+  const host = e.target.closest(".code-code, .co-title, .tblk, .tikz-code, .texed-in, .m-src, input, textarea"); if (host) return;
+  const rich = e.target.closest(".ed.rich"); if (!rich || rich.classList.contains("ro") || !rich.isContentEditable) return;
+  const sel = getSelection(); if (!sel.rangeCount) return;
+  e.preventDefault(); pushUndo(); clearTimeout(typingTimer); typingTimer = 0;
+  const rg = sel.getRangeAt(0); rg.deleteContents();
+  const chip = nodeFrom(mathChip("", false)); chip.dataset.typed = "1"; rg.insertNode(chip); startMath(chip);
+});
 // A table's cell: its row and column are the ones the table's switches act on.
 stage.addEventListener("focusin", e => { const td = e.target.closest && e.target.closest(".tblk td"); if (!td) return;
   const el = td.closest(".tblk"); el._cur = [td.parentElement.rowIndex, td.cellIndex]; tblBar(el); });
@@ -3509,10 +3530,26 @@ function finishMath(chip, keepCaret) {
   if (!chip.isConnected || !chip.classList.contains("editing")) return;
   const rich = chip.closest(".ed.rich");
   chip.classList.remove("editing");
-  if (!chip.dataset.src.trim()) { chip.remove(); syncEd(rich); return; }
+  if (!chip.dataset.src.trim()) {
+    if (!chip.dataset.typed) { chip.remove(); syncEd(rich); return; }
+    // Opened by typing $ and left empty: it was a dollar sign after all ($ then Esc types one).
+    const tx = document.createTextNode(chip.dataset.display === "1" ? "$$" : "$"); chip.replaceWith(tx); syncEd(rich);
+    if (keepCaret) { rich.focus(); const r = document.createRange(); r.setStartAfter(tx); r.collapse(true); const s = getSelection(); s.removeAllRanges(); s.addRange(r); lastRange = r.cloneRange(); }
+    return;
+  }
+  delete chip.dataset.typed;
   chip.innerHTML = katexHTML(chip.dataset.src, false);
   syncEd(rich);
-  if (keepCaret) { rich.focus(); const r = document.createRange(); r.setStartAfter(chip); r.collapse(true); const s = getSelection(); s.removeAllRanges(); s.addRange(r); lastRange = r.cloneRange(); }
+  if (keepCaret) caretAfter(rich, chip);
+}
+// The cursor just after a chip. Chrome moves a cursor that sits between a chip and nothing (or an empty text) to
+// before the chip, so the next thing typed would go in front of it: it goes into a text after the chip, one with an
+// invisible character if there's none (dropped when it's saved: escTex).
+function caretAfter(rich, chip) {
+  let t = chip.nextSibling;
+  if (!t || t.nodeType !== 3 || !t.nodeValue.length) { if (t && t.nodeType === 3) t.remove(); t = document.createTextNode("\u200b"); chip.after(t); }
+  rich.focus(); const r = document.createRange(); r.setStart(t, t.nodeValue.startsWith("\u200b") ? 1 : 0); r.collapse(true);
+  const s = getSelection(); s.removeAllRanges(); s.addRange(r); lastRange = r.cloneRange();
 }
 
 // ── Menus ────────────────────────────────────────────────────────────

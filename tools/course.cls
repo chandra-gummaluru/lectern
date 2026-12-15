@@ -49,10 +49,12 @@
 %      (icons: info, note, tip, warning, alert, task, question, none).
 %    * Spacing for \subsubsection; the warning and note icons are shared
 %      with callout.
+%  Changes in v2.9:
+%    * \hl{text}: a yellow highlight, the box Beamer+ highlights with.
 % ============================================================================
 
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesClass{course}[2026/12/15 v2.8 course handout/assignment/exam/quiz class]
+\ProvidesClass{course}[2026/12/15 v2.9 course handout/assignment/exam/quiz class]
 
 % ---- switches (defined first so the class options can set them) ------------
 \newif\ifshowstudentinfo
@@ -205,6 +207,12 @@
 }{%
   \end{itemize}%
 }
+
+% ---- highlight: \hl{text}, the yellow box Beamer+ highlights with -----------
+% The box reaches 2pt past the text on each side and kerns back as much, so the
+% text around it stays where it was. Like any box, it doesn't break across lines.
+\definecolor{hl}{RGB}{248,196,69}
+\newcommand{\hl}[1]{\leavevmode{\setlength{\fboxsep}{2pt}\kern-2pt\colorbox{hl}{#1}\kern-2pt}}
 
 % ---- dotted-leader helper, e.g. "Duration:\cdotfill 90 minutes" -----------
 % ("@" is a letter throughout a .cls file, so no \makeatletter is needed.)

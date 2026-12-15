@@ -32,6 +32,8 @@ marked against, upload, mark and delete; they and TAs review and send marks (a T
   POST /api/scans/scan  {owner, offering, exam, on}            mark it from scans, or not (the evaluation's tick box)
   POST /api/scans/tex-preview  {owner, offering, exam?, src, preamble, macros}   one piece of an exam's LaTeX (a
                                circuit, a figure, a table) drawn as a picture for the Exam Builder: {png, w, h, ox, tw}
+  POST /api/scans/pages     {owner, offering, exam?, tex, doc}   where the Exam Builder's pages break: the PDF of
+                             tex, made in the exam's folder, and the page and height of each PGM marker in it
   POST /api/scans/upload?owner&offering&exam   (a file)   a scanned PDF or image
   POST /api/scans/delete  {owner, offering, exam, file | all}
   POST /api/scans/mark    {owner, offering, exam}         mark every uploaded scan (in the background)
@@ -410,6 +412,107 @@ def tex_preview():
     import base64
     png, w, ht, ox, tw = preview_png(_compile(files, tex, passes=1))
     body = json.dumps({"png": base64.b64encode(png).decode("ascii"), "w": w, "h": ht, "ox": ox, "tw": tw})
+    os.makedirs(cache, exist_ok=True)
+    tmpc = hit + f".{os.getpid()}.tmp"
+    with open(tmpc, "w", encoding="utf-8") as f:
+        f.write(body)
+    os.replace(tmpc, hit)
+    return Response(body, mimetype="application/json")
+
+
+# ── Where the pages break (the Exam Builder's sheets) ────────────────
+# The builder shows the exam as sheets of paper, broken where the PDF breaks. It sends the student copy's (or the
+# marking guide's) LaTeX with an invisible marker, \PGM{<item>:<path>}, at the start of each question, part and
+# section (always just before text, since it starts the line); this makes the PDF (one pass: page breaks don't need the second) and says on which page, and how far down,
+# each marker landed. The builder estimates the breaks while you type and moves them to these when they come back.
+PAGES_MAX = 400000           # characters of LaTeX
+PAGES_LIMIT = (90, 600)      # PDFs made (not from the cache) per person per 10 minutes
+PG_TAG = re.compile(r"PG:([\w-]+):([\w.]*);")
+LT_TAG = re.compile(r"LT:(\S+):([\d.]+):([\d.]+)")   # an answer piece's scan tag (course.cls): its lower left, width and height
+PG_DEF = (r"\usepackage{pdfrender}" "\n"
+          r"\providecommand{\PGM}[1]{\leavevmode\smash{\rlap{\textpdfrender{TextRenderingMode=Invisible}{\tiny\ttfamily PG:#1;}}}}" "\n")
+
+
+def page_marks(pdf):
+    """(pages, [{id, page, y}]): each PG: marker's page (from 1) and its baseline's height from the page's top (pt),
+    and each answer piece's scan tag ("lt:<its ScanID>") with the height of its top."""
+    import ctypes
+    import pypdfium2 as pdfium
+    import pypdfium2.raw as pdfium_c
+    doc = pdfium.PdfDocument(pdf)
+    marks = []
+    try:
+        for n in range(len(doc)):
+            page = doc[n]
+            H = page.get_size()[1]
+            tp = page.get_textpage()
+            text = tp.get_text_range()
+            for m in PG_TAG.finditer(text):
+                x, y = ctypes.c_double(), ctypes.c_double()
+                if pdfium_c.FPDFText_GetCharOrigin(tp.raw, m.start(), x, y):
+                    marks.append({"id": f"{m.group(1)}:{m.group(2)}", "page": n + 1, "y": round(H - y.value, 1)})
+            for m in LT_TAG.finditer(text):
+                x, y = ctypes.c_double(), ctypes.c_double()
+                if pdfium_c.FPDFText_GetCharOrigin(tp.raw, m.start(), x, y):
+                    marks.append({"id": f"lt:{m.group(1)}", "page": n + 1, "top": round(H - y.value - float(m.group(3)) * 72 / 72.27, 1)})
+            tp.close()
+            page.close()
+        return len(doc), marks
+    finally:
+        doc.close()
+
+
+@scans_bp.post("/api/scans/pages")
+@team_api
+def pages():
+    from .auth import limiter
+    from .teams import role_of
+    d = request.get_json(silent=True)
+    if not isinstance(d, dict):
+        raise Refusal(400, "Something went wrong. Try again.")
+    o = _offering(d.get("offering"))
+    owner = _owner(d.get("owner")) if d.get("owner") else g.user["id"]
+    if role_of(g.user["id"], owner, o) not in ROLES:
+        raise Refusal(404, "That course offering isn't there.")
+    tex = str(d.get("tex") or "")
+    if not tex.strip() or "\\begin{document}" not in tex:
+        raise Refusal(400, "There's no LaTeX to lay out.")
+    if len(tex) > PAGES_MAX:
+        raise Refusal(413, "That's too much LaTeX to lay out here.")
+    if not latex_ok():
+        raise Refusal(503, "This Lectern can't make PDFs: its server doesn't have LaTeX (pdflatex).", "no-latex")
+    try:
+        import pypdfium2  # noqa: F401
+    except ImportError:
+        raise Refusal(503, "This Lectern can't lay out pages: its server needs requirements-scan.txt.", "no-latex")
+    files = {}
+    e = str(d.get("exam") or "")
+    if _SLUG.match(e) and e[0] not in "._":
+        folder = os.path.join(Repo(owner, "priv").root, *o.split("/"), e)
+        if os.path.isdir(folder):
+            files = {k: v for k, v in _inputs(folder).items() if not k.endswith((".tex", ".pdf"))}
+    files.setdefault("course.cls", _course_cls())
+    # The markers' definition goes just after \documentclass; the marking guide is the same source with its option.
+    tex = re.sub(r"(\\documentclass(?:\[[^\]]*\])?\{course\}\n)", lambda m: m.group(1) + PG_DEF, tex, count=1)
+    if d.get("doc") == "guide":
+        tex = "\\PassOptionsToClass{marking}{course}\n" + tex
+    else:   # the answer pieces' scan tags as markers too (they take no room, so the pages break the same)
+        tex = scan_switch(tex.encode("utf-8"), True).decode("utf-8")
+    name = "lectern-pages.tex"
+    files[name] = tex.encode("utf-8")
+    h = hashlib.sha256(b"pages2|")
+    for k in sorted(files):
+        h.update(k.encode() + b"\0" + hashlib.sha256(files[k]).digest())
+    cache = os.path.join(db.data_dir(), "latex", "cache")
+    hit = os.path.join(cache, h.hexdigest() + ".pages.json")
+    if os.path.isfile(hit):
+        os.utime(hit)
+        with open(hit, encoding="utf-8") as f:
+            return Response(f.read(), mimetype="application/json")
+    if not limiter.ok(f"texpg:{g.user['id']}", *PAGES_LIMIT):
+        raise Refusal(429, "That's a lot of layouts at once. Wait a few minutes.", "rate")
+    n, marks = page_marks(_compile(files, name, passes=1))
+    body = json.dumps({"pages": n, "marks": marks})
     os.makedirs(cache, exist_ok=True)
     tmpc = hit + f".{os.getpid()}.tmp"
     with open(tmpc, "w", encoding="utf-8") as f:

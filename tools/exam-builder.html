@@ -284,6 +284,18 @@ body { background: var(--bg); color: var(--ink); font-family: var(--font-ui); }
 .blk .pbreak { margin-left: calc(-1 * var(--pm) - 14px); margin-right: calc(-1 * var(--pm) - 14px); }
 .rough .pg-center { padding: 14px 0 6px; }
 .rough-rest, .pq-fill-ed { display: grid; place-items: center; height: 2.2cm; margin-top: 6px; border: 1px dashed #dcdcd8; border-radius: 4px; color: #a3a7ae; font: 12px var(--font-ui); }
+/* Sheets (paginate): the column cut into pages where the PDF breaks it */
+#sheet.paged .pbreak:not(.manual) { height: 0; margin-top: 0; margin-bottom: 0; overflow: hidden; visibility: hidden; }
+#sheet .pg-b { margin-top: var(--pgm) !important; }
+#sheet .pg-fill { height: var(--pgh) !important; box-sizing: border-box; }
+.pg-gap { position: absolute; left: -1px; right: -1px; z-index: 4; display: flex; flex-direction: column; pointer-events: none; }
+.pg-gap .pg-foot, .pg-gap .pg-top { flex: none; box-sizing: border-box; padding: 0 var(--pm); background: #fff; border: 1px solid #dcdcd8; }
+.pg-gap .pg-foot { border-top: 0; border-radius: 0 0 4px 4px; box-shadow: 0 4px 8px -4px rgb(0 0 0 / .12); }
+.pg-gap .pg-top { display: flex; flex-direction: column; justify-content: flex-end; padding-bottom: 10px; border-bottom: 0; border-radius: 4px 4px 0 0; }
+.pg-gap .pg-band { flex: none; margin: 0 -12px; background: var(--pgcanvas); }
+.pg-foot .sheet-foot { margin-top: 18px; color: #1f2329; font-family: var(--paper-font); }
+.pg-top .sheet-head { margin-bottom: 0; color: #1f2329; font-family: var(--paper-font); }
+.pg-end { pointer-events: none; user-select: none; box-sizing: border-box; }
 .pq-space.ed { position: relative; border: 1px dashed transparent; border-radius: 4px; }
 .blk:hover .pq-space.ed { border-color: #e2d3a4; }
 .blk:hover .ed-ph { color: #a3a7ae; font-style: italic; }
@@ -1859,14 +1871,19 @@ function choicesTex(n) {
   return ["\\par\\smallskip", ...os.map(o => `\\noindent${one(o)}\\par\\smallskip`)];
 }
 // A question or sub-question. depth 0: \question, 1: \qpart, 2: \subpart.
-function nodeTex(n, depth, marking) {
+// For the sheets (paginate): an invisible marker at the start of each question, part and section, which the server
+// finds in the PDF to say where it landed (/api/scans/pages). Only in that LaTeX, never in what's saved.
+let PG_MARKS = false;
+const pgm = (id, path = "") => (PG_MARKS ? `\\PGM{${id}:${path}}` : "");
+function marksTex(vi) { PG_MARKS = true; try { return genTex(vi); } finally { PG_MARKS = false; } }
+function nodeTex(n, depth, marking, at = { id: "", path: "" }) {
   const L = [], pts = fmtNum(Math.round(nodePoints(n))), has = n.parts.length > 0;
   const head = depth === 0 ? `\\question${has ? "" : `[${pts}]`}` : depth === 1 ? (has ? `\\qpart \\partpoints{${pts}}` : `\\qpart[${pts}]`) : `\\subpart[${pts}]`;
-  L.push(`${head} ${bodyTex(n)}`);
+  L.push(`${head} ${at.id ? pgm(at.id, at.path) : ""}${bodyTex(n)}`);
   if (has) {
     const env = depth === 0 ? "parts" : "subparts";
     L.push(`\\begin{${env}}`);
-    n.parts.forEach(p => L.push(...nodeTex(p, depth + 1, marking)));
+    n.parts.forEach((p, j) => L.push(...nodeTex(p, depth + 1, marking, { id: at.id, path: `${at.path ? at.path + "." : ""}parts.${j}` })));
     L.push(`\\end{${env}}`);
     return L;
   }
@@ -1919,15 +1936,15 @@ function genTex(vi) {
     if (isQ(it)) {
       const v = variantFor(it, vi);
       if (!v) { L.push(`% Question ${nums[i]} has no variant ${LET(vi)}.`, "\\question \\textbf{Missing: this question has no variant for this version.}", ""); return; }
-      L.push(`% ── Question ${nums[i]}${it.variants.length > 1 ? ` (variant ${LET(vi)})` : ""} ──`, ...(it.newPage ? ["\\clearpage"] : []), ...nodeTex(v, 0, it.marking), "");
+      L.push(`% ── Question ${nums[i]}${it.variants.length > 1 ? ` (variant ${LET(vi)})` : ""} ──`, ...(it.newPage ? ["\\clearpage"] : []), ...nodeTex(v, 0, it.marking, { id: it.id, path: "" }), "");
     } else if (it.kind === "break") L.push("\\clearpage", "");
     else if (it.kind === "rough") L.push("\\RoughWorkPage", "");
-    else if (levelOf(it) > 1) L.push(`% ${LEVEL_NAME[levelOf(it)]}`, ...(it.title.trim() ? [`\\${"sub".repeat(levelOf(it) - 1)}section*{${texEsc(it.title.trim())}}`] : []), paraTex(it.body), "");   // follows on, in any kind of document
-    else if (handout()) L.push("% Section", ...(it.title.trim() ? [`\\section*{${texEsc(it.title.trim())}}`] : []), paraTex(it.body), "");   // a handout's sections follow on
-    else L.push("% Content page", "\\clearpage", ...(it.title.trim() ? [`\\section*{${texEsc(it.title.trim())}}`] : []), paraTex(it.body), "\\clearpage", "");
+    else if (levelOf(it) > 1) L.push(`% ${LEVEL_NAME[levelOf(it)]}`, ...(it.title.trim() ? [`\\${"sub".repeat(levelOf(it) - 1)}section*{${pgm(it.id)}${texEsc(it.title.trim())}}`] : []), paraTex(it.body), "");   // follows on, in any kind of document
+    else if (handout()) L.push("% Section", ...(it.title.trim() ? [`\\section*{${pgm(it.id)}${texEsc(it.title.trim())}}`] : []), paraTex(it.body), "");   // a handout's sections follow on
+    else L.push("% Content page", "\\clearpage", ...(it.title.trim() ? [`\\section*{${pgm(it.id)}${texEsc(it.title.trim())}}`] : []), paraTex(it.body), "\\clearpage", "");
   });
   if (opened) L.push("\\end{questions}");
-  L.push(...(layoutOf() === "exam" ? ["\\EndOfExam"] : []), "\\end{document}", "");
+  L.push(...(layoutOf() === "exam" ? [...(PG_MARKS ? [`\\noindent${pgm("eoe")}\\par\\vspace{-\\baselineskip}`] : []), "\\EndOfExam"] : []), "\\end{document}", "");
   return L.join("\n");
 }
 
@@ -2021,6 +2038,151 @@ function showPreview(chip, key, x) {
 let pvQueued = false;
 new MutationObserver(() => { if (pvQueued) return; pvQueued = true; requestAnimationFrame(() => { pvQueued = false; fillPreviews(); }); })
   .observe(document.getElementById("stage"), { childList: true, subtree: true });
+
+// ── Sheets: the page split into sheets of paper where the PDF breaks it ──
+// The exam is drawn as one column; here it's cut into pages, each with its header and footer as the PDF has them
+// (course.cls: letter paper, a text area 8.25in high, 1.75in from the top). Where pages break is estimated at once
+// from what's on the page (a line, a table, an answer space at a time: the text area's height in the sheet's own size,
+// where 11pt is the sheet's font size), then, a moment after you stop typing, taken from the real PDF: the server
+// makes it with an invisible marker at the start of each question, part and section (marksTex) and says on which page
+// and how far down each landed (Lectern.texPages), and where each answer piece is (its scan tag: choices, True/False,
+// answer spaces). A page breaks before a line, never inside one, so a paragraph that
+// LaTeX splits across two pages starts on the second here. In Edit, the solutions, marking and notes aren't on the
+// student copy, so they don't take up the page: a sheet grows to hold them. Nothing here changes the exam.
+const PG = { exact: null, key: "", asked: "", timer: 0, raf: 0, canvas: "", h: 0, still: 0 };
+const PG_FREE = ".pq-sol, .pq-mark, .qmeta, .add-sub, .add-opt, .add-cover, .add-space, .ed-empty";   // only in Edit, never printed
+const PG_GAP = 28, PG_FOOT = 44;   // px: between two sheets; a page's footer, below its text
+function pgGeom(sheet) {
+  const k = (parseFloat(getComputedStyle(sheet).fontSize) || 16) / 11, scan = num(model.settings.topSpace) * 72 / 2.54;   // px per point; \SetScanMargin (pt)
+  return { k, H: (594 - scan) * k, coverH: (630 - scan) * k, textTop: 126 + scan };
+}
+// What a page can break before, in order: lines of text, tables and figures, answer spaces, choices, headings.
+function pgAtoms(sheet, edit) {
+  const out = []; let mark = null;
+  const shown = c => { const cs = getComputedStyle(c); return cs.display !== "none" && cs.position !== "absolute" && cs.position !== "fixed"; };
+  const lines = ed => [...ed.children].forEach(c => {
+    if (!shown(c) || getComputedStyle(c).display.startsWith("inline") || c.matches(".texed-in")) return;
+    if (c.matches("ul, ol")) return [...c.children].forEach(li => out.push({ el: li }));
+    out.push({ el: c });
+  });
+  const walk = el => [...el.children].forEach(c => {
+    if (c.matches(".pg-gap, .pg-end") || !shown(c)) return;
+    if (c.dataset.sel && c.dataset.path !== undefined && c.dataset.sel !== "cover") mark = `${c.dataset.sel}:${c.dataset.path}`;
+    if (c.matches(".pbreak")) return out.push({ el: c, brk: true });
+    if (c.matches(".eoe")) mark = "eoe:";
+    if (edit && c.matches(".blk.rough")) return out.push({ el: c, brk: true }, { el: c, mark }, { el: c, brk: true }), mark = null;
+    if (c.matches(".sheet-head.ed-head")) return out.push({ el: c, head: true });
+    if (c.matches(".top-space-pv") || (edit && c.matches(PG_FREE))) return out.push({ el: c, free: true });
+    if (c.matches(".blk:not(.cover-blk), .pq-part") || (c.matches(".pq-opts") && getComputedStyle(c).display === "block")) return walk(c);
+    const tag = c.dataset.pg || (c.matches(".pq-opts") && c.querySelector("[data-pg]") || { dataset: {} }).dataset.pg;   // an answer piece: its scan tag
+    out.push({ el: c, mark: tag ? `lt:${tag}` : mark, fill: c.matches(".pq-fill-ed, .rough-rest") }); if (!tag) mark = null;
+    if (c.matches(".ed.rich")) lines(c);
+    else if (c.matches(".pq-line, .pg-title + *, .ho-head")) c.querySelectorAll(".ed.rich, .ed.lines").forEach(lines);
+  });
+  walk(sheet);
+  return out;
+}
+const pgFoot = n => { const S = model.settings, ver = S.versions > 1 ? ` – Version ${LET(ui.version)}` : "";
+  return `<div class="sheet-foot"><span>${esc(S.courseCode)} – ${esc(S.term)}${ver}</span><span>${S.pageNumbers ? `Page ${n.no} of ${n.of}` : ""}</span></div>`; };
+const pgHead = () => { const S = model.settings; return `<div class="sheet-head"><span>${esc(S.courseCode)}</span><span>${esc((S.title || KINDS[layoutOf()]) + DOC_SUFFIX[ui.output])}</span><span>${esc(S.term)}</span></div>`; };
+function pgCanvas(sheet) {   // the colour behind the sheets
+  for (let e = sheet.parentElement; e; e = e.parentElement) { const b = getComputedStyle(e).backgroundColor; if (b && b !== "transparent" && !/rgba\(.*,\s*0\)$/.test(b)) return b; }
+  return "#ecebe7";
+}
+function paginate() {
+  PG.raf = 0;
+  const sheet = $("#sheet"); if (!sheet || stage.hidden) return;
+  sheet.querySelectorAll(".pg-gap, .pg-end").forEach(e => e.remove());
+  sheet.querySelectorAll(".pg-b").forEach(e => { e.classList.remove("pg-b"); e.style.removeProperty("--pgm"); });
+  sheet.querySelectorAll(".pg-fill").forEach(e => { e.classList.remove("pg-fill"); e.style.removeProperty("--pgh"); });
+  sheet.classList.add("paged");
+  const G = pgGeom(sheet), z = ui.zoom || 1, top0 = () => sheet.getBoundingClientRect().top;
+  const Y = el => (el.getBoundingClientRect().top - top0()) / z;
+  const atoms = pgAtoms(sheet, ui.output === "edit"); if (!atoms.length) return;
+  const last = atoms[atoms.length - 1].el.getBoundingClientRect();
+  atoms.forEach(a => { a.y = Y(a.el); });
+  atoms.forEach((a, i) => { a.h = Math.max(0, (i + 1 < atoms.length ? atoms[i + 1].y : (last.bottom - top0()) / z) - a.y); });
+  // The PDF's own breaks, when they're in: for this view's PDF, each marker's page and line.
+  // (Until a change's PDF is in, the last one's breaks still count, but the estimate can add to them: fresh is false.)
+  const doc = ui.output === "guide" ? "guide" : "student", ex = PG.exact && PG.exact.doc === doc ? PG.exact : null;
+  const fresh = !!ex && ex.key === `${doc}\n${marksTex(ui.version)}`;
+  const at = a => (ex && a.mark ? ex.marks.get(a.mark) : null);
+  const nextAt = []; for (let i = atoms.length - 1, nx = null; i >= 0; i--) { if (at(atoms[i])) nx = at(atoms[i]); nextAt[i] = nx; }
+  // Where each page starts (an atom), in order; a page's text is at most H high (the cover's a little more).
+  const cover = !!sheet.querySelector(".cover-blk"), breaks = [];
+  let no = 1, used = 0, forced = false, H = cover ? G.coverH : G.H, fill = null;
+  atoms.forEach((a, i) => {
+    if (a.brk) { if (used > 0) forced = true; return; }
+    if (a.free) return;
+    const m = at(a), nx = nextAt[i];
+    let br = false;
+    if (a.head) br = forced || used > 0;
+    else if (m) br = used > 0 && (m.page > no || (!fresh && used + a.h > H + 0.5));   // the PDF's page wins, even over a "New page" (a rough-work page lets what follows on)
+    else if (forced) br = true;
+    else if (used > 0 && used + a.h > H + 0.5) br = !fresh || (nx ? nx.page > no : no < ex.pages);
+    if (br) { breaks.push({ i, H, fill, head: !!a.head, cover: cover && no === 1 }); no++; used = 0; H = G.H; fill = null; }
+    forced = false;
+    if (a.head) return;
+    if (fresh && m && m.page === no) used = Math.min(H, Math.max(0, m.top !== undefined ? (m.top - G.textTop) * G.k : (m.y - G.textTop) * G.k - 1.1 * G.k * 11));   // its top (a marker gives its line's baseline)
+    used += a.h;
+    if (a.fill) fill = a; else if (a.h > 0) fill = null;
+  });
+  const pages = fresh ? Math.max(ex.pages, no) : no;
+  // Draw them: push each page's first line down to the next sheet, past the footer, the gap and the next header.
+  const cs = getComputedStyle(sheet), padTop = parseFloat(cs.paddingTop) || 0, bt = parseFloat(cs.borderTopWidth) || 0;
+  const tall = el => (el ? el.getBoundingClientRect().height / z : 0), head = sheet.querySelector(".sheet-head.ed-head");
+  const topArea = padTop + tall(sheet.querySelector(".top-space-pv")) + (head ? tall(head) + 24 : 0);   // as on the first sheet
+  const footArea = PG_FOOT + (parseFloat(cs.paddingBottom) || 0);
+  if (!PG.canvas) PG.canvas = pgCanvas(sheet);
+  const firstAfter = i => atoms.slice(i + 1).find(x => !x.brk && !x.free && !x.head);
+  let start = (() => { const f = firstAfter(-1); return f ? f.y : 0; })(), page = 1;
+  const gaps = [];
+  breaks.forEach(b => {
+    const a = atoms[b.i];
+    let y = Y(a.el);
+    if (b.fill && y - start < b.H) {   // "Rest of the page" fills it
+      const f = b.fill.el;
+      f.classList.add("pg-fill"); f.style.setProperty("--pgh", `${tall(f) + b.H - (y - start)}px`);
+      y = Y(a.el);
+    }
+    const bottom = start + Math.max(b.H, y - start), area = b.head ? padTop : topArea;   // (a page whose header is in the column: the cover's next)
+    const want = bottom + footArea + PG_GAP + area;
+    gaps.push({ top: bottom - bt, foot: !b.cover, head: !b.head, area, no: page });
+    const base = parseFloat(getComputedStyle(a.el).marginTop) || 0;
+    a.el.classList.add("pg-b"); a.el.style.setProperty("--pgm", `${base + want - y}px`);
+    for (let k = 0; k < 2; k++) { const d = want - Y(a.el); if (Math.abs(d) < 0.5) break; a.el.style.setProperty("--pgm", `${parseFloat(a.el.style.getPropertyValue("--pgm")) + d}px`); }
+    const n = b.head ? firstAfter(b.i) : null;
+    start = n ? Y(n.el) : want; page++;
+  });
+  const html = gaps.map(g => `<div class="pg-gap" aria-hidden="true" style="top:${g.top}px;--pgcanvas:${PG.canvas}">
+      <div class="pg-foot" style="height:${footArea}px">${g.foot ? pgFoot({ no: g.no, of: pages }) : ""}</div><div class="pg-band" style="height:${PG_GAP}px"></div>
+      <div class="pg-top" style="height:${g.area}px">${g.head ? pgHead() : ""}</div></div>`);
+  // The last page: down to its bottom, with its footer.
+  const endY = (last.bottom - top0()) / z, endH = Math.max(0, start + (no === 1 && cover ? G.coverH : G.H) - endY);
+  html.push(`<div class="pg-end" aria-hidden="true" contenteditable="false" style="height:${endH + PG_FOOT}px;padding-top:${endH}px"><div class="pg-foot">${no === 1 && cover ? "" : pgFoot({ no: page, of: pages })}</div></div>`);
+  sheet.insertAdjacentHTML("beforeend", html.join(""));
+  sheet.dataset.pages = pages; sheet.dataset.pgFrom = fresh ? "pdf" : "estimate";
+  PG.h = sheet.offsetHeight; PG.still = performance.now() + 300;
+  askPages();
+}
+const schedulePaginate = () => { if (!PG.raf) PG.raf = requestAnimationFrame(paginate); };
+// The PDF's breaks: asked for a moment after the last change, for what's on the page now; kept until the next ones come.
+function askPages() {
+  if (!(window.Lectern && window.Lectern.hosting && window.Lectern.texPages)) return;
+  clearTimeout(PG.timer);
+  PG.timer = setTimeout(() => {
+    const doc = ui.output === "guide" ? "guide" : "student", tex = marksTex(ui.version), key = `${doc}\n${tex}`;
+    if (key === PG.asked) return;
+    PG.asked = key;
+    window.Lectern.texPages(tex, doc).then(x => {
+      if (PG.asked !== key) return;   // something newer was asked for
+      PG.exact = { doc, key, pages: x.pages, marks: new Map((x.marks || []).map(m => [m.id, m])) };
+      schedulePaginate();
+    }, () => {});
+  }, 1200);
+}
+new ResizeObserver(() => { const s = $("#sheet"); if (s && Math.abs(s.offsetHeight - PG.h) > 1) schedulePaginate(); }).observe(document.getElementById("stage"));
+document.fonts && document.fonts.ready.then(schedulePaginate);
 // Declarations that set how the next block is drawn; a chip that is (an optional { and) these, then \begin{…}, is a block.
 const DECL = String.raw`\\(?:tiny|scriptsize|footnotesize|small|normalsize|large|Large|LARGE|huge|Huge|centering|raggedright|raggedleft)(?![A-Za-z])|\\renewcommand\{\\arraystretch\}\{[^{}]*\}|\\setlength\{\\tabcolsep\}\{[^{}]*\}`;
 const DECLS_BEFORE_BLOCK = new RegExp(String.raw`^(?:(?:${DECL})\s*)+(?=\\begin\{([A-Za-z*]+)\})`);
@@ -2228,6 +2390,7 @@ function render(opts = {}) {
   placeToolbar();
   refreshDerived();
   updateStatus();
+  schedulePaginate();
 }
 
 // The four views, in the side panel's toggle: [view, its button, the PDF's name (its tooltip and the preview line)].
@@ -2521,9 +2684,9 @@ function nodeHTML(n, ctx) {
     if (E) h.push(`<button type="button" class="add-sub" data-act="subadd" data-item="${esc(id)}" data-p="${path}">${pic("plus")}Add ${partLabel(depth + 1, n.parts.length)}</button>`);
     return h.join("");
   }
-  if (n.type === "tf") h.push(`<div class="pq-tf">${["true", "false"].map(x => `<span><button type="button" class="dot${n.answer === x ? " right" : ""}${n.answer === x && showSol ? " on" : ""}" data-act="tf" data-v="${x}" data-item="${esc(id)}" data-p="${path}" title="Mark ${x === "true" ? "True" : "False"} as the answer"></button>${x === "true" ? "True" : "False"}</span>`).join("")}</div>`);
+  if (n.type === "tf") h.push(`<div class="pq-tf" data-pg="${esc(n.id)}:T">${["true", "false"].map(x => `<span><button type="button" class="dot${n.answer === x ? " right" : ""}${n.answer === x && showSol ? " on" : ""}" data-act="tf" data-v="${x}" data-item="${esc(id)}" data-p="${path}" title="Mark ${x === "true" ? "True" : "False"} as the answer"></button>${x === "true" ? "True" : "False"}</span>`).join("")}</div>`);
   if (n.type === "mc" || n.type === "ms") {
-    h.push(`<div class="pq-opts lay-${n.layout}">${n.options.map((o, j) => `<div class="opt-row"><button type="button" class="${n.type === "ms" ? "sq" : "dot"}${o.correct ? " right" : ""}${o.correct && showSol ? " on" : ""}" data-act="optok" data-j="${j}" data-item="${esc(id)}" data-p="${path}" title="${o.correct ? "Correct answer" : "Mark as correct"}"></button>
+    h.push(`<div class="pq-opts lay-${n.layout}">${n.options.map((o, j) => `<div class="opt-row" data-pg="${esc(n.id)}.${esc(o.id)}"><button type="button" class="${n.type === "ms" ? "sq" : "dot"}${o.correct ? " right" : ""}${o.correct && showSol ? " on" : ""}" data-act="optok" data-j="${j}" data-item="${esc(id)}" data-p="${path}" title="${o.correct ? "Correct answer" : "Mark as correct"}"></button>
         ${richIn(id, f(`options.${j}.text`), o.text, null, `Option ${j + 1}`, "opt-text")}
         ${!E ? "" : `<button type="button" class="opt-x xbadge" data-act="optdel" data-j="${j}" data-item="${esc(id)}" data-p="${path}" title="Delete this option" aria-label="Delete this option"><svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M2 2l6 6M8 2 2 8"/></svg></button>`}</div>`).join("")}
       ${!E ? "" : `<button type="button" class="add-opt ghost-opt" data-act="optadd" data-item="${esc(id)}" data-p="${path}" title="Add an option"><span class="${n.type === "ms" ? "sq" : "dot"} ghost" aria-hidden="true">+</span><span>add an option</span></button>`}</div>`);
@@ -2535,7 +2698,7 @@ function nodeHTML(n, ctx) {
   const sp = n.space;
   if (sp.mode === "fill" && (E || mode === "student")) h.push(`<div class="pq-fill-ed"><span>Rest of the page</span></div>${pageLine("New page")}`);
   else if (!spaced()) {}
-  else if (sp.mode === "height" && (E || mode === "student")) h.push(`<div class="pq-space ed" style="height:${esc(cm(sp.h))}" data-item="${esc(id)}" data-f="${f("space.h")}"><i class="sp-h" title="Drag to resize"></i></div>`);
+  else if (sp.mode === "height" && (E || mode === "student")) h.push(`<div class="pq-space ed" data-pg="${esc(n.id)}.space" style="height:${esc(cm(sp.h))}" data-item="${esc(id)}" data-f="${f("space.h")}"><i class="sp-h" title="Drag to resize"></i></div>`);
   // (no space: the selected question's strip has Answer space)
   return h.join("");
 }
@@ -2617,7 +2780,7 @@ function setZoom(z, fit = false) {
   ui.zoom = Math.round(Math.min(2.5, Math.max(0.5, z)) * 100) / 100;
   try { localStorage.setItem("exam-builder.zoom", fit ? "fit" : ui.zoom); } catch (_) {}
   const fb = $(".zfit"); if (fb) fb.setAttribute("aria-pressed", fit);
-  applyZoom(); closePops();
+  applyZoom(); closePops(); schedulePaginate();
   const p = $(".zpct"); if (p) p.textContent = `${Math.round(ui.zoom * 100)}%`;
   if (before) { const after = sheet.getBoundingClientRect(); window.scrollBy(0, after.top + frac * after.height - mid); }
 }
@@ -2835,7 +2998,8 @@ function closePops() { $$(".fpop").forEach(e => { const f = e._onClose; e._onClo
 document.addEventListener("mousedown", e => { const p = $(".fpop"); if (!p || e.target.closest(".fpop")) return; if (p._anchor && p._anchor.contains(e.target)) return; closePops(); });   // its own button toggles it (on click)
 // (Esc: the Exam Builder's own key handler closes a menu first, before clearing the selection.)
 addEventListener("resize", () => closePops());
-addEventListener("scroll", e => { const p = $(".fpop"); if (p && p.style.position === "fixed" && !(e.target.closest && e.target.closest(".fpop"))) closePops(); }, true);
+// (Not when the sheets were just redrawn: the browser moved the page to keep your place.)
+addEventListener("scroll", e => { const p = $(".fpop"); if (p && p.style.position === "fixed" && performance.now() > PG.still && !(e.target.closest && e.target.closest(".fpop"))) closePops(); }, true);
 
 // ── Typing on the page ───────────────────────────────────────────────
 let lastRange = null, derivedTimer = 0;

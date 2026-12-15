@@ -1274,6 +1274,7 @@ button.ic.trash:hover:not(:disabled), button.ic.x:hover:not(:disabled), button.c
 .qstrip { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 4px; zoom: calc(1 / var(--zoom)); font: 500 13.5px var(--font-ui); color: var(--ink); cursor: default; }
 .qstrip.qs-top { margin: -6px -10px 10px; padding: 4px 6px; border-bottom: 1px solid #efe6c8; background: #fffdf6; border-radius: 6px 6px 0 0; }
 .qstrip.qs-bot { margin: 12px -10px -6px; padding: 6px 8px; border-top: 1px solid #efe6c8; background: #fffdf6; border-radius: 0 0 6px 6px; }
+.qstrip.qs-bot.qs-part { margin: 10px 0 0; }   /* a part's own strip, inside its outline */
 .qstrip i { width: 1px; height: 20px; margin: 0 4px; background: var(--line); }
 .qstrip .spacer { flex: 1; }
 .qstrip .tb-b:disabled { opacity: .3; cursor: default; background: transparent; }
@@ -2622,7 +2623,7 @@ function placeToolbar() {
   if (ui.output !== "edit" || !ui.sel) return idleBar();
   const host = ui.sel === "cover" ? $("#sheet .cover-blk") : $(`#sheet .it[data-sel="${CSS.escape(ui.sel)}"][data-path=""]`);
   if (!host) return idleBar();
-  const top = [], right = [], bot = [];
+  const top = [], right = [], bot = [], pbot = [];   // pbot: a selected part's own strip (its answer space), under the part
   if (ui.sel === "cover") {
     const F = model.cover.fields, j = ui.field, f = j != null ? F[j] : null;
     if (f) top.push(`<span class="cx-name">Student field</span>`,
@@ -2652,7 +2653,7 @@ function placeToolbar() {
         `<button type="button" class="tb-w" data-act="subadd-sel" title="Add a sub-question: (a), (b)… or (i), (ii)…">${pic("sub")}Part</button>`,
         depth === 0 && N > 1 ? (nv === 1 ? `<button type="button" class="tb-w" data-act="ownvar">Own variant for ${LET(vi === 0 ? 1 : vi)}</button>` : `<button type="button" class="tb-w danger" data-act="delvar">Remove variant ${LET(Math.min(vi, nv - 1))}</button>`) : "");
       right.push(depth > 0 ? `${tb("pmove", "up", "Move this part up", 'data-v="-1"')}${tb("pmove", "down", "Move this part down", 'data-v="1"')}<button type="button" class="tb-b danger" data-act="pdel" title="Delete this part" aria-label="Delete this part">${pic("x")}</button>` : blockCtl);
-      if (!has && spaced()) bot.push(`<label class="cx-sel"><span>Answer space</span><select class="cx-space">${[["none", "None"], ["height", "A height"], ["fill", "Rest of the page"]].map(([v, l]) => `<option value="${v}"${n.space.mode === v ? " selected" : ""}>${l}</option>`).join("")}</select></label>`,
+      if (!has && spaced()) (depth ? pbot : bot).push(`<label class="cx-sel"><span>Answer space</span><select class="cx-space">${[["none", "None"], ["height", "A height"], ["fill", "Rest of the page"]].map(([v, l]) => `<option value="${v}"${n.space.mode === v ? " selected" : ""}>${l}</option>`).join("")}</select></label>`,
         n.space.mode === "height" ? spaceBar(it, n) : "");
       if (depth === 0) bot.push(`<label class="tb-check"><input type="checkbox" class="cx-newpage"${it.newPage ? " checked" : ""}> Starts a new page</label>`);
       bot.push(`<span class="spacer"></span>${metaHTML(it)}`);
@@ -2663,6 +2664,8 @@ function placeToolbar() {
   // The tools stay in one bar above the page, whatever's selected; the bottom strip stays with its question.
   const bar = $("#qbar"); if (bar) bar.innerHTML = `${top.filter(Boolean).join("")}<span class="spacer"></span>${right.join("")}`;
   if (bot.length) { const b2 = mk("qs-bot", bot.filter(Boolean).join("")); host.append(b2); strips.push(b2); }
+  const part = pbot.length && selEl();
+  if (part && part !== host) { const b3 = mk("qs-bot qs-part", pbot.filter(Boolean).join("")); part.append(b3); strips.push(b3); }
 }
 // Nothing selected (or a preview): the bar stays, its tools greyed out.
 function idleBar() {

@@ -866,11 +866,45 @@ body.dock-open .shell { padding-bottom: calc(34vh + 80px); }
 .code-h span { flex: 1; }
 .cd-s { height: 24px; padding: 0 9px; border: 1px solid transparent; border-radius: 5px; background: transparent; color: #5d626a; font: 600 12px var(--font-ui); cursor: pointer; }
 .cd-s[aria-pressed="true"] { background: #fff; border-color: #dcdcd8; color: #1f2329; }
-.cd-s:hover { border-color: #c9cbcf; }
+.cd-s:hover, .cd-n:hover { border-color: #c9cbcf; }
+.cd-n { height: 24px; margin-left: 8px; padding: 0 9px 0 24px; border: 1px solid transparent; border-radius: 5px; background: transparent; color: #5d626a; font: 600 12px var(--font-ui); cursor: pointer; position: relative; }
+.cd-n::before { content: ""; position: absolute; left: 8px; top: 50%; width: 10px; height: 10px; margin-top: -6px; border: 1.5px solid #9a9ea5; border-radius: 3px; }
+.cd-n[aria-pressed="true"] { color: #1f2329; }
+.cd-n[aria-pressed="true"]::before { border-color: var(--accent); background: var(--accent); box-shadow: inset 0 0 0 1.5px #fff; }
 .code-code { margin: 0; padding: 10px 12px; min-height: 1.5em; font: 13px/1.55 var(--font-mono); color: #1f2329; white-space: pre; overflow-x: auto; outline: none; tab-size: 4; }
 .code-code:empty::before { content: "Type or paste code…"; color: #b3b6bb; font-style: italic; }
 .code-code:focus { background: #fff; box-shadow: inset 0 0 0 2px rgb(247 197 72 / .35); }
 .ed.ro .code-h button { display: none; }
+/* Tables: a grid while open (in the selected question or part); otherwise as it prints, like a code block */
+.tblk { display: block; margin: 8px 0; white-space: normal; }
+.tblk.open { border: 1px solid #c8c8c8; border-radius: 6px; background: #fcfcfc; }
+.tbl-h { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; padding: 4px 8px 4px 12px; border-bottom: 1px solid #e6e6e2; background: #f6f6f4; border-radius: 6px 6px 0 0; font: 12.5px var(--font-ui); color: #7a7f87; }
+.tbl-h b { color: #3d4148; font-weight: 600; }
+.tbl-h .spacer { flex: 1; }
+.tbl-g { display: inline-flex; align-items: center; gap: 2px; }
+.tbl-b { height: 24px; padding: 0 7px; border: 1px solid transparent; border-radius: 5px; background: transparent; color: #5d626a; font: 600 12px var(--font-ui); cursor: pointer; }
+.tbl-b:hover { border-color: #c9cbcf; }
+.tbl-b[aria-pressed="true"] { background: #fff; border-color: #dcdcd8; color: #1f2329; }
+.tbl-grid { margin: 10px auto; border-collapse: collapse; font: inherit; }
+.tbl-grid.tt { font-family: "Latin Modern Mono", "CMU Typewriter Text", var(--font-mono); }
+.tbl-grid td { min-width: 1.6em; height: 1.3em; padding: 1px 6px; vertical-align: baseline; white-space: nowrap; outline: none; }
+.tbl-grid td.rl { border-right: 1px solid #1f2329; }
+.tbl-grid tr.ln td { border-bottom: 1px solid #1f2329; }
+.tbl-grid.ll td:first-child { border-left: 1px solid #1f2329; }
+.tbl-grid.tl tr:first-child td { border-top: 1px solid #1f2329; }
+.tblk.open td { box-shadow: inset 0 0 0 1px #ebebe7; }
+.tblk.open td:focus { background: #fff6d8; box-shadow: inset 0 0 0 2px rgb(247 197 72 / .5); }
+.tblk:not(.open) > .tbl-h { display: none; }
+.tblk:not(.open) { cursor: pointer; }
+.tblk:not(.open) td { pointer-events: none; }
+.tblk > img { display: none; }
+.tblk.pv:not(.open), .tblk.pv-stale:not(.open) { position: relative; }
+.tblk.pv:not(.open) > .tbl-grid, .tblk.pv-stale:not(.open) > .tbl-grid { display: none; }
+.tblk.pv:not(.open) > img, .tblk.pv-stale:not(.open) > img { display: block; max-width: 100%; height: auto; }
+.tblk.pv-stale:not(.open) > img { opacity: .45; transition: opacity .15s; }
+.tblk.pv-stale:not(.open)::before { content: ""; position: absolute; top: 6px; right: 6px; z-index: 1; width: 12px; height: 12px; border: 2px solid #dcdcd8; border-top-color: var(--accent); border-radius: 50%; animation: pv-spin .8s linear infinite; }
+.mode-edit .tblk.pv:not(.open):hover { outline: 1.5px solid var(--accent); outline-offset: 2px; }
+.ed.ro .codeblk .cd-n[aria-pressed="true"] { display: inline-block; pointer-events: none; }
 /* A code block opens (its header and source) only in the selected question or part. Otherwise it shows as it prints:
    the server's picture of it (as a TeX figure's), and until that's in, its code in a plain box like the PDF's. */
 .codeblk:not(.open) { cursor: pointer; border-radius: 0; }
@@ -2020,7 +2054,99 @@ const tikzBlock = (code, centred) => `<div class="tikz" contenteditable="false" 
 // A code block: an lstlisting, its code edited on the page. style is the
 // class's listing style (python or struct); other options are kept as they were.
 const CODE_STYLES = { python: "Python", struct: "Plain" };
-const codeBlock = (code, style, extra = "") => `<div class="codeblk" contenteditable="false" data-style="${esc(style)}" data-extra="${esc(extra)}"><div class="code-h"><b>Code</b>${Object.entries(CODE_STYLES).map(([k, l]) => `<button type="button" class="cd-s" data-act="codestyle" data-v="${k}" aria-pressed="${style === k}">${l}</button>`).join("")}<span></span><button type="button" class="tz-x" data-act="codedel" title="Remove the code block" aria-label="Remove the code block">×</button></div><pre class="code-code" contenteditable="plaintext-only" spellcheck="false">${esc(code)}</pre></div>`;
+// Line numbers: Python's style has them and Plain's doesn't; a block that differs says so in its options, with the
+// spacing the class gives Python's (on) or Plain's (off), so course.cls needn't change.
+const numDefault = style => style === "python";
+const NUM_KEYS = { 1: ["numbers=left", "numberstyle=\\tiny\\color{python@lineno}", "numbersep=10pt", "xleftmargin=2.3em", "framexleftmargin=2.3em"],
+                   0: ["numbers=none", "xleftmargin=1.5em", "framexleftmargin=1.5em"] };
+const codeOpts = c => { const style = c.dataset.style || "struct", num = c.dataset.num === "1";
+  return [`style=${style}`, ...(num !== numDefault(style) ? NUM_KEYS[num ? 1 : 0] : []), c.dataset.extra].filter(Boolean).join(", "); };
+const codeBlock = (code, style, extra = "", num = numDefault(style)) => `<div class="codeblk" contenteditable="false" data-style="${esc(style)}" data-extra="${esc(extra)}" data-num="${num ? 1 : 0}"><div class="code-h"><b>Code</b>${Object.entries(CODE_STYLES).map(([k, l]) => `<button type="button" class="cd-s" data-act="codestyle" data-v="${k}" aria-pressed="${style === k}">${l}</button>`).join("")}<button type="button" class="cd-n" data-act="codenum" aria-pressed="${!!num}" title="Number the lines in the PDF">Line numbers</button><span></span><button type="button" class="tz-x" data-act="codedel" title="Remove the code block" aria-label="Remove the code block">×</button></div><pre class="code-code" contenteditable="plaintext-only" spellcheck="false">${esc(code)}</pre></div>`;
+// ── Tables: a plain \begin{center} … \begin{tabular}{…} … \end{tabular} \end{center}, edited as a grid ──
+// Columns l, c or r with or without a line after each; a line under any row (\hline), over the first and before
+// the first column; \ttfamily, and a few size settings kept as they were. A cell is its LaTeX, as typed ($…$ is
+// maths). Anything else (\multicolumn, \cline, booktabs, p{…} columns…) stays a TeX figure.
+const TBL_RE = /^\\begin\{center\}[ \t]*\n?((?:[ \t]*(?:\\ttfamily|\\small|\\footnotesize|\\scriptsize|\\normalsize|\\setlength\{\\tabcolsep\}\{[^{}]*\}|\\renewcommand\{\\arraystretch\}\{[^{}]*\})[ \t]*\n?)*)\\begin\{tabular\}\{([lcr| ]+)\}([\s\S]*?)\\end\{tabular\}\s*\\end\{center\}/;
+function splitTop(s, rows) {   // rows: at each top-level \\, else at each top-level &
+  const out = []; let depth = 0, math = false, cur = "", i = 0;
+  while (i < s.length) {
+    const ch = s[i];
+    if (ch === "\\") { if (rows && s[i + 1] === "\\" && !depth && !math) { out.push(cur); cur = ""; i += 2; continue; } cur += s.slice(i, i + 2); i += 2; continue; }
+    if (ch === "{") depth++; else if (ch === "}") depth--; else if (ch === "$") math = !math;
+    else if (ch === "&" && !rows && !depth && !math) { out.push(cur); cur = ""; i++; continue; }
+    cur += ch; i++;
+  }
+  out.push(cur); return out;
+}
+function parseTable(m) {
+  const [, decl, spec, body] = m;
+  if (/\\(multicolumn|multirow|cline|toprule|midrule|bottomrule|hhline|begin\{tabular)/.test(body) || /\\\\\s*\[/.test(body)) return null;
+  const cols = []; let left = false;
+  for (const ch of spec.replace(/\s/g, "")) {
+    if (ch !== "|") { cols.push({ a: ch, r: 0 }); continue; }
+    if (!cols.length) { if (left) return null; left = true; } else { if (cols[cols.length - 1].r) return null; cols[cols.length - 1].r = 1; }
+  }
+  if (!cols.length) return null;
+  const parts = splitTop(body, true), rows = []; let top = false;
+  for (let k = 0; k < parts.length; k++) {
+    let p = parts[k], n = 0;
+    while (/^\s*\\hline(?![A-Za-z])/.test(p)) { p = p.replace(/^\s*\\hline/, ""); n++; }
+    if (n > 1) return null;
+    if (n) { if (rows.length) rows[rows.length - 1].line = 1; else top = true; }
+    if (k === parts.length - 1 && !p.trim()) break;
+    const cells = splitTop(p, false).map(x => x.trim().replace(/\s*\n\s*/g, " "));
+    if (cells.length > cols.length || cells.some(c => /\\hline/.test(c))) return null;
+    while (cells.length < cols.length) cells.push("");
+    rows.push({ cells, line: 0 });
+  }
+  if (!rows.length) return null;
+  const decls = decl.split(/\n|(?=\\(?:ttfamily|small|footnotesize|scriptsize|normalsize|setlength|renewcommand))/).map(x => x.trim()).filter(Boolean);
+  return { tt: decls.includes("\\ttfamily"), pre: decls.filter(d => d !== "\\ttfamily").join("\n"), left, top, cols, rows };
+}
+function tableTex(t) {
+  const spec = (t.left ? "|" : "") + t.cols.map(c => c.a + (c.r ? "|" : "")).join("");
+  const L = ["\\begin{center}", ...(t.tt ? ["\\ttfamily"] : []), ...(t.pre ? [t.pre] : []), `\\begin{tabular}{${spec}}${t.top ? "\\hline" : ""}`];
+  t.rows.forEach((r, k) => L.push(r.cells.join(" & ") + (k < t.rows.length - 1 ? ` \\\\${r.line ? " \\hline" : ""}` : r.line ? " \\\\ \\hline" : "")));
+  return [...L, "\\end{tabular}", "\\end{center}"].join("\n");
+}
+const TBL_ALIGN = { l: "left", c: "center", r: "right" };
+const tableBlock = t => `<div class="tblk" contenteditable="false" data-meta="${esc(JSON.stringify({ tt: t.tt, pre: t.pre, left: t.left, top: t.top, cols: t.cols }))}">
+  <div class="tbl-h"><b>Table</b>
+    <span class="tbl-g">Row <button type="button" class="tbl-b" data-act="tbl" data-v="row-above" title="Add a row above">+ above</button><button type="button" class="tbl-b" data-act="tbl" data-v="row-below" title="Add a row below">+ below</button><button type="button" class="tbl-b" data-act="tbl" data-v="row-line" data-p="row" title="A line under this row">Line under</button><button type="button" class="tbl-b" data-act="tbl" data-v="row-del" title="Delete this row">Delete</button></span>
+    <span class="tbl-g">Column <button type="button" class="tbl-b" data-act="tbl" data-v="col-left" title="Add a column on the left">+ left</button><button type="button" class="tbl-b" data-act="tbl" data-v="col-right" title="Add a column on the right">+ right</button><button type="button" class="tbl-b" data-act="tbl" data-v="col-line" data-p="col" title="A line after this column">Line after</button>${Object.entries(TBL_ALIGN).map(([k, v]) => `<button type="button" class="tbl-b tbl-al" data-act="tbl" data-v="al-${k}" data-p="al-${k}" title="Align ${v}">${k.toUpperCase()}</button>`).join("")}<button type="button" class="tbl-b" data-act="tbl" data-v="col-del" title="Delete this column">Delete</button></span>
+    <button type="button" class="tbl-b" data-act="tbl" data-v="tt" aria-pressed="${!!t.tt}" title="Typewriter font, as code">Monospace</button><span class="spacer"></span><button type="button" class="tz-x" data-act="tbl" data-v="del" title="Remove the table" aria-label="Remove the table">×</button></div>
+  <table class="tbl-grid${t.tt ? " tt" : ""}${t.left ? " ll" : ""}${t.top ? " tl" : ""}">${t.rows.map(r => `<tr${r.line ? ' class="ln"' : ""}>${r.cells.map((c, j) => `<td contenteditable="plaintext-only" spellcheck="false"${t.cols[j].r ? ' class="rl"' : ""} style="text-align:${TBL_ALIGN[t.cols[j].a]}">${esc(c)}</td>`).join("")}</tr>`).join("")}</table></div>`;
+function readTable(el) {
+  const meta = JSON.parse(el.dataset.meta || "{}");
+  return { ...meta, rows: [...el.querySelectorAll(".tbl-grid tr")].map(tr => ({ line: tr.classList.contains("ln") ? 1 : 0, cells: [...tr.cells].map(td => td.textContent.replace(/\s*\n\s*/g, " ").trim()) })) };
+}
+const tblCell = (el, r, c) => { const tr = el.querySelectorAll(".tbl-grid tr")[r]; return tr && tr.cells[c]; };
+function tblBar(el) {   // the row and column switches, for the cell you're in
+  const t = readTable(el), [r, c] = el._cur || [0, 0], on = { row: !!(t.rows[r] || {}).line, col: !!(t.cols[c] || {}).r };
+  Object.keys(TBL_ALIGN).forEach(k => { on[`al-${k}`] = (t.cols[c] || {}).a === k; });
+  el.querySelectorAll(".tbl-h [data-p]").forEach(b => b.setAttribute("aria-pressed", !!on[b.dataset.p]));
+}
+function tableOp(b) {
+  const el = b.closest(".tblk"), rich = el.closest(".ed.rich"), op = b.dataset.v;
+  pushUndo(); clearTimeout(typingTimer); typingTimer = 0;
+  if (op === "del") { el.remove(); return syncEd(rich); }
+  const t = readTable(el), n = t.cols.length; let [r, c] = el._cur || [t.rows.length - 1, n - 1];
+  const blankRow = () => ({ cells: Array(n).fill(""), line: 0 });
+  switch (op) {
+    case "row-above": t.rows.splice(r, 0, blankRow()); break;
+    case "row-below": t.rows.splice(++r, 0, blankRow()); break;
+    case "row-del": if (t.rows.length > 1) { t.rows.splice(r, 1); r = Math.min(r, t.rows.length - 1); } break;
+    case "row-line": t.rows[r].line = t.rows[r].line ? 0 : 1; break;
+    case "col-left": case "col-right": { const at = op === "col-left" ? c : ++c; t.cols.splice(at, 0, { a: "c", r: 0 }); t.rows.forEach(x => x.cells.splice(at, 0, "")); break; }
+    case "col-del": if (n > 1) { t.cols.splice(c, 1); t.rows.forEach(x => x.cells.splice(c, 1)); c = Math.min(c, t.cols.length - 1); } break;
+    case "col-line": t.cols[c].r = t.cols[c].r ? 0 : 1; break;
+    case "tt": t.tt = !t.tt; break;
+    default: if (op.startsWith("al-")) t.cols[c].a = op.slice(3);
+  }
+  const fresh = nodeFrom(tableBlock(t)); fresh.classList.add("open"); fresh._cur = [r, c];
+  el.replaceWith(fresh); syncEd(rich); tblBar(fresh);
+  const cell = tblCell(fresh, r, c); if (cell) cell.focus();
+}
 // A callout: course.cls's \begin{callout}[icon]{Title} ... \end{callout}, a black-and-white box with a small icon.
 // Its title and text are edited on the page; the icon is picked from its button.
 const CALLOUTS = {
@@ -2053,8 +2179,10 @@ function calloutMenu(anchor) {
 }
 function parseListingOpts(o) {   // "[style=python, numbers=none]" -> style and the rest
   const parts = String(o || "").replace(/^\[|\]$/g, "").split(",").map(x => x.trim()).filter(Boolean);
-  const st = parts.find(x => /^style\s*=/.test(x));
-  return { style: st ? st.split("=")[1].trim() : "struct", extra: parts.filter(x => x !== st).join(", ") };
+  const st = parts.find(x => /^style\s*=/.test(x)), style = st ? st.split("=")[1].trim() : "struct";
+  const nk = parts.find(x => /^numbers\s*=/.test(x)), num = nk ? !/=\s*none$/.test(nk) : numDefault(style);
+  const ours = nk ? new Set([...NUM_KEYS[1], ...NUM_KEYS[0]].map(k => k.replace(/\s+/g, ""))) : new Set();   // the keys the switch writes
+  return { style, num, extra: parts.filter(x => x !== st && x !== nk && !ours.has(x.replace(/\s+/g, ""))).join(", ") };
 }
 const TIKZ_NEW = "\\begin{tikzpicture}\n  \\draw (0,0) rectangle (2,1);\n\\end{tikzpicture}";
 // In Lectern, a block chip (\begin{…}…) shows its picture: the server typesets it with the exam's preamble and
@@ -2085,12 +2213,12 @@ const pvWidth = chip => { const host = chip.parentElement || chip, pt = (parseFl
   return Math.round(host.getBoundingClientRect().width / (ui.zoom || 1) / pt); };
 const pvKey = (src, w) => JSON.stringify([src, model.settings.preamble || "", model.settings.macros || "", w]);
 // A code block's LaTeX, as it's saved (see richToTex).
-const codeSrc = c => { const code = (($(".code-code", c) || {}).innerText || "").replace(/^\n+|\s+$/g, ""), opts = [`style=${c.dataset.style || "struct"}`, c.dataset.extra].filter(Boolean).join(", ");
+const codeSrc = c => { const code = (($(".code-code", c) || {}).innerText || "").replace(/^\n+|\s+$/g, ""), opts = codeOpts(c);
   return code ? `\\begin{lstlisting}[${opts}]\n${code}\n\\end{lstlisting}` : ""; };
-const pvSrc = el => el.classList.contains("codeblk") ? codeSrc(el) : el.dataset.src || "";
+const pvSrc = el => el.classList.contains("codeblk") ? codeSrc(el) : el.classList.contains("tblk") ? tableTex(readTable(el)) : el.dataset.src || "";
 function fillPreviews(root = stage) {
   if (!(window.Lectern && window.Lectern.hosting && window.Lectern.texPreview)) return;
-  root.querySelectorAll(".rchip.block, .codeblk:not(.open)").forEach(chip => {
+  root.querySelectorAll(".rchip.block, .codeblk:not(.open), .tblk:not(.open)").forEach(chip => {
     const src = pvSrc(chip), w = pvWidth(chip), key = pvKey(src, w);
     if (!src) return;
     if (chip.dataset.pv === key) return;
@@ -2115,10 +2243,10 @@ function showStale(chip) {
 function showPreview(chip, key, x) {
   chip.dataset.pv = key; delete chip.dataset.pvWait; chip.classList.remove("pv-wait", "pv-stale", "pv", "pv-bad");
   chip.querySelectorAll("img").forEach(i => i.remove());
-  if (x.err && chip.classList.contains("codeblk")) { chip.title = `Code: click to edit. It couldn't be drawn: ${x.err}`; return; }   // shown as its code
+  if (x.err && chip.matches(".codeblk, .tblk")) { chip.title = `Code: click to edit. It couldn't be drawn: ${x.err}`; return; }   // shown as its code
   if (x.err) { chip.classList.add("pv-bad"); chip.title = `LaTeX: click to edit. It couldn't be drawn: ${x.err}`; return; }
   placePreview(chip, x); chip._pvLast = x;
-  chip.classList.add("pv"); chip.title = chip.classList.contains("codeblk") ? "Code: click to edit" : "LaTeX: click to edit";
+  chip.classList.add("pv"); chip.title = chip.matches(".codeblk, .tblk") ? `${chip.classList.contains("tblk") ? "Table" : "Code"}: click to edit` : "LaTeX: click to edit";
 }
 function placePreview(chip, x) {
   chip.querySelectorAll("img").forEach(i => i.remove());
@@ -2343,7 +2471,8 @@ function texToRich(s, comps, nested = false) {
       const t = braced(rest, m[0].length), end = findEnv(rest, "callout");
       if (t && end > 0) { flush(); out += calloutBlock((m[1] || "info").trim(), t.text, rest.slice(t.end, end).replace(/^\s*\n/, "").replace(/\n\s*$/, ""), comps); i += end + 13; if (s[i] === "\n") i++; continue; }
     }
-    if ((m = rest.match(/^\\begin\{lstlisting\}(\[[^\]]*\])?\n?([\s\S]*?)\n?\\end\{lstlisting\}/))) { flush(); const o = parseListingOpts(m[1]); out += codeBlock(m[2], o.style, o.extra); i += m[0].length; if (s[i] === "\n") i++; continue; }
+    if ((m = rest.match(/^\\begin\{lstlisting\}(\[[^\]]*\])?\n?([\s\S]*?)\n?\\end\{lstlisting\}/))) { flush(); const o = parseListingOpts(m[1]); out += codeBlock(m[2], o.style, o.extra, o.num); i += m[0].length; if (s[i] === "\n") i++; continue; }
+    if (!nested && (m = rest.match(TBL_RE))) { const t = parseTable(m); if (t) { flush(); out += tableBlock(t); i += m[0].length; if (s[i] === "\n") i++; continue; } }
     // A table or figure with its size or alignment set first (\small, \centering, \renewcommand{\arraystretch}{…}),
     // as one block: one picture, drawn at that size. A { … } group is kept whole as LaTeX (its braces aren't text).
     if ((m = rest.match(DECLS_BEFORE_BLOCK))) {
@@ -2395,9 +2524,10 @@ function richToTex(el) {
     if (c.classList.contains("mchip")) return c.dataset.src.trim() ? (c.dataset.display === "1" ? `\\[${c.dataset.src}\\]` : `$${c.dataset.src}$`) : "";
     if (c.classList.contains("texed-in")) return "";
     if (c.classList.contains("rchip")) return c.dataset.src;
+    if (c.classList.contains("tblk")) return `\n${tableTex(readTable(c))}\n`;
     if (c.classList.contains("codeblk")) {
       const code = (($(".code-code", c) || {}).innerText || "").replace(/^\n+|\s+$/g, "");
-      const opts = [`style=${c.dataset.style || "struct"}`, c.dataset.extra].filter(Boolean).join(", ");
+      const opts = codeOpts(c);
       return code ? `\n\\begin{lstlisting}[${opts}]\n${code}\n\\end{lstlisting}\n` : "";
     }
     if (c.classList.contains("callout")) {
@@ -2937,6 +3067,7 @@ const PIC = {
   tex: '<path d="m8 8-4 4 4 4M16 8l4 4-4 4M13.5 6l-3 12"/>',
   display: '<path d="M4 6h16M8 12h8M4 18h16"/>',
   code: '<path d="M8 6 3 12l5 6M16 6l5 6-5 6"/>',
+  table: '<rect x="3" y="4.5" width="18" height="15" rx="1.5"/><path d="M3 9.5h18M3 14.5h18M9 4.5v15M15 4.5v15"/>',
   callout: '<rect x="2.5" y="4.5" width="19" height="15" rx="2"/><circle cx="7" cy="9.5" r="1.9"/><path d="M11 9.5h6.5M7 14.5h10.5"/>',
   icode: '<rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="m10 9.5-2.5 2.5 2.5 2.5M14 9.5l2.5 2.5-2.5 2.5"/>',
   hl: '<path d="m9 11-5 5v3h3l5-5"/><path d="m9 11 6-6 4 4-6 6z"/><path d="M14 20h7"/>',
@@ -2964,7 +3095,7 @@ function reveal(el) { if (!el) return; const r = el.getBoundingClientRect(); if 
 
 // ── The floating toolbar ─────────────────────────────────────────────
 let activeRich = null;   // the text box the formatting buttons act on
-const tb = (act, icon, title, extra = "") => `<button type="button" class="tb-b" data-act="${act}" ${extra} title="${title}" aria-label="${title}">${pic(icon)}</button>`;
+const tb = (act, icon, title, extra = "") => `<button type="button" class="tbl-b" data-act="${act}" ${extra} title="${title}" aria-label="${title}">${pic(icon)}</button>`;
 const fmtButtons = (comps) => `${tb("fmt", "bold", "Bold (Ctrl+B)", 'data-v="bold"')}${tb("fmt", "italic", "Italic (Ctrl+I)", 'data-v="italic"')}${tb("fmt", "underline", "Underline (Ctrl+U)", 'data-v="underline"')}${tb("icode", "icode", "Inline code (Ctrl+E)")}${tb("hl", "hl", "Highlight (Ctrl+Shift+H)")}<i></i>
   ${tb("fmt", "ul", "Bulleted list", 'data-v="insertUnorderedList"')}${tb("fmt", "ol", "Numbered list", 'data-v="insertOrderedList"')}<i></i>
   ${tb("math", "math", "Maths")}${tb("code", "code", "Code block")}${tb("callout", "callout", "A box with an icon: info, a tip, a warning…")}<i></i>
@@ -3202,6 +3333,15 @@ stage.addEventListener("keydown", e => {
   if (!ed) { if (e.key === "Enter" && e.target.matches("input[data-f]")) e.target.blur(); return; }
   if (e.key === "Enter" && (ed.classList.contains("plain") || ed.classList.contains("opt-text"))) { e.preventDefault(); ed.blur(); }
   if (e.key === "Enter" && e.target.closest(".co-title")) { e.preventDefault(); const bd = $(".co-body", e.target.closest(".callout")); bd.focus(); const x = document.createRange(); x.selectNodeContents(bd); x.collapse(true); const sl = getSelection(); sl.removeAllRanges(); sl.addRange(x); return; }
+  if (e.key.toLowerCase() === "a" && (e.ctrlKey || e.metaKey) && !e.shiftKey && e.target.closest(".tblk td, .code-code")) {   // select all: just this cell (or code)
+    e.preventDefault(); const x = document.createRange(); x.selectNodeContents(e.target.closest(".tblk td, .code-code")); const sl = getSelection(); sl.removeAllRanges(); sl.addRange(x); return;
+  }
+  if ((e.key === "Tab" || e.key === "Enter") && e.target.closest(".tblk td")) {
+    e.preventDefault(); const td = e.target.closest("td"), el = td.closest(".tblk"), rows = el.querySelectorAll(".tbl-grid tr");
+    let r = td.parentElement.rowIndex, c = td.cellIndex; const n = td.parentElement.cells.length;
+    if (e.key === "Enter") r = Math.min(rows.length - 1, r + 1); else if (e.shiftKey) { if (--c < 0) { c = n - 1; r = Math.max(0, r - 1); } } else if (++c >= n) { c = 0; r = Math.min(rows.length - 1, r + 1); }
+    const to = tblCell(el, r, c); to.focus(); const x = document.createRange(); x.selectNodeContents(to); const sl = getSelection(); sl.removeAllRanges(); sl.addRange(x); return;
+  }
   if (e.key === "Tab" && e.target.closest(".tikz-code, .code-code")) { e.preventDefault(); document.execCommand("insertText", false, e.target.closest(".code-code") ? "    " : "  "); return; }   // 4 spaces in code, 2 in TikZ
   if (e.key === "Tab" && ed.classList.contains("rich")) { e.preventDefault(); document.execCommand(e.shiftKey ? "outdent" : "indent"); }
   if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === "e" && ed.classList.contains("rich")) { e.preventDefault(); inlineCode(); }
@@ -3211,6 +3351,10 @@ stage.addEventListener("paste", e => {
   const ed = e.target.closest && e.target.closest(".ed"); if (!ed) return;
   e.preventDefault(); document.execCommand("insertText", false, (e.clipboardData || window.clipboardData).getData("text/plain"));
 });
+// A table's cell: its row and column are the ones the table's switches act on.
+stage.addEventListener("focusin", e => { const td = e.target.closest && e.target.closest(".tblk td"); if (!td) return;
+  const el = td.closest(".tblk"); el._cur = [td.parentElement.rowIndex, td.cellIndex]; tblBar(el); });
+stage.addEventListener("mousedown", e => { if (e.target.closest(".tblk .tbl-h button")) e.preventDefault(); });   // the cell keeps the cursor
 stage.addEventListener("focusin", e => {
   const ed = e.target.closest && e.target.closest(".ed.rich"); if (ed) activeRich = ed;
   // The selected block's own strips act on what's selected: focusing their controls doesn't select the block they sit in.
@@ -3331,7 +3475,7 @@ function syncTex() {
   $$("#sheet .texed-in").forEach(box => { if (!sel || ownerOf(box) !== sel) closeTex(box); });
   $$("#sheet .blk.q .chip[data-c]").forEach(ch => setLive(ch, !!sel && ownerOf(ch) === sel));
   if (sel) sel.querySelectorAll(".rchip.block").forEach(c => { if (ownerOf(c) === sel) openTex(c, false); });
-  $$("#sheet .codeblk").forEach(c => { const open = !!sel && ownerOf(c) === sel; if (c.classList.contains("open") !== open) { c.classList.toggle("open", open); if (!open) delete c.dataset.pv; } });
+  $$("#sheet .codeblk, #sheet .tblk").forEach(c => { const open = !!sel && ownerOf(c) === sel; if (c.classList.contains("open") !== open) { c.classList.toggle("open", open); if (!open) delete c.dataset.pv; } });
   fillPreviews();   // (a block just closed: its picture, which a class change alone doesn't ask for)
 }
 // (An inline chip, in a line of text, opens the same way when it's clicked.)
@@ -3394,7 +3538,7 @@ function setMulti(n, multi) {   // multiple choice ⇄ multiple answers
 }
 function insertMenu(anchor) {
   const comps = anchor.dataset.comps === "1";
-  const items = [...(comps ? Object.entries(COMPS).map(([k, c]) => ["ins", k, c.label]) : []), ["tikz", "figure", "TikZ figure"], ["img", "image", "Image"], ["callout", "callout", "Box with an icon"]];
+  const items = [...(comps ? Object.entries(COMPS).map(([k, c]) => ["ins", k, c.label]) : []), ["tikz", "figure", "TikZ figure"], ["img", "image", "Image"], ["callout", "callout", "Box with an icon"], ["table", "table", "Table"]];
   popover(anchor, `<div class="fp-h">Insert</div>${comps ? `<p class="fp-help" style="margin:-4px 0 0">Answer boxes go where your cursor is, with their answer for the marking guide.</p>` : ""}
     <div class="tiles">${items.map(([a, v, l]) => `<button type="button" class="tile" data-pa="${a}" data-v="${v}">${pic(v)}<span>${l}</span></button>`).join("")}</div>`, pop => {
     pop.addEventListener("click", e => { const b = e.target.closest("[data-pa]"); if (!b) return; closePops(); act({ dataset: { act: b.dataset.pa, v: b.dataset.v } }); });
@@ -3504,7 +3648,7 @@ $(".tb").addEventListener("change", e => { if (e.target.id === "ver-sel") { ui.v
 // In the marking guide: the view controls, the answer (right option, true/false,
 // the answers in answer boxes), solutions (formatting, maths, figures) and rubric.
 const GUIDE_ACTS = new Set(["ed-output", "ed-version", "zoom", "gear", "optok", "tf", "comp", "marking", "rbadd", "rbfull", "rbdel",
-  "fmt", "math", "mathedit", "tex", "chipedit", "code", "codestyle", "codedel", "callout", "coicon", "calloutdel", "tikz", "tikzcenter", "tikzdel", "img", "m-insert", "field-done"]);
+  "fmt", "math", "mathedit", "tex", "chipedit", "code", "codestyle", "codenum", "codedel", "table", "tbl", "callout", "coicon", "calloutdel", "tikz", "tikzcenter", "tikzdel", "img", "m-insert", "field-done"]);
 function act(b, e) {
   if (ui.output !== "edit" && b.closest("#sheet")) return;   // a preview can't be edited
   if (guide() && (!GUIDE_ACTS.has(b.dataset.act) || (b.closest && b.closest(".ed.ro") && b.dataset.act !== "comp"))) return;
@@ -3602,6 +3746,13 @@ function act(b, e) {
       const blk = nodeFrom(codeBlock("", "python")); blk.classList.add("open"); placeInRich(r, blk); syncEd(r);
       $(".code-code", blk).focus(); return;
     }
+    case "table": {
+      const r = targetRich(false); if (!r) return;
+      pushUndo(); clearTimeout(typingTimer); typingTimer = 0;
+      const row = () => ({ cells: ["", "", ""], line: 0 }), el = nodeFrom(tableBlock({ tt: false, pre: "", left: false, top: false, cols: [{ a: "c", r: 0 }, { a: "c", r: 0 }, { a: "c", r: 0 }], rows: [{ ...row(), line: 1 }, row(), row()] }));
+      el.classList.add("open"); placeInRich(r, el); syncEd(r); tblCell(el, 0, 0).focus(); return;
+    }
+    case "tbl": return tableOp(b);
     case "callout": {
       const r = targetRich(false); if (!r) return;
       pushUndo(); clearTimeout(typingTimer); typingTimer = 0;
@@ -3612,7 +3763,10 @@ function act(b, e) {
     }
     case "coicon": return calloutMenu(b);
     case "calloutdel": { const box = b.closest(".callout"), r = box.closest(".ed.rich"); pushUndo(); box.remove(); return syncEd(r); }
-    case "codestyle": { const blk = b.closest(".codeblk"); blk.dataset.style = b.dataset.v; $$(".cd-s", blk).forEach(x => x.setAttribute("aria-pressed", x === b)); return syncEd(blk.closest(".ed.rich")); }
+    case "codestyle": { const blk = b.closest(".codeblk"); blk.dataset.style = b.dataset.v; $$(".cd-s", blk).forEach(x => x.setAttribute("aria-pressed", x === b));
+      const num = numDefault(b.dataset.v); blk.dataset.num = num ? 1 : 0; $(".cd-n", blk).setAttribute("aria-pressed", num);   // each style's own numbering, until it's switched
+      return syncEd(blk.closest(".ed.rich")); }
+    case "codenum": { const blk = b.closest(".codeblk"), num = blk.dataset.num !== "1"; pushUndo(); blk.dataset.num = num ? 1 : 0; b.setAttribute("aria-pressed", num); return syncEd(blk.closest(".ed.rich")); }
     case "codedel": { const blk = b.closest(".codeblk"), r = blk.closest(".ed.rich"); pushUndo(); blk.remove(); return syncEd(r); }
     case "tikzcenter": { const fig = b.closest(".tikz"), on = fig.dataset.center !== "1"; fig.dataset.center = on ? "1" : "0"; b.setAttribute("aria-pressed", on); return syncEd(fig.closest(".ed.rich")); }
     case "tikzdel": { const fig = b.closest(".tikz"), r = fig.closest(".ed.rich"); pushUndo(); fig.remove(); return syncEd(r); }

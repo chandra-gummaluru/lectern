@@ -2818,7 +2818,8 @@ stage.addEventListener("paste", e => {
 });
 stage.addEventListener("focusin", e => {
   const ed = e.target.closest && e.target.closest(".ed.rich"); if (ed) activeRich = ed;
-  const blk = e.target.closest && e.target.closest("[data-sel]"); if (blk && $("#sheet").contains(blk)) select(blk.dataset.sel, blk.dataset.path || "");
+  // The selected block's own strips act on what's selected: focusing their controls doesn't select the block they sit in.
+  const blk = e.target.closest && !e.target.closest(".qstrip") && e.target.closest("[data-sel]"); if (blk && $("#sheet").contains(blk)) select(blk.dataset.sel, blk.dataset.path || "");
   const fr = e.target.closest && e.target.closest("[data-fj]"); if (fr && ui.field !== +fr.dataset.fj) { ui.field = +fr.dataset.fj; placeToolbar(); }
 });
 
@@ -3083,6 +3084,7 @@ function moveItem(from, to) {   // to = insertion index before removal
 stage.addEventListener("click", e => {
   const b = e.target.closest("[data-act]");
   if (b && stage.contains(b)) return act(b, e);
+  if (e.target.closest(".qstrip")) return;   // the strips (answer space, new page…) sit in the question but act on what's selected
   const s = e.target.closest("[data-sel]");
   if (s && (s.closest("#sheet") || s.closest("#dock"))) {
     select(s.dataset.sel, s.dataset.path || "");
@@ -3248,7 +3250,7 @@ function act(b, e) {
 stage.addEventListener("pointerdown", e => {
   const h = e.target.closest(".sp-h"); if (!h) return;
   e.preventDefault();
-  const box = h.parentNode, y0 = e.clientY, h0 = box.offsetHeight, label = { set textContent(v) { const b2 = $("#ctx .cx-step b"); if (b2) b2.innerHTML = `${v}<small>cm</small>`; } };
+  const box = h.parentNode, y0 = e.clientY, h0 = box.offsetHeight, label = { set textContent(v) { const b2 = $("#sheet .qstrip .cx-step b"); if (b2) b2.innerHTML = `${v}<small>cm</small>`; } };
   const pxPerCm = 96 / 2.54;
   const move = ev => { const px = Math.max(19, h0 + (ev.clientY - y0) / ui.zoom); box.style.height = `${px}px`; label.textContent = `${Math.max(0.5, Math.round((px / pxPerCm) * 2) / 2)}`; };
   const up = ev => {

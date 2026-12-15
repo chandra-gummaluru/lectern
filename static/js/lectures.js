@@ -29,7 +29,7 @@ import { SECTION_ICON, SECTION_NAME, sectionKind, sortSections, runsSection } fr
 export const groupsOf = x => (Array.isArray(x.groups) ? x.groups.map(String) : x.group ? [String(x.group)] : []);
 
 const KINDS = [["lecture", "Lecture"], ["tutorial", "Tutorial"], ["lab", "Lab"], ["other", "Other"]];
-const KIND_COLOR = { lecture: "#c99a06", tutorial: "#c99a06", lab: "#c99a06", other: "#c99a06" };   // one colour: types show by their icons
+const KIND_COLOR = { lecture: "#f7c548", tutorial: "#f7c548", lab: "#f7c548", other: "#f7c548" };   // one colour: types show by their icons
 const ic = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 // Each type's icon: a lecture's board, a tutorial's conversation, a lab's flask, and a dot for the rest.
 export const KIND_ICON = {
@@ -38,7 +38,7 @@ export const KIND_ICON = {
   lab: ic('<path d="M9 3h6M10 3v6l-5.5 9.5A1.7 1.7 0 0 0 6 21h12a1.7 1.7 0 0 0 1.5-2.5L14 9V3"/><path d="M7.5 15h9"/>'),
   other: ic('<circle cx="12" cy="12" r="3.5"/><circle cx="12" cy="12" r="8.5"/>'),
 };
-const WEEK_COLOR = "#c99a06";
+const WEEK_COLOR = "#f7c548";
 // An evaluation's icon and name, as the Gradebook's Evaluations has them.
 export const EV_TYPES = { assignment: "Assignment", test: "Test", exam: "Exam", project: "Project", lab: "Lab", other: "Other" };
 export const EV_ICON = {

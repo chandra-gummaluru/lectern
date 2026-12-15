@@ -256,7 +256,7 @@ body { background: var(--bg); color: var(--ink); font-family: var(--font-ui); }
 .ed-paper { position: relative; max-width: 21.59cm; margin: 0 auto; box-sizing: border-box; padding: 1.6cm var(--pm) 1.4cm; background: #fff; color: #1f2329;
   border: 1px solid #dcdcd8; border-radius: 4px; box-shadow: 0 1px 3px rgb(0 0 0 / .08), 0 10px 30px rgb(0 0 0 / .06); font: 16px/1.5 var(--paper-font); }
 .blk { position: relative; margin: 0 -14px; padding: 8px 14px; border-radius: 6px; cursor: pointer; outline: 1.5px dashed transparent; outline-offset: -1px; transition: outline-color .12s, background-color .12s; }
-.blk:hover { outline-color: #d9b544; background: rgb(201 154 6 / .045); }
+.blk:hover { outline-color: rgb(247 197 72 / .55); background: rgb(247 197 72 / .045); }
 .blk.rough { cursor: default; }
 .blk.rough:hover { background: transparent; }
 .blk-label, .blk-chips { position: absolute; top: -11px; left: 12px; z-index: 2; display: flex; gap: 4px; opacity: 0; transition: opacity .12s; pointer-events: none; }
@@ -284,6 +284,16 @@ body { background: var(--bg); color: var(--ink); font-family: var(--font-ui); }
 .blk .pbreak { margin-left: calc(-1 * var(--pm) - 14px); margin-right: calc(-1 * var(--pm) - 14px); }
 .rough .pg-center { padding: 14px 0 6px; }
 .rough-rest, .pq-fill-ed { display: grid; place-items: center; height: 2.2cm; margin-top: 6px; border: 1px dashed #dcdcd8; border-radius: 4px; color: #a3a7ae; font: 12px var(--font-ui); }
+/* Only the block you're in (selected, a part of it selected, or the cursor in it) shows what doesn't print:
+   placeholders, the add buttons, the tags and note, an empty title or solution. Elsewhere the page looks as it
+   prints. A block with nothing typed in it keeps its placeholders, so there's something to click. */
+.mode-edit .blk:not(.sel):not(:has(.sel)):not(:focus-within) :is(.add-opt, .add-sub, .add-space, .qmeta) { display: none !important; }
+.mode-edit .blk:not(.sel):not(:has(.sel)):not(:focus-within) .sp-h { opacity: 0 !important; }
+.mode-edit .blk:not(.sel):not(:has(.sel)):not(:focus-within):has(.ed:not(:empty)) :is(.ed, .co-title, .co-body, .code-code):empty::before,
+.mode-edit .blk:not(.sel):not(:has(.sel)):not(:focus-within):has(.ed:not(:empty)) .ed.lines::before { content: none !important; }
+.mode-edit .blk:not(.sel):not(:has(.sel)):not(:focus-within):has(> .page-body:not(:empty)) > .pg-title:has(> .ed:empty),
+.mode-edit .blk:not(.sel):not(:has(.sel)):not(:focus-within):has(> .pg-title > .ed:not(:empty)) > .page-body:empty,
+.mode-edit .blk:not(.sel):not(:has(.sel)):not(:focus-within) .pq-sol:has(> .ed:empty) { display: none; }
 /* Sheets (paginate): the column cut into pages where the PDF breaks it */
 #sheet.paged .pbreak:not(.manual) { height: 0; margin-top: 0; margin-bottom: 0; overflow: hidden; visibility: hidden; }
 #sheet .pg-b { margin-top: var(--pgm) !important; }
@@ -464,12 +474,12 @@ body { background: var(--bg); color: var(--ink); font-family: var(--font-ui); }
 .insp label:not(.switch) > input[type=checkbox]:hover, .modal input[type=checkbox]:hover { border-color: var(--accent); }
 .insp label:not(.switch) > input[type=checkbox]:checked, .modal input[type=checkbox]:checked { background: var(--accent); border-color: var(--accent); box-shadow: none; }
 .insp label:not(.switch) > input[type=checkbox]:checked::after, .modal input[type=checkbox]:checked::after { transform: scale(1); opacity: 1; }
-.insp label:not(.switch) > input[type=checkbox]:focus-visible, .modal input[type=checkbox]:focus-visible { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgb(201 154 6 / .22); }
+.insp label:not(.switch) > input[type=checkbox]:focus-visible, .modal input[type=checkbox]:focus-visible { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgb(247 197 72 / .22); }
 .insp label.check:hover, .modal label.check:hover { color: var(--ink); }
 .insp label.check { gap: 10px; }
 /* The on/off switch uses the same gold. */
 .insp .switch input:checked { background: var(--accent); }
-.insp .switch input:focus-visible { outline: none; box-shadow: 0 0 0 3px rgb(201 154 6 / .22); }
+.insp .switch input:focus-visible { outline: none; box-shadow: 0 0 0 3px rgb(247 197 72 / .22); }
 
 /* ── On the sheet: components, multiple select, layouts, sub-blocks ── */
 .c-blank { display: inline-block; vertical-align: baseline; border-bottom: 1px solid #1f2329; min-height: 1.2em; text-align: center; line-height: 1.2; }
@@ -485,9 +495,9 @@ body { background: var(--bg); color: var(--ink); font-family: var(--font-ui); }
 .pq-opts.lay-cols2 { grid-template-columns: 1fr 1fr; }
 .pq-opts.lay-cols3 { grid-template-columns: 1fr 1fr 1fr; }
 .pq-part.sub { border-radius: 6px; outline: 1.5px dashed transparent; outline-offset: 2px; cursor: pointer; transition: outline-color .12s, background-color .12s; }
-.pq-part.sub:hover { outline-color: #d9b544; background: rgb(201 154 6 / .04); }
+.pq-part.sub:hover { outline-color: #d9b544; background: rgb(247 197 72 / .04); }
 .blk.q:has(.pq-part.sub:hover) { outline-color: transparent; background: transparent; }
-.pq-part.sub.sel { outline: 2px solid var(--accent); background: rgb(201 154 6 / .06); }
+.pq-part.sub.sel { outline: 2px solid #f7c548; background: rgb(247 197 72 / .06); }
 .pq-part .pq-part { margin-left: 2.2em; }
 .ins { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
 .ins-b { height: auto; flex-direction: column; gap: 2px; padding: 6px 2px 5px; font-size: 11px; justify-content: center; }
@@ -501,8 +511,8 @@ body { background: var(--bg); color: var(--ink); font-family: var(--font-ui); }
 .warnt { display: inline-block; color: var(--warn); font: 600 13px var(--font-ui); }
 /* editable text: looks like print; a soft tint on hover, a gold underline while typing */
 .ed { outline: none; border-radius: 3px; transition: background-color .12s, box-shadow .12s; cursor: text; }
-.ed:hover { background: rgb(201 154 6 / .06); }
-.ed:focus { background: rgb(201 154 6 / .08); box-shadow: 0 1.5px 0 var(--accent); }
+.ed:hover { background: rgb(247 197 72 / .06); }
+.ed:focus { background: rgb(247 197 72 / .08); box-shadow: 0 1.5px 0 var(--accent); }
 .ed:empty::before, .ed.lines:has(> li:only-child > br:only-child)::before { content: attr(data-ph); color: #b3b6bb; font-style: italic; pointer-events: none; }
 .ed.lines:has(> li:only-child > br:only-child) { position: relative; }
 /* An empty list's hint starts where the typing does: beside its bullet (or at the left, in a list without bullets) */
@@ -522,11 +532,11 @@ body { background: var(--bg); color: var(--ink); font-family: var(--font-ui); }
 .sheet-head .ed.plain { min-width: 3ch; }
 /* marks typed straight into the points box */
 .pt-in { width: 2.4ch; padding: 0; margin: 0; border: 0; background: transparent; font: inherit; color: inherit; text-align: left; border-radius: 2px; }
-.pt-in:hover { background: rgb(201 154 6 / .1); }
-.pt-in:focus { outline: none; background: rgb(201 154 6 / .14); box-shadow: 0 1.5px 0 var(--accent); }
+.pt-in:hover { background: rgb(247 197 72 / .1); }
+.pt-in:focus { outline: none; background: rgb(247 197 72 / .14); box-shadow: 0 1.5px 0 var(--accent); }
 /* answer components on the page */
 .ed.rich .chip { display: inline-block; height: auto; margin: 0 1px; padding: 0; border: 0; border-radius: 3px; background: transparent; vertical-align: middle; cursor: pointer; }
-.ed.rich .chip:hover { box-shadow: 0 0 0 2px rgb(201 154 6 / .45); }
+.ed.rich .chip:hover { box-shadow: 0 0 0 2px rgb(247 197 72 / .45); }
 .chip .ans { font: 600 .9em var(--paper-font); }
 .mode-student .chip .ans { color: #b8860b; opacity: .75; font-style: italic; }
 .mchip { display: inline-block; padding: 0 2px; border-radius: 4px; cursor: pointer; user-select: none; }
@@ -552,8 +562,8 @@ body { background: var(--bg); color: var(--ink); font-family: var(--font-ui); }
 .opt-row { display: flex; align-items: center; gap: 6px; position: relative; }
 .opt-row .ed.rich { flex: 1; min-width: 40px; }
 .pq-opts .dot, .pq-opts .sq, .pq-tf .dot { padding: 0; cursor: pointer; background: transparent; }
-.pq-opts .dot.right:not(.on), .pq-opts .sq.right:not(.on), .pq-tf .dot.right:not(.on) { box-shadow: 0 0 0 3px rgb(201 154 6 / .35); border-color: #b8860b; }
-.pq-opts .dot:hover, .pq-opts .sq:hover, .pq-tf .dot:hover { box-shadow: 0 0 0 3px rgb(201 154 6 / .25); }
+.pq-opts .dot.right:not(.on), .pq-opts .sq.right:not(.on), .pq-tf .dot.right:not(.on) { box-shadow: 0 0 0 3px rgb(247 197 72 / .35); border-color: #b8860b; }
+.pq-opts .dot:hover, .pq-opts .sq:hover, .pq-tf .dot:hover { box-shadow: 0 0 0 3px rgb(247 197 72 / .25); }
 .opt-x { opacity: 0; }
 .opt-row:hover .opt-x, .opt-row:focus-within .opt-x { opacity: .7; }
 .add-opt, .add-sub { justify-self: start; width: fit-content; margin-top: 2px; padding: 2px 8px; border: 1px dashed transparent; border-radius: 6px; background: none; color: var(--accent); font: 600 13px var(--font-ui); cursor: pointer; opacity: 0; transition: opacity .12s; }
@@ -574,7 +584,7 @@ body { background: var(--bg); color: var(--ink); font-family: var(--font-ui); }
 .rb-line { display: flex; align-items: center; gap: 8px; }
 .rb-line input { border: 0; background: transparent; font: inherit; color: inherit; border-radius: 3px; padding: 1px 3px; }
 .rb-line input:hover { background: rgb(140 42 31 / .06); }
-.rb-line input:focus { outline: none; background: rgb(201 154 6 / .1); box-shadow: 0 1.5px 0 var(--accent); }
+.rb-line input:focus { outline: none; background: rgb(247 197 72 / .1); box-shadow: 0 1.5px 0 var(--accent); }
 .rb-line .rb-d { width: 3.2em; text-align: right; font-weight: 600; }
 .rb-line .rb-t { flex: 1; }
 .rb-line .rb-d.neg { color: #b42318; } .rb-line .rb-d.pos { color: #2f7d4f; }
@@ -589,13 +599,13 @@ body { background: var(--bg); color: var(--ink); font-family: var(--font-ui); }
 .grip { position: absolute; left: -26px; top: 8px; width: 18px; height: 22px; display: grid; place-items: center; color: #b3b6bb; cursor: grab; opacity: 0; transition: opacity .12s; }
 .grip svg { width: 14px; height: 14px; }
 .it:hover > .grip, .it.sel > .grip { opacity: 1; }
-.blk.q.sel, .blk.sel, .pq-part.sub.sel { outline: 2px solid var(--accent) !important; outline-offset: 2px; background: transparent; }
+.blk.q.sel, .blk.sel, .pq-part.sub.sel { outline: 2px solid #f7c548 !important; outline-offset: 2px; background: transparent; }
 .blk.sel:hover { background: transparent; }
 .cover-blk { cursor: default; }
 .add-cover { display: block; width: 100%; margin-bottom: 14px; padding: 14px; border: 1.5px dashed #d4d5d8; border-radius: 8px; background: none; color: #7a7f87; font: 600 13.5px var(--font-ui); cursor: pointer; }
 .add-cover:hover { border-color: var(--accent); color: var(--ink); }
 .bxrow, .digits, .cv-line { cursor: pointer; border-radius: 2px; }
-.bxrow:hover, .digits:hover, .cv-line:hover { box-shadow: 0 0 0 3px rgb(201 154 6 / .3); }
+.bxrow:hover, .digits:hover, .cv-line:hover { box-shadow: 0 0 0 3px rgb(247 197 72 / .3); }
 .page-body { min-height: 4em; }
 
 /* ── The floating toolbar: above the selected block, stays in view ── */
@@ -636,7 +646,7 @@ body { background: var(--bg); color: var(--ink); font-family: var(--font-ui); }
 .fpop input:not([type=checkbox]), .fpop textarea, .fpop select { width: 100%; box-sizing: border-box; height: 36px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--field); color: var(--ink); font: 14.5px var(--font-ui); }
 .fpop textarea { height: auto; padding: 8px 10px; resize: vertical; line-height: 1.45; }
 .fpop textarea.src { font: 13.5px/1.55 var(--font-mono); }
-.fpop input:focus, .fpop textarea:focus, .fpop select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgb(201 154 6 / .14); }
+.fpop input:focus, .fpop textarea:focus, .fpop select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgb(247 197 72 / .14); }
 .fpop .link { padding: 0; border: 0; background: none; color: var(--accent); font: 600 13.5px var(--font-ui); cursor: pointer; }
 .fpop .link.danger { color: var(--danger); font-weight: 500; }
 .fpop .btn { height: 32px; }
@@ -757,7 +767,7 @@ body.dock-open .shell { padding-bottom: calc(34vh + 80px); }
 .tz-x { font-size: 16px; padding: 0 6px; }
 .tz-c:hover, .tz-x:hover { border-color: #c9cbcf; }
 .tikz-code { margin: 0; padding: 10px 12px; font: 13px/1.55 var(--font-mono); color: #1f2329; white-space: pre; overflow-x: auto; outline: none; tab-size: 2; }
-.tikz-code:focus { background: #fff; box-shadow: inset 0 0 0 2px rgb(201 154 6 / .35); }
+.tikz-code:focus { background: #fff; box-shadow: inset 0 0 0 2px rgb(247 197 72 / .35); }
 .tikz[data-center="1"] .tikz-code { text-align: left; }
 
 /* The label and marks box float at the start of the first line, so the text
@@ -792,7 +802,7 @@ body.dock-open .shell { padding-bottom: calc(34vh + 80px); }
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237a7f87' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 8px center; background-size: 14px; }
 .cx-num { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
 .cx-num input { width: 58px; height: 32px; padding: 0 8px; border-radius: 7px; border: 1px solid var(--line); background: var(--field); color: var(--ink); font: 500 14px var(--font-ui); box-sizing: border-box; }
-.cx-sel select:focus, .cx-num input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgb(201 154 6 / .14); }
+.cx-sel select:focus, .cx-num input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgb(247 197 72 / .14); }
 .cx-dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); margin-left: 4px; vertical-align: middle; }
 .ctx input[type=checkbox] { appearance: none; -webkit-appearance: none; flex: none; position: relative; display: inline-grid; place-content: center; width: 18px; height: 18px; margin: 0; cursor: pointer; border-radius: 5px; border: 1.5px solid var(--box-line); background: var(--field); transition: border-color .15s, background-color .15s; }
 .ctx input[type=checkbox]::after { content: ""; width: 12px; height: 12px; background: var(--on-accent);
@@ -835,7 +845,7 @@ body.dock-open .shell { padding-bottom: calc(34vh + 80px); }
 .cd-s:hover { border-color: #c9cbcf; }
 .code-code { margin: 0; padding: 10px 12px; min-height: 1.5em; font: 13px/1.55 var(--font-mono); color: #1f2329; white-space: pre; overflow-x: auto; outline: none; tab-size: 4; }
 .code-code:empty::before { content: "Type or paste code…"; color: #b3b6bb; font-style: italic; }
-.code-code:focus { background: #fff; box-shadow: inset 0 0 0 2px rgb(201 154 6 / .35); }
+.code-code:focus { background: #fff; box-shadow: inset 0 0 0 2px rgb(247 197 72 / .35); }
 .ed.ro .code-h button { display: none; }
 .ed.ro .codeblk .cd-s[aria-pressed="true"] { display: inline-block; pointer-events: none; }
 
@@ -851,7 +861,7 @@ body.dock-open .shell { padding-bottom: calc(34vh + 80px); }
 .co-title { font-weight: 700; outline: none; min-height: 1.2em; }
 .co-title:empty::before, .co-body:empty::before { content: attr(data-ph); color: #b3b6bb; font-weight: 400; font-style: italic; }
 .co-body { margin-top: 3px; outline: none; min-height: 1.2em; }
-.co-title:focus, .co-body:focus { box-shadow: 0 0 0 2px rgb(201 154 6 / .3); border-radius: 2px; }
+.co-title:focus, .co-body:focus { box-shadow: 0 0 0 2px rgb(247 197 72 / .3); border-radius: 2px; }
 .ed.ro .co-x { display: none; }
 .ed.ro .co-ic { pointer-events: none; }
 .ed.ro .callout[data-icon="none"] .co-ic, .ed.ro .co-title:empty { display: none; }
@@ -883,7 +893,7 @@ body.dock-open .shell { padding-bottom: calc(34vh + 80px); }
 .sp-num { width: 90px; height: 36px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--field); color: var(--ink); font: 500 15px var(--font-ui); box-sizing: border-box; }
 .sp-unit { color: var(--ink-3); font-size: 14px; }
 .sp-code { width: 100%; box-sizing: border-box; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--field); color: var(--ink); font: 13.5px/1.55 var(--font-mono); resize: vertical; }
-.sp-num:focus, .sp-code:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgb(201 154 6 / .14); }
+.sp-num:focus, .sp-code:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgb(247 197 72 / .14); }
 .sp-seg button { min-width: 40px; height: 32px; font-size: 14px; }
 .sp-switch { position: relative; display: inline-block; width: 40px; height: 22px; cursor: pointer; }
 .sp-switch input { position: absolute; opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
@@ -891,7 +901,7 @@ body.dock-open .shell { padding-bottom: calc(34vh + 80px); }
 .sp-switch span::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgb(0 0 0 / .25); transition: left .15s; }
 .sp-switch input:checked + span { background: var(--accent); }
 .sp-switch input:checked + span::after { left: 21px; }
-.sp-switch input:focus-visible + span { box-shadow: 0 0 0 3px rgb(201 154 6 / .25); }
+.sp-switch input:focus-visible + span { box-shadow: 0 0 0 3px rgb(247 197 72 / .25); }
 @media (max-width: 700px) { .sp-in { padding: 24px 20px; } .sp-row { flex-direction: column; align-items: stretch; gap: 10px; } }
 /* boxes share borders without overlapping, so a row is exactly n boxes wide (as in the PDF) */
 .cv-info .bxrow i { margin-left: 0; border-left-width: 0; }
@@ -946,7 +956,7 @@ body.on-settings, body.on-settings #stage { background: #fdfcfa; }
 .setpage section { margin: 0 0 14px; padding: 18px 20px 6px; background: #fff; border: 1px solid #b4b6ba; border-radius: 10px; }
 .setpage h2 { margin: 0 0 4px; font: 500 22px/1.2 "EB Garamond", Garamond, Georgia, serif; letter-spacing: 0; text-transform: none; color: #1f2329; }
 .sp-switch input:checked + span { background: var(--ink); }
-.sp-switch input:focus-visible + span { box-shadow: 0 0 0 3px rgb(201 154 6 / .25); }
+.sp-switch input:focus-visible + span { box-shadow: 0 0 0 3px rgb(247 197 72 / .25); }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) body.on-settings, :root:not([data-theme="light"]) body.on-settings #stage { background: var(--bg); } :root:not([data-theme="light"]) .setpage section { background: var(--bar); border-color: var(--line); } :root:not([data-theme="light"]) .setpage h2 { color: var(--ink); } }
 :root { --home-bg: #fbfaf7; --home-card: #ffffff; --home-strip: #f6f5f2; --home-line: #e6e5e1; --home-line-2: #cfd0d3;
   --home-ink: #1f2329; --home-ink-2: #4a4f57; --home-ink-3: #80848b; --home-ok: #2f8f5b; }
@@ -1049,7 +1059,10 @@ body.on-settings, body.on-settings #stage { background: #fdfcfa; }
 
 /* An assignment's due date and instructions (or a handout's date), under its heading */
 .ho-head { margin: 0 0 1.2em; }
-.ho-due { margin: 0 0 .6em; text-align: center; font-style: italic; }
+.ho-title, .ho-sub, .ho-due { text-align: center; }   /* \begin{center}: \LARGE\bfseries title, \vspace{2mm}, course · term, date */
+.ho-title { margin: 0 0 .3em; font-size: 1.571em; font-weight: 700; line-height: 1.25; }
+.ho-due { margin: 0; }
+.ho-ins { margin-top: 1.1em; }
 .ho-ins b { display: block; margin-bottom: .2em; }
 
 /* ═══ Suite: one look for the Course Page Builder, the Exam Builder and the Grade Builder ═══
@@ -1092,7 +1105,7 @@ button.btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px
 button.c, button.ec-btn2, button.s-drop { height: var(--ctl-h-sm); border-radius: var(--ctl-r); font: 600 13px/1 var(--font-ui); }
 button.ec-btn2, button.s-drop { display: inline-flex; align-items: center; gap: 6px; padding: 0 11px; border: 1px solid var(--st-line); background: var(--st-ctl-bg); color: var(--st-ctl-ink); cursor: pointer; white-space: nowrap; }
 button.ec-btn2 svg { width: 15px; height: 15px; }
-button.ec-btn2:hover:not(:disabled) { border-color: #c99a06; color: #7d5c00; }
+button.ec-btn2:hover:not(:disabled) { border-color: #f7c548; color: #7d5c00; }
 
 /* Delete: always a trash can; red on hover */
 button.ic.trash { display: inline-grid; place-items: center; width: var(--ctl-h); height: var(--ctl-h); padding: 0; border: 1px solid var(--line); border-radius: var(--ctl-r); background: var(--field); color: var(--ink-3); cursor: pointer; }
@@ -1102,13 +1115,13 @@ button.ic.trash:hover, button.c.icon[data-act="del"]:hover { background: var(--a
 
 /* Add something: dashed gold, as the Course Page Builder's "+ Add week" */
 button.c.add, button.add-mk { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px; border: 1.5px dashed #d9b544; border-radius: var(--ctl-r); background: transparent; color: #7d5c00; font: 600 13.5px var(--font-ui); cursor: pointer; }
-button.c.add:hover, button.add-mk:hover { background: #fdf3d6; border-color: #c99a06; }
+button.c.add:hover, button.add-mk:hover { background: #fdf3d6; border-color: #f7c548; }
 button.add-mk svg { width: 15px; height: 15px; }
 
 /* Text and number fields on a page */
 .pf input[type=text], .pf input[type=number], .pf input:not([type]), .set-row input.num, .fld-row input[type=text], .editor.on-page input[type=text], .editor.on-page input[type=number] {
   height: var(--ctl-h); padding: 0 10px; border-radius: var(--ctl-r); border: 1px solid var(--line); background: var(--field); color: var(--ink); font: 14px var(--font-ui); box-sizing: border-box; }
-.pf input:focus, .set-row input:focus, .fld-row input:focus, .editor.on-page input:focus, .st-notes:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgb(201 154 6 / .14); }
+.pf input:focus, .set-row input:focus, .fld-row input:focus, .editor.on-page input:focus, .st-notes:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgb(247 197 72 / .14); }
 .st-notes { border-radius: var(--ctl-r); border-color: var(--line); }
 
 /* Dropdowns on a page: the same chevron everywhere (windows keep their larger 42px .nsel) */
@@ -1116,7 +1129,7 @@ button.add-mk svg { width: 15px; height: 15px; }
   appearance: none; -webkit-appearance: none; height: var(--ctl-h); padding: 0 32px 0 10px; border-radius: var(--ctl-r); border: 1px solid var(--line);
   background: var(--field) var(--chevron) no-repeat right 10px center / 14px; color: var(--ink); font: 14px var(--font-ui); cursor: pointer; }
 select.sel.sm, select.cx-status { height: var(--ctl-h-sm); font-size: 13px; padding-right: 28px; background-position: right 8px center; }
-.set-row select:focus, select.sel:focus, select.cx-status:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgb(201 154 6 / .14); }
+.set-row select:focus, select.sel:focus, select.cx-status:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgb(247 197 72 / .14); }
 button.dd-btn { height: 40px; border-radius: 9px; border-color: var(--line); }
 
 /* Checkboxes: the Course Page Builder's rounded box, filled with ink when ticked (as the primary buttons) */
@@ -1190,7 +1203,7 @@ button.ic.trash:hover:not(:disabled), button.ic.x:hover:not(:disabled), button.c
 .float { position: sticky; top: calc(var(--tbh, 57px) + 47px); z-index: 44; height: 0; }
 .float-in { position: absolute; right: 18px; top: 12px; display: flex; gap: 8px; align-items: center; }
 .fl-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 38px; min-width: 38px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--field); color: var(--ink); font: 600 13px var(--font-ui); cursor: pointer; box-shadow: 0 4px 14px rgb(0 0 0 / .08); }
-.fl-btn:hover { background: var(--accent-bg, #fdf8e8); border-color: var(--accent, #c99a06); }
+.fl-btn:hover { background: var(--accent-bg, #fdf8e8); border-color: var(--accent, #f7c548); }
 .fl-ico { padding: 0; width: 38px; }
 .fl-ico svg { width: 19px; height: 19px; }
 .fl-gear[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--bar); }
@@ -1273,7 +1286,7 @@ button.ic.trash:hover:not(:disabled), button.ic.x:hover:not(:disabled), button.c
 .sd-seg { display: flex; }
 .sd-seg button { flex: 1; height: 28px; padding: 0 6px; font-size: 13px; }
 .sd-body input[type=text], .sd-body input[type=number], .sd-body select { height: 34px; box-sizing: border-box; width: 100%; padding: 0 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--field); color: var(--ink); font: 13.5px var(--font-ui); }
-.sd-body input:focus, .sd-body select:focus, .sd-body textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgb(201 154 6 / .14); }
+.sd-body input:focus, .sd-body select:focus, .sd-body textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgb(247 197 72 / .14); }
 .sd-body .sp-code { padding: 7px 9px; font-size: 12.5px; }
 .sd-h { margin: 6px 0 8px; padding-top: 12px; border-top: 1px solid var(--line); font: 700 11px var(--font-ui); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); }
 .sd-tick { display: flex; align-items: center; gap: 9px; margin: 0 0 9px; font-size: 13.5px; cursor: pointer; }
@@ -1335,7 +1348,7 @@ button.ic.trash:hover:not(:disabled), button.ic.x:hover:not(:disabled), button.c
 .rchip.editing-src { display: none !important; }
 
 /* Adding a comment, an option, a part: Lectern's add buttons (dashed gold, a plus), small. */
-.rb-adds .link, .add-opt, .add-sub { display: inline-flex; align-items: center; gap: 5px; width: fit-content; height: 28px; padding: 0 10px 0 8px; border: 1.5px dashed #c99a06 !important; border-radius: 7px; background: transparent; color: #a67c00 !important; font: 600 13px var(--font-ui); cursor: pointer; opacity: 1 !important; zoom: calc(1 / var(--zoom)); }
+.rb-adds .link, .add-opt, .add-sub { display: inline-flex; align-items: center; gap: 5px; width: fit-content; height: 28px; padding: 0 10px 0 8px; border: 1.5px dashed #f7c548 !important; border-radius: 7px; background: transparent; color: #a67c00 !important; font: 600 13px var(--font-ui); cursor: pointer; opacity: 1 !important; zoom: calc(1 / var(--zoom)); }
 .rb-adds .link:hover, .add-opt:hover, .add-sub:hover { background: #fdf8e8; }
 .rb-adds .link svg, .add-opt svg, .add-sub svg { width: 14px; height: 14px; }
 
@@ -1347,7 +1360,7 @@ button.ic.trash:hover:not(:disabled), button.ic.x:hover:not(:disabled), button.c
 /* Adding an option: another option, faint, a + in its circle (or box). */
 .add-opt.ghost-opt { display: flex; align-items: center; gap: 6px; font-weight: 400 !important; height: auto; padding: 0; border: 0 !important; background: none !important; color: #a3a7ad !important; font: italic inherit; font-family: inherit; font-size: inherit; zoom: 1; }
 .ghost-opt .ghost { display: inline-grid; place-items: center; border: 1.5px dashed #b8babe; color: #a3a7ad; font: 600 .42cm/1 var(--font-ui); font-style: normal; }
-.ghost-opt:hover, .ghost-opt:hover .ghost { color: #a67c00 !important; border-color: #c99a06; }
+.ghost-opt:hover, .ghost-opt:hover .ghost { color: #a67c00 !important; border-color: #f7c548; }
 .ghost-opt > span:last-child { font-style: italic; }
 
 /* An answer piece in the selected question: typed into where it prints. */
@@ -1356,17 +1369,17 @@ button.ic.trash:hover:not(:disabled), button.ic.x:hover:not(:disabled), button.c
 .chip .cin { width: 100%; height: 100%; box-sizing: border-box; margin: 0; padding: 0 2px; border: 0; background: transparent; color: var(--accent-ink, #8a6800); font: inherit; text-align: center; outline: none; }
 .c-blank.live .cin { text-align: left; height: 1.3em; }
 .c-box.live:not(.c-num) .cin { text-align: left; vertical-align: top; }
-.chip .cin:focus { background: #fff6d8; box-shadow: inset 0 0 0 2px rgb(201 154 6 / .45); }
+.chip .cin:focus { background: #fff6d8; box-shadow: inset 0 0 0 2px rgb(247 197 72 / .45); }
 .cells-adj, .cmore { zoom: calc(1 / var(--zoom)); }
 .cells-adj { display: inline-flex; gap: 2px; margin-left: 6px; vertical-align: middle; }
 .cells-adj button, .cmore { width: 22px; height: 22px; padding: 0; border: 1.5px dashed #c9cbcf; border-radius: 5px; background: transparent; color: #80848b; font: 600 14px/1 var(--font-ui); cursor: pointer; vertical-align: middle; }
 .cmore { margin-left: 4px; border-style: solid; border-color: transparent; }
-.cells-adj button:hover:not(:disabled), .cmore:hover { border-color: #c99a06; color: #a67c00; }
+.cells-adj button:hover:not(:disabled), .cmore:hover { border-color: #f7c548; color: #a67c00; }
 .cells-adj button:disabled { opacity: .35; cursor: default; }
 
 /* The answer's circle (or box) in the selected question or part: gold while you edit it. */
-.mode-edit .sel .dot.on { background: #c99a06; border-color: #c99a06; }
-.mode-edit .sel .sq.on { border-color: #c99a06; color: #a67c00; }
+.mode-edit .sel .dot.on { background: #f7c548; border-color: #f7c548; }
+.mode-edit .sel .sq.on { border-color: #f7c548; color: #a67c00; }
 
 /* Taking a piece out: a small round × on its corner when you point at it (an option, like every piece). */
 .xbadge { position: absolute; top: -9px; right: -9px; z-index: 2; display: grid; place-items: center; width: 20px; height: 20px; padding: 0; border: 1px solid #dfe0e2; border-radius: 50%; background: #fff; color: #4a4f57; box-shadow: 0 1px 3px rgb(0 0 0 / .15); cursor: pointer; zoom: calc(1 / var(--zoom)); }
@@ -1385,18 +1398,18 @@ button.ic.trash:hover:not(:disabled), button.ic.x:hover:not(:disabled), button.c
 .chip.live:hover .comp-x, .chip.live:focus-within .comp-x { opacity: 1; }
 
 /* Answer pieces: a gold handle to size them, a pill for their marks, a dashed cell to add one. */
-.chip.live .c-blank, .chip.live .c-box, .chip.live .c-cells > span { border-color: #c99a06 !important; }
+.chip.live .c-blank, .chip.live .c-box, .chip.live .c-cells > span { border-color: #f7c548 !important; }
 .c-cells.live > span { place-items: stretch; }
-.chandle { position: absolute; z-index: 2; background: #c99a06; border-radius: 3px; box-shadow: 0 0 0 2px #fff; opacity: 0; transition: opacity .1s; }
+.chandle { position: absolute; z-index: 2; background: #f7c548; border-radius: 3px; box-shadow: 0 0 0 2px #fff; opacity: 0; transition: opacity .1s; }
 .chip.live:hover .chandle, .chip.live:focus-within .chandle { opacity: 1; }
 .ch-len, .ch-w { right: -5px; top: 50%; width: 8px; height: 20px; margin-top: -10px; cursor: ew-resize; }
 .ch-wh, .ch-cell { right: -6px; bottom: -6px; width: 11px; height: 11px; cursor: nwse-resize; }
 .csize { position: absolute; left: 100%; top: 100%; margin: 4px 0 0 4px; padding: 1px 6px; border-radius: 4px; background: #1f2329; color: #fff; font: 600 11px var(--font-ui); white-space: nowrap; zoom: calc(1 / var(--zoom)); }
 .cell-ghost { display: inline-grid; place-items: center; box-sizing: border-box; margin-left: 6px; padding: 0; border: 1px dashed #b8babe; background: transparent; color: #a3a7ad; font: 600 .45cm/1 var(--font-ui); cursor: pointer; vertical-align: middle; }
-.cell-ghost:hover { border-color: #c99a06; color: #a67c00; }
+.cell-ghost:hover { border-color: #f7c548; color: #a67c00; }
 .cpill, .cpill-in { height: 22px; margin-left: 6px; padding: 0 8px; border: 1px solid #e2cf8f; border-radius: 11px; background: #fff; color: #8a6800; font: 600 11.5px var(--font-ui); vertical-align: middle; cursor: pointer; zoom: calc(1 / var(--zoom)); }
 .cpill.share { color: #a3a7ad; border-style: dashed; }
-.cpill-in { width: 64px; cursor: text; outline: none; border-color: #c99a06; }
+.cpill-in { width: 64px; cursor: text; outline: none; border-color: #f7c548; }
 </style>
 </head>
 <body>
@@ -2521,7 +2534,11 @@ function sheetHTML() {
   else if (mode === "edit" && spaced()) parts.push(`<button type="button" class="add-cover" data-act="cover-on">Add a cover page</button>`);
   const title = (S.title || "") + DOC_SUFFIX[mode];
   parts.push(`<div class="sheet-head ed-head">${plainEd("settings", "courseCode", S.courseCode, "Course code")}<span>${mode === "edit" ? plainEd("settings", "title", S.title, `${KINDS[kind]} title`) : esc(title)}</span>${plainEd("settings", "term", S.term, "Term")}</div>`);
-  if (kind !== "exam" && !C.on) parts.push(`<div class="ho-head">${S.date ? `<p class="ho-due">${handout() ? "" : "Due "}${esc(S.date)}</p>` : ""}${mode === "edit" || String(S.instructions || "").trim() ? `<div class="ho-ins"><b>Instructions</b>${linesEd("settings", "instructions", S.instructions, "One instruction per line, or none")}</div>` : ""}</div>`);
+  // An assignment's or a handout's heading, as genTex writes it: the title, large and bold; course and term; the date.
+  const hoTitle = mode === "edit" ? plainEd("settings", "title", S.title, `${KINDS[kind]} title`) : esc(S.title || KINDS[kind]);
+  const hoSub = mode === "edit" ? `${plainEd("settings", "courseCode", S.courseCode, "Course code")} · ${plainEd("settings", "term", S.term, "Term")}`
+    : esc([S.courseCode, S.term].filter(x => String(x || "").trim()).join(" \u00b7 "));
+  if (kind !== "exam" && !C.on) parts.push(`<div class="ho-head"><div class="ho-title">${hoTitle}</div><div class="ho-sub">${hoSub}</div>${S.date ? `<div class="ho-due">${handout() ? "" : "Due "}${esc(S.date)}</div>` : ""}${mode === "edit" || String(S.instructions || "").trim() ? `<div class="ho-ins"><b>Instructions</b>${linesEd("settings", "instructions", S.instructions, "One instruction per line, or none")}</div>` : ""}</div>`);
   // In a handout only a page break ends a page: its sections follow on.
   const endsPage = it => (handout() ? it.kind === "break" : !isQ(it) || (() => { const v = variantFor(it, vi); return !!v && endsWithFill(v); })());
   model.items.forEach((it, i) => parts.push(blockHTML(it, i, nums[i], vi, i > 0 && endsPage(model.items[i - 1]), mode)));

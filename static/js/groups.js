@@ -240,7 +240,7 @@ export function groupPage(ctx, r) {
       </div>`;
     pageHTML(`<div class="lt-in"><div class="lx ed">
       ${edit ? "" : `<p class="lt-note lx-note">You can look at the sections; the coordinators change them.</p>`}
-      <div class="lx-editor" style="--c:#c99a06">
+      <div class="lx-editor" style="--c:#f7c548">
         <div class="lx-ed-head"><span class="lx-kicon big" id="gr-ic" aria-hidden="true">${SECTION_ICON[k]}</span><div class="gr-tt"><p class="gr-kind" id="gr-kick">${esc(SECTION_NAME[k])}</p><h2 id="gr-h">${esc(sectionLabel(g))}</h2></div>
           <span class="lx-acts">${edit ? `<span class="lx-status" id="gr-status"></span><button type="button" class="lx-ic" id="gr-del" title="Delete this section" aria-label="Delete this section">${ICON.trash}</button>` : ""}</span></div>
         <h3 class="lx-sec lx-first">General</h3>

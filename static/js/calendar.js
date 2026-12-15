@@ -129,7 +129,7 @@ button.cw-b{cursor:pointer} button.cw-b:hover{box-shadow:0 0 0 2px rgba(31,35,41
 .cw-f p.cw-sh{margin:0;font:700 11px/1.3 system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--cw-ink3)}
 .cw-f .row{display:grid;gap:10px} .cw-f label{display:grid;gap:5px;font-size:13px;font-weight:600;min-width:0;color:var(--cw-ink)}
 .cw-f input[type=text],.cw-f input[type=date],.cw-f input[type=time],.cw-f select,.cw-f textarea{width:100%;min-width:0;height:36px;box-sizing:border-box;border:1px solid #d4d5d8;border-radius:8px;padding:0 10px;font:14px system-ui,-apple-system,"Segoe UI",sans-serif;background:#fff;color:var(--cw-ink)}
-.cw-f input:focus,.cw-f select:focus,.cw-f textarea:focus{outline:none;border-color:#c99a06;box-shadow:0 0 0 3px rgb(201 154 6/.14)}
+.cw-f input:focus,.cw-f select:focus,.cw-f textarea:focus{outline:none;border-color:#f7c548;box-shadow:0 0 0 3px rgb(247 197 72/.14)}
 .cw-f textarea{height:84px;padding:8px 10px;resize:vertical;line-height:1.5}
 .cw-f .kit-seg{justify-self:start}
 .cw-f p.cw-note,.cw-note{margin:0;font-size:13.5px;line-height:1.5;color:var(--cw-ink2)} .cw-note[hidden],.cw-sec[hidden]{display:none}
@@ -163,7 +163,7 @@ button.cw-b{cursor:pointer} button.cw-b:hover{box-shadow:0 0 0 2px rgba(31,35,41
 .cw-three{display:grid;grid-template-columns:1fr 1fr 1.25fr;gap:8px}
 .cw-ic{position:relative;display:block;min-width:0} .cw-ic svg{position:absolute;left:9px;top:11px;width:14px;height:14px;color:var(--cw-ink3);pointer-events:none}
 .cw-ic input,.cw-input{width:100%;min-width:0;height:36px;box-sizing:border-box;border:1px solid #d4d5d8;border-radius:8px;padding:0 8px 0 28px;font:14px system-ui,sans-serif;background:#fff;color:var(--cw-ink)}
-.cw-input{padding:0 10px} .cw-ic input:focus,.cw-input:focus{outline:none;border-color:#c99a06;box-shadow:0 0 0 3px rgb(201 154 6/.14)}
+.cw-input{padding:0 10px} .cw-ic input:focus,.cw-input:focus{outline:none;border-color:#f7c548;box-shadow:0 0 0 3px rgb(247 197 72/.14)}
 .cw-ic input[type=time]::-webkit-calendar-picker-indicator{display:none}
 .cw-cap{margin:6px 0 0;font:700 10.5px/1.3 system-ui,sans-serif;letter-spacing:.09em;text-transform:uppercase;color:var(--cw-ink3)} .cw-sb > .cw-cap:first-child{margin-top:0}
 .cw-kinds{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}

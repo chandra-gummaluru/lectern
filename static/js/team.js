@@ -87,7 +87,7 @@ export function teamMemberPage(ctx, r) {
     teamMemberPage.runsHTML = runsHTML;
     pageHTML(`<div class="lt-in tm-page"><div class="lx ed">
       ${canChange ? "" : `<p class="lt-note lx-note">An instructor sets these.</p>`}
-      <div class="lx-editor tm-ed" style="--c:#c99a06">
+      <div class="lx-editor tm-ed" style="--c:#f7c548">
         <div class="lx-ed-head tm-head"><span class="tm-av" aria-hidden="true">${esc(ini)}</span><div class="gr-tt"><h2>${esc(who.name || who.email)}</h2><p class="tm-sub">${esc(ROLE_NAME[who.role] || who.role)}${who.name && who.email ? ` · ${esc(who.email)}` : ""}${waiting ? " · Not joined yet" : ""}</p></div>
           <span class="lx-acts">${canChange ? `<span class="lx-status" id="tm-status"></span>` : ""}${mayRole ? `<button type="button" class="lx-ic" id="tm-remove" title="Remove them from the team" aria-label="Remove them from the team">${ICON.trash}</button>` : self ? `<button type="button" class="lx-btn" id="tm-leave">Leave the Team</button>` : ""}</span></div>
         ${waiting && lead ? `<h3 class="lx-sec lx-first">Invitation</h3>

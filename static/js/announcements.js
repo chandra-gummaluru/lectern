@@ -26,7 +26,7 @@ import { KIND_ICON, EV_ICON, EV_TYPES } from "./lectures.js";
 // Its sections (only their students see it; none: everyone). (Older ones had one, "group".)
 const groupsOf = x => (Array.isArray(x.groups) ? x.groups.map(String) : x.group ? [String(x.group)] : []);
 
-const COLOR = "#c99a06";
+const COLOR = "#f7c548";
 export const MEGAPHONE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg>';
 const uid = () => Math.random().toString(36).slice(2, 10);
 const MON3 = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];

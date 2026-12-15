@@ -39,7 +39,7 @@ button.btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px
 button.c, button.ec-btn2, button.s-drop { height: var(--ctl-h-sm); border-radius: var(--ctl-r); font: 600 13px/1 var(--font-ui); }
 button.ec-btn2, button.s-drop { display: inline-flex; align-items: center; gap: 6px; padding: 0 11px; border: 1px solid var(--st-line); background: var(--st-ctl-bg); color: var(--st-ctl-ink); cursor: pointer; white-space: nowrap; }
 button.ec-btn2 svg { width: 15px; height: 15px; }
-button.ec-btn2:hover:not(:disabled) { border-color: #c99a06; color: #7d5c00; }
+button.ec-btn2:hover:not(:disabled) { border-color: #f7c548; color: #7d5c00; }
 
 /* Delete: always a trash can; red on hover */
 button.ic.trash { display: inline-grid; place-items: center; width: var(--ctl-h); height: var(--ctl-h); padding: 0; border: 1px solid var(--line); border-radius: var(--ctl-r); background: var(--field); color: var(--ink-3); cursor: pointer; }
@@ -49,13 +49,13 @@ button.ic.trash:hover, button.c.icon[data-act="del"]:hover { border-color: var(-
 
 /* Add something: dashed gold, as the Course Page Builder's "+ Add week" */
 button.c.add, button.add-mk { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px; border: 1.5px dashed #d9b544; border-radius: var(--ctl-r); background: transparent; color: #7d5c00; font: 600 13.5px var(--font-ui); cursor: pointer; }
-button.c.add:hover, button.add-mk:hover { background: #fdf3d6; border-color: #c99a06; }
+button.c.add:hover, button.add-mk:hover { background: #fdf3d6; border-color: #f7c548; }
 button.add-mk svg { width: 15px; height: 15px; }
 
 /* Text and number fields on a page */
 .pf input[type=text], .pf input[type=number], .pf input:not([type]), .set-row input.num, .fld-row input[type=text], .editor.on-page input[type=text], .editor.on-page input[type=number] {
   height: var(--ctl-h); padding: 0 10px; border-radius: var(--ctl-r); border: 1px solid var(--line); background: var(--field); color: var(--ink); font: 14px var(--font-ui); box-sizing: border-box; }
-.pf input:focus, .set-row input:focus, .fld-row input:focus, .editor.on-page input:focus, .st-notes:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgb(201 154 6 / .14); }
+.pf input:focus, .set-row input:focus, .fld-row input:focus, .editor.on-page input:focus, .st-notes:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgb(247 197 72 / .14); }
 .st-notes { border-radius: var(--ctl-r); border-color: var(--line); }
 
 /* Dropdowns on a page: the same chevron everywhere (windows keep their larger 42px .nsel) */
@@ -63,7 +63,7 @@ button.add-mk svg { width: 15px; height: 15px; }
   appearance: none; -webkit-appearance: none; height: var(--ctl-h); padding: 0 32px 0 10px; border-radius: var(--ctl-r); border: 1px solid var(--line);
   background: var(--field) var(--chevron) no-repeat right 10px center / 14px; color: var(--ink); font: 14px var(--font-ui); cursor: pointer; }
 select.sel.sm, select.cx-status { height: var(--ctl-h-sm); font-size: 13px; padding-right: 28px; background-position: right 8px center; }
-.set-row select:focus, select.sel:focus, select.cx-status:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgb(201 154 6 / .14); }
+.set-row select:focus, select.sel:focus, select.cx-status:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgb(247 197 72 / .14); }
 button.dd-btn { height: 40px; border-radius: 9px; border-color: var(--line); }
 
 /* Checkboxes: the Course Page Builder's rounded box, filled with ink when ticked (as the primary buttons) */

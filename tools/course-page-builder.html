@@ -9,7 +9,7 @@
 .wp-time .wp-trow > label:first-child { flex: 1; min-width: 0; }
 .wp-time .wp-trow > label:first-child input { width: 0; flex: 1; min-width: 0; }
 .wp-trow button.wp-clear.wp-clear { flex: none; height: 32px; padding: 0 12px; border: 1px solid #d4d5d8 !important; border-radius: 7px; background: #fff !important; color: #1f2329 !important; font: 600 12.5px var(--font-ui); cursor: pointer; }
-.wp-trow button.wp-clear.wp-clear:hover { background: #fdf8e8 !important; border-color: #c99a06 !important; }
+.wp-trow button.wp-clear.wp-clear:hover { background: #fdf8e8 !important; border-color: #f7c548 !important; }
 
 /* No scroll bars shown anywhere: things still scroll (wheel, touch, keys), just without the bar. */
 * { scrollbar-width: none !important; }
@@ -116,7 +116,7 @@ body { background: var(--bg); color: var(--ink); font-family: var(--font-ui); }
 /* ── Edit affordances (only in Edit mode) ─────────────────── */
 .ed { border-radius: 3px; outline: 1px dashed transparent; outline-offset: 2px; cursor: text; transition: outline-color .12s, background-color .12s; }
 .edit .ed:hover { outline-color: var(--st-line); }
-.ed:focus { outline: 2px solid #c99a06; background-color: rgb(201 154 6 / .08); }
+.ed:focus { outline: 2px solid #f7c548; background-color: rgb(247 197 72 / .08); }
 span.ed { display: inline-block; min-width: 2ch; }
 .e-dot { color: #9a9ea5; }
 .ed:empty::before { content: attr(data-ph); color: var(--st-ph); pointer-events: none; }
@@ -126,10 +126,10 @@ span.ed { display: inline-block; min-width: 2ch; }
   font: 600 13px/1 var(--font-ui); height: 30px; min-width: 30px; padding: 0 11px; border-radius: 7px; cursor: pointer;
   border: 1px solid var(--st-line); background: var(--st-ctl-bg); color: var(--st-ctl-ink); white-space: nowrap;
 }
-.c:hover { border-color: #c99a06; color: #7d5c00; }
-.c:focus-visible { outline: 2px solid #c99a06; outline-offset: 1px; }
+.c:hover { border-color: #f7c548; color: #7d5c00; }
+.c:focus-visible { outline: 2px solid #f7c548; outline-offset: 1px; }
 .c.x:hover { border-color: #b42318; color: #b42318; }
-.c.on { background: #fdf3d6; border-color: #c99a06; color: #7d5c00; }
+.c.on { background: #fdf3d6; border-color: #f7c548; color: #7d5c00; }
 .c.icon { width: 32px; min-width: 32px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
 .c:disabled { opacity: .3; cursor: default; pointer-events: none; }
 .c.sm { height: 30px; font-size: 12.5px; }
@@ -146,21 +146,21 @@ span.ed { display: inline-block; min-width: 2ch; }
 .e-cardctl .grow { flex: 1; }
 .e-in.e-kind { appearance: none; -webkit-appearance: none; height: 30px; padding: 0 26px 0 10px; line-height: 28px; font: 600 12.5px var(--font-ui); color: #1f2329; cursor: pointer; border-radius: 7px; width: auto; min-width: 0;
   background: #ffffff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237a7f87' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 8px center / 13px; }
-.e-in.e-kind:hover { border-color: #c99a06; }
+.e-in.e-kind:hover { border-color: #f7c548; }
 .e-files { margin: 12px 0 0 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; justify-items: start; }
 .e-flab { font: 600 12px/1 var(--font-ui); color: #4a4f57; }
 .e-file { display: flex; gap: 6px; width: 100%; align-items: center; }
 .e-in { box-sizing: border-box; min-width: 0; font: 13px/1.3 var(--font-ui); padding: 7px 9px; border: 1px solid var(--st-line); border-radius: 6px; background: #fbfbfa; color: #1f2329; }
-.e-in:focus { outline: 2px solid #c99a06; outline-offset: 0; border-color: #c99a06; }
+.e-in:focus { outline: 2px solid #f7c548; outline-offset: 0; border-color: #f7c548; }
 .e-in::placeholder { color: var(--st-ph); }
 .e-flabel { width: 32%; flex: none; }
 .e-furl { flex: 1; }
 .e-md { display: block; box-sizing: border-box; width: 100%; margin: 4px 0 14px; padding: 10px 12px; resize: vertical; overflow: hidden;
         font: 14.5px/1.6 var(--font-ui); color: #1f2329; background: #fbfbfa; border: 1px solid var(--st-line); border-radius: 8px; }
-.e-md:focus { outline: 2px solid #c99a06; outline-offset: 0; border-color: #c99a06; background: #ffffff; }
+.e-md:focus { outline: 2px solid #f7c548; outline-offset: 0; border-color: #f7c548; background: #ffffff; }
 .e-md::placeholder { color: var(--st-ph); }
 .e-link { display: block; box-sizing: border-box; width: 100%; margin: 6px 0 0 0; font: 13px/1.3 var(--font-ui); padding: 8px 10px; border: 1px solid var(--st-line); border-radius: 6px; background: #fbfbfa; color: #1f2329; }
-.e-link:focus { outline: 2px solid #c99a06; outline-offset: 0; border-color: #c99a06; }
+.e-link:focus { outline: 2px solid #f7c548; outline-offset: 0; border-color: #f7c548; }
 .e-link::placeholder { color: var(--st-ph); }
 .e-addcard {
   display: inline-flex; vertical-align: top; align-items: center; justify-content: center; width: 306px; max-width: 100%; min-height: 84px;
@@ -482,9 +482,9 @@ tr.e-drop-after td { box-shadow: inset 0 -3px 0 #a67c00 !important; }
 .e-sub input[type=text], .e-sub input[type=url], .e-sub textarea, .e-sub select.e-sel { width: 100%; box-sizing: border-box; height: 36px; margin: 0; padding: 0 10px; border-radius: 7px; border: 1px solid var(--line); background: var(--field); color: var(--ink); font: 14px var(--font-ui); }
 .e-sub textarea { height: auto; padding: 8px 10px; line-height: 1.45; resize: none; }
 .e-sub select.e-sel { appearance: none; -webkit-appearance: none; padding-right: 32px; background: var(--field) var(--chevron) no-repeat right 10px center / 14px; cursor: pointer; }
-.e-sub input:focus, .e-sub textarea:focus, .e-sub select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgb(201 154 6 / .14); }
+.e-sub input:focus, .e-sub textarea:focus, .e-sub select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgb(247 197 72 / .14); }
 .e-datesbtn { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 12px; border-radius: 7px; border: 1px solid var(--line); background: var(--field); color: var(--ink); font: 14px var(--font-ui); cursor: pointer; justify-self: start; }
-.e-datesbtn:hover { border-color: #c99a06; }
+.e-datesbtn:hover { border-color: #f7c548; }
 .e-datesbtn svg { width: 15px; height: 15px; color: #7d5c00; }
 .e-datesbtn.empty { color: #7a7f87; }
 .e-row2 { display: grid; grid-template-columns: 1fr 36px; gap: 8px; align-items: center; }
@@ -497,7 +497,7 @@ tr.e-drop-after td { box-shadow: inset 0 -3px 0 #a67c00 !important; }
 .e-meet.e-mhead { font: 600 12px var(--font-ui); color: #7a7f87; text-transform: uppercase; letter-spacing: .04em; }
 .e-meet input, .e-meet select { width: 100%; box-sizing: border-box; height: 36px; margin: 0; padding: 0 9px; border-radius: 7px; border: 1px solid var(--line); background: var(--field); color: var(--ink); font: 14px var(--font-ui); }
 .e-meet select { appearance: none; -webkit-appearance: none; padding-right: 28px; background: var(--field) var(--chevron) no-repeat right 8px center / 13px; cursor: pointer; }
-.e-meet input:focus, .e-meet select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgb(201 154 6 / .14); }
+.e-meet input:focus, .e-meet select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgb(247 197 72 / .14); }
 .e-meet button.c.icon { width: 36px; height: 36px; }
 /* The editor is the course hub (hub.css, hub-view.js) with editing hooks. Like the course page always
    was here, it stays light in both themes (the builder's chrome around it follows the theme). */
@@ -539,7 +539,7 @@ tr.e-drop-after td { box-shadow: inset 0 -3px 0 #a67c00 !important; }
 .hbe .hb-who .c svg { width: 16px; height: 16px; }
 /* Editable things: click to open them */
 .hb-ed { cursor: pointer; transition: border-color .12s, box-shadow .12s; }
-.hb-ed:hover, .hb-ed:focus-visible { border-color: var(--accent) !important; box-shadow: 0 0 0 3px rgb(201 154 6 / .14); outline: none; }
+.hb-ed:hover, .hb-ed:focus-visible { border-color: var(--accent) !important; box-shadow: 0 0 0 3px rgb(247 197 72 / .14); outline: none; }
 .hb-card.hb-untitled h3 { color: var(--ink-3); font-style: italic; }
 .hbe-wname { all: unset; cursor: pointer; border-radius: 6px; padding: 0 4px; margin: 0 -4px; }
 .hbe-wname:hover, .hbe-wname:focus-visible { background: var(--accent-bg); }
@@ -594,7 +594,7 @@ tr.e-drop-after td { box-shadow: inset 0 -3px 0 #a67c00 !important; }
 .e-lcell > .cpb-card { flex: 1; }
 .e-free { flex-direction: column; gap: 6px; }
 .e-addlec { flex: 1; min-height: 96px; border: 1.5px dashed #e3c977; border-radius: 10px; background: transparent; color: #7d5c00; font: 600 14px var(--font-ui); cursor: pointer; }
-.e-addlec:hover { background: #fdf8e8; border-color: #c99a06; }
+.e-addlec:hover { background: #fdf8e8; border-color: #f7c548; }
 .e-nc { align-self: center; border: 0; background: none; padding: 2px 6px; border-radius: 5px; font: 500 12.5px var(--font-ui); color: #7a7f87; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
 .e-nc:hover { color: #1f2329; background: #f0eee8; }
 .e-off { flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 96px; border: 1px dashed #b4b6ba; border-radius: 10px; background: #f6f5f2; font: 600 12px var(--font-ui); letter-spacing: .06em; text-transform: uppercase; color: #7a7f87; }
@@ -693,7 +693,7 @@ td.e-tsel, th.e-tsel { box-shadow: inset 0 0 0 2px #e3c977; }
 .e-linkbar input { flex: 1; }
 .e-linkbar button.c { height: 32px; }
 .e-rich { min-height: 160px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 0 0 9px 9px; background: var(--field); color: var(--ink); font: 15px/1.55 var(--font-ui); outline: none; overflow-wrap: anywhere; }
-.e-rich:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgb(201 154 6 / .14); }
+.e-rich:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgb(247 197 72 / .14); }
 .e-rich p { margin: 0 0 10px !important; }
 .e-rich ul, .e-rich ol { margin: 0 0 10px !important; padding-left: 22px !important; }
 .e-rich a { color: #7d5c00; text-decoration: underline; }
@@ -741,7 +741,7 @@ button.btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px
 button.c, button.ec-btn2, button.s-drop { height: var(--ctl-h-sm); border-radius: var(--ctl-r); font: 600 13px/1 var(--font-ui); }
 button.ec-btn2, button.s-drop { display: inline-flex; align-items: center; gap: 6px; padding: 0 11px; border: 1px solid var(--st-line); background: var(--st-ctl-bg); color: var(--st-ctl-ink); cursor: pointer; white-space: nowrap; }
 button.ec-btn2 svg { width: 15px; height: 15px; }
-button.ec-btn2:hover:not(:disabled) { border-color: #c99a06; color: #7d5c00; }
+button.ec-btn2:hover:not(:disabled) { border-color: #f7c548; color: #7d5c00; }
 
 /* Delete: always a trash can; red on hover */
 button.ic.trash { display: inline-grid; place-items: center; width: var(--ctl-h); height: var(--ctl-h); padding: 0; border: 1px solid var(--line); border-radius: var(--ctl-r); background: var(--field); color: var(--ink-3); cursor: pointer; }
@@ -751,13 +751,13 @@ button.ic.trash:hover, button.c.icon[data-act="del"]:hover { background: var(--a
 
 /* Add something: dashed gold, as the Course Page Builder's "+ Add Week" */
 button.c.add, button.add-mk { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px; border: 1.5px dashed #d9b544; border-radius: var(--ctl-r); background: transparent; color: #7d5c00; font: 600 13.5px var(--font-ui); cursor: pointer; }
-button.c.add:hover, button.add-mk:hover { background: #fdf3d6; border-color: #c99a06; }
+button.c.add:hover, button.add-mk:hover { background: #fdf3d6; border-color: #f7c548; }
 button.add-mk svg { width: 15px; height: 15px; }
 
 /* Text and number fields on a page */
 .pf input[type=text], .pf input[type=number], .pf input:not([type]), .set-row input.num, .fld-row input[type=text], .editor.on-page input[type=text], .editor.on-page input[type=number] {
   height: var(--ctl-h); padding: 0 10px; border-radius: var(--ctl-r); border: 1px solid var(--line); background: var(--field); color: var(--ink); font: 14px var(--font-ui); box-sizing: border-box; }
-.pf input:focus, .set-row input:focus, .fld-row input:focus, .editor.on-page input:focus, .st-notes:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgb(201 154 6 / .14); }
+.pf input:focus, .set-row input:focus, .fld-row input:focus, .editor.on-page input:focus, .st-notes:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgb(247 197 72 / .14); }
 .st-notes { border-radius: var(--ctl-r); border-color: var(--line); }
 
 /* Dropdowns on a page: the same chevron everywhere (windows keep their larger 42px .nsel) */
@@ -765,7 +765,7 @@ button.add-mk svg { width: 15px; height: 15px; }
   appearance: none; -webkit-appearance: none; height: var(--ctl-h); padding: 0 32px 0 10px; border-radius: var(--ctl-r); border: 1px solid var(--line);
   background: var(--field) var(--chevron) no-repeat right 10px center / 14px; color: var(--ink); font: 14px var(--font-ui); cursor: pointer; }
 select.sel.sm, select.cx-status { height: var(--ctl-h-sm); font-size: 13px; padding-right: 28px; background-position: right 8px center; }
-.set-row select:focus, select.sel:focus, select.cx-status:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgb(201 154 6 / .14); }
+.set-row select:focus, select.sel:focus, select.cx-status:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgb(247 197 72 / .14); }
 button.dd-btn { height: 40px; border-radius: 9px; border-color: var(--line); }
 
 /* Checkboxes: the Course Page Builder's rounded box, filled with ink when ticked (as the primary buttons) */
@@ -2712,7 +2712,7 @@ const exportDoc = () => `<!doctype html>
   .cpb-free, .cpb-lfade { display: none !important; }
 }
 
-a.cpb-btn:hover { background-color: var(--accent-bg, #fdf8e8) !important; border-color: var(--accent, #c99a06) !important; }
+a.cpb-btn:hover { background-color: var(--accent-bg, #fdf8e8) !important; border-color: var(--accent, #f7c548) !important; }
 a.cpb-req:hover { background-color: #fdf8e8 !important; border-style: solid !important; }
 /* ── Buttons: three kinds, the same in every part of Lectern ──────────
    Primary (black): the one main action where you are, e.g. Save, Done.

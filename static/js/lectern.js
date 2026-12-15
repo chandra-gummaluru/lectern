@@ -1029,7 +1029,7 @@ function offeringPage(c, t) {
       <div class="lt-off-id"><h1 class="lt-off-h1"><span>${esc(c.toUpperCase())}</span><span id="lt-h1-title"></span></h1>
         <p class="lt-term-line">${esc(termName(t))}</p>
         ${!own ? `<p class="lt-team-line">${esc(ownerName(curOwner()))}'s course offering · you're ${A_ROLE[role] || "a coordinator"}</p>` : ""}</div>
-      <div class="lt-off-acts">${edit ? `<button type="button" class="lt-btn lt-trash" id="lt-del-off" title="Delete this course offering…" aria-label="Delete this course offering">${ICON.trash}</button>` : ""}</div>
+      <div class="lt-off-acts">${edit ? `<button type="button" class="lt-btn" id="lt-export" title="Download this offering as a file, to import as a new term or share with a colleague">${ICON.download}Export</button><button type="button" class="lt-btn lt-trash" id="lt-del-off" title="Delete this course offering…" aria-label="Delete this course offering">${ICON.trash}</button>` : ""}</div>
     </div>
     <div class="lt-about" id="lt-about"></div>
     ${loading ? `<p class="lt-note">Checking what it has…</p>` : ""}
@@ -1110,6 +1110,7 @@ function offeringPage(c, t) {
     announce: ({ title, body, groups }) => addAnnouncement({ Store, repo: area(Store.PRIV), pub: area(Store.PUB), api: Auth.api, owner: curOwner() || S.user.handle, c, t, title, body, groups }),
     openPerson: pid => go({ page: "team", c, t, p: pid }),
     openSections: () => { const el = $("#lt-groups"); if (el) el.scrollIntoView({ behavior: "smooth", block: "start" }); } });
+  const exp = $("#lt-export"); if (exp) exp.onclick = () => exportOffering(c, t, exp);
   const del = $("#lt-del-off"); if (del) del.onclick = () => deleteOfferingDialog(c, t);
   aboutPart(c, t, edit);
   teamPart(c, t);

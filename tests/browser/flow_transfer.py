@@ -42,7 +42,7 @@ def main():
         me.click("#lt-demo2")
         me.wait_for_selector(".lt-off-h1")
         expect(me.locator(".lt-off-h1")).to_contain_text("DEMO101")
-        expect(me.locator("#lt-export")).to_have_count(0)   # no Export button on the offering's page
+        expect(me.locator("#lt-export")).to_have_count(1)   # Export, beside the offering's trash button
         me.wait_for_timeout(800)
         me.screenshot(path=f"{OUT}/701-demo-offering.png")
         book = json.loads(srv.text("priv", f"demo101/{T}/grades.json"))

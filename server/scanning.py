@@ -30,7 +30,7 @@ marked against, upload, mark and delete; they and TAs review and send marks (a T
   GET  /api/scans/pdf?…&doc=student|key|guide&v=A[&print=1]   a PDF (print=1: kept as the printed student copy)
        …&print=1&booklets=N[&sitting=K][&from=n]   N numbered booklets, for a sitting of the test (booklets K-1, K-2…)
   POST /api/scans/scan  {owner, offering, exam, on}            mark it from scans, or not (the evaluation's tick box)
-  POST /api/scans/tex-preview  {owner, offering, exam?, src, preamble, macros}   one piece of an exam's LaTeX (a
+  POST /api/scans/tex-preview  {owner, offering, exam?, src, preamble, macros, width?}   one piece of an exam's LaTeX (a
                                circuit, a figure, a table) drawn as a picture for the Exam Builder: {png, w, h, ox, tw}
   POST /api/scans/pages     {owner, offering, exam?, tex, doc}   where the Exam Builder's pages break: the PDF of
                              tex, made in the exam's folder, and the page and height of each PGM marker in it
@@ -324,7 +324,7 @@ PREVIEW_DOC = r"""\documentclass{course}
 \pagestyle{empty}
 \begin{document}
 \thispagestyle{empty}
-\noindent\begin{minipage}{\textwidth}
+%(width)s\noindent\begin{minipage}{\textwidth}
 %(src)s
 \end{minipage}
 \end{document}
@@ -397,7 +397,15 @@ def tex_preview():
             files = _inputs(folder)
     files.setdefault("course.cls", _course_cls())
     tex = "lectern-preview.tex"
-    files[tex] = (PREVIEW_DOC % {"preamble": pre, "macros": mac, "src": src}).encode("utf-8")
+    # The builder's column, in points (its text is set larger than paper's, so its column holds fewer points): a table
+    # as wide as the text is laid out that wide, so its letters come out the size of the text around it.
+    try:
+        width = float(d.get("width") or 0)
+    except (TypeError, ValueError):
+        width = 0
+    width = round(width, 1) if 100 <= width <= 600 else 0
+    files[tex] = (PREVIEW_DOC % {"preamble": pre, "macros": mac, "src": src,
+                                 "width": f"\\setlength{{\\textwidth}}{{{width}pt}}" if width else ""}).encode("utf-8")
     h = hashlib.sha256(b"preview2|")   # 2: cropped to the ink, with ox and tw
     for name in sorted(files):
         h.update(name.encode() + b"\0" + hashlib.sha256(files[name]).digest())
@@ -411,6 +419,7 @@ def tex_preview():
         raise Refusal(429, "That's a lot of drawings at once. Wait a few minutes.", "rate")
     import base64
     png, w, ht, ox, tw = preview_png(_compile(files, tex, passes=1))
+    tw = width or tw
     body = json.dumps({"png": base64.b64encode(png).decode("ascii"), "w": w, "h": ht, "ox": ox, "tw": tw})
     os.makedirs(cache, exist_ok=True)
     tmpc = hit + f".{os.getpid()}.tmp"

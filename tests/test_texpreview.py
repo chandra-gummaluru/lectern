@@ -88,3 +88,13 @@ def test_without_latex(client, user, demo, monkeypatch):
     monkeypatch.setattr(scanning.shutil, "which", lambda name: None)
     r = draw(client, demo, "x")
     assert r.status_code == 503 and r.get_json()["code"] == "no-latex"
+
+
+def test_a_table_is_laid_out_in_the_builders_column(client, demo):
+    """width: the builder's column in points. A table as wide as the text is that wide, so its letters come out the size
+    of the text beside it; tw says so, for placing it."""
+    src = "\\begin{tabular*}{\\linewidth}{@{}l@{\\extracolsep{\\fill}}r@{}}\\hline Item & Marks \\\\ \\hline\\end{tabular*}"
+    wide = client.post(API, json={**demo, "src": src}, headers=H).get_json()
+    narrow = client.post(API, json={**demo, "src": src, "width": 429}, headers=H).get_json()
+    assert 460 < wide["w"] < 480 and 425 < narrow["w"] < 440 and narrow["tw"] == 429, (wide["w"], narrow["w"], narrow["tw"])
+    assert client.post(API, json={**demo, "src": src, "width": "lots"}, headers=H).get_json()["w"] == wide["w"]   # ignored

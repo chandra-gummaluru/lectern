@@ -1756,8 +1756,8 @@ Lectern.scanInfo = async folder => { const r = S.route, o = curOwner(); if (!r.c
   try { const x = await Auth.api(`/api/scans?${new URLSearchParams({ ...(o ? { owner: o } : {}), offering: `${r.c}/${r.t}`, exam: folder })}`);
     return { scan: !!(x.exam && x.exam.scan), wrote: x.wrote, nextBooklet: x.nextBooklet || 1, canPrint: !!(x.can && x.can.print) }; } catch (_) { return null; } };
 // The Exam Builder's LaTeX chips (a circuit, a figure, a table), drawn by the server as the exam would be: { png, w, h }.
-Lectern.texPreview = (src, preamble, macros) => { const r = S.route, o = curOwner(); if (!r.c || !r.t) return Promise.reject(new Error("No course offering."));
-  return Auth.api("/api/scans/tex-preview", { ...(o ? { owner: o } : {}), offering: `${r.c}/${r.t}`, ...(r.e ? { exam: r.e } : {}), src, preamble, macros }); };
+Lectern.texPreview = (src, preamble, macros, width) => { const r = S.route, o = curOwner(); if (!r.c || !r.t) return Promise.reject(new Error("No course offering."));
+  return Auth.api("/api/scans/tex-preview", { ...(o ? { owner: o } : {}), offering: `${r.c}/${r.t}`, ...(r.e ? { exam: r.e } : {}), src, preamble, macros, ...(width ? { width } : {}) }); };
 // The Exam Builder's sheets: where the PDF of tex (the student copy, or doc "guide") breaks its pages: { pages, marks }.
 Lectern.texPages = (tex, doc) => { const r = S.route, o = curOwner(); if (!r.c || !r.t) return Promise.reject(new Error("No course offering."));
   return Auth.api("/api/scans/pages", { ...(o ? { owner: o } : {}), offering: `${r.c}/${r.t}`, ...(r.e ? { exam: r.e } : {}), tex, doc }); };

@@ -254,7 +254,7 @@ body { background: var(--bg); color: var(--ink); font-family: var(--font-ui); }
 .ed-name { font: 600 15px var(--font-ui); color: var(--ink-2); }
 .ed-bar .seg button { height: 28px; }
 .ed-paper { position: relative; max-width: 21.59cm; margin: 0 auto; box-sizing: border-box; padding: 1.6cm var(--pm) 1.4cm; background: #fff; color: #1f2329;
-  border: 1px solid #dcdcd8; border-radius: 4px; box-shadow: 0 1px 3px rgb(0 0 0 / .08), 0 10px 30px rgb(0 0 0 / .06); font: 16px/1.5 var(--paper-font); }
+  border: 1px solid #dcdcd8; border-radius: 4px; box-shadow: 0 1px 3px rgb(0 0 0 / .08), 0 10px 30px rgb(0 0 0 / .06); font: 16px/1.236 var(--paper-font); }   /* 16px is 11pt; lines 13.6pt apart, as LaTeX sets them (\baselineskip) */
 .blk { position: relative; margin: 0 -14px; padding: 8px 14px; border-radius: 6px; cursor: pointer; outline: 1.5px dashed transparent; outline-offset: -1px; transition: outline-color .12s, background-color .12s; }
 .blk:hover { outline-color: rgb(247 197 72 / .55); background: rgb(247 197 72 / .045); }
 .blk.rough { cursor: default; }
@@ -438,6 +438,7 @@ body { background: var(--bg); color: var(--ink); font-family: var(--font-ui); }
 .eoe i { display: block; width: 50%; margin: 0 auto 6px; border-top: .5px solid #1f2329; }
 .pg-center { text-align: center; }
 .pg-title { font-size: 21px; font-weight: 700; margin: 0 0 12px; }
+.pg-title:not(.l2):not(.l3) { padding-bottom: 2px; border-bottom: 1.2px solid #1f2329; margin-bottom: 9px; }   /* \section: \titlerule[0.8pt] under it, 6pt after */
 .pg-title.l2 { font-size: 17.5px; margin-bottom: 6px; }   /* as course.cls sets them: large bold, then bold italic */
 .pg-title.l3 { font-size: 15px; font-style: italic; margin-bottom: 4px; }
 
@@ -521,7 +522,13 @@ body { background: var(--bg); color: var(--ink); font-family: var(--font-ui); }
 .ed.plain { display: inline-block; min-width: 2ch; padding: 0 2px; }
 .ed.rich { display: block; min-height: 1.5em; padding: 0 3px; white-space: pre-wrap; word-break: break-word; font: inherit; }
 .pq-text .ed.rich { display: block; }
-.ed.rich ul, .ed.rich ol { margin: 4px 0; padding-left: 1.6em; white-space: normal; }
+/* As LaTeX spaces a list at 11pt (\topsep 9pt around it, \itemsep + \parsep 9pt between items), at the page's scale (11pt is the font size). */
+.ed.rich ul, .ed.rich ol { margin: calc(9em / 11) 0; padding-left: 1.6em; white-space: normal; }
+#sheet .ed.rich li + li { margin-top: calc(9em / 11); }
+#sheet .ed.rich li ul, #sheet .ed.rich li ol { margin: calc(4.5em / 11) 0; }
+#sheet :is(.ed.rich.multi, .ed.rich.multi :not(li)) > :is(ul, ol) { margin: calc(1lh + 9em / 11) 0; }   /* and \parskip, a blank line, in the paragraphs environment */
+/* A blank line you type starts a paragraph; it isn't a line of space on paper. It shows only while you're typing there. */
+#sheet .ed.rich:not(:focus-within) > div:not([class]):has(> br:only-child) { display: none; }
 .ed.rich li { white-space: pre-wrap; }
 .ed.rich code, .ed code { padding: 0; border-radius: 0; background: none; font-family: KaTeX_Typewriter, "Latin Modern Mono", "CMU Typewriter Text", monospace; font-size: 1em; }   /* \texttt: LaTeX typewriter at text size, the same as \mathtt in maths and as in the PDF */
 .ed.lines { margin: 2px 0 0; padding-left: 1.6em; }
@@ -861,6 +868,9 @@ body.dock-open .shell { padding-bottom: calc(34vh + 80px); }
 .co-title { font-weight: 700; outline: none; min-height: 1.2em; }
 .co-title:empty::before, .co-body:empty::before { content: attr(data-ph); color: #b3b6bb; font-weight: 400; font-style: italic; }
 .co-body { margin-top: 3px; outline: none; min-height: 1.2em; }
+/* A box with no title: its text starts on the icon's line, as in the PDF. The title's place shows once the cursor is in the box. */
+.callout:not(:focus-within) .co-title:empty { display: none; }
+.callout:not(:focus-within) .co-title:empty + .co-body { margin-top: 0; }
 .co-title:focus, .co-body:focus { box-shadow: 0 0 0 2px rgb(247 197 72 / .3); border-radius: 2px; }
 .ed.ro .co-x { display: none; }
 .ed.ro .co-ic { pointer-events: none; }
@@ -1784,6 +1794,9 @@ function calloutTex(t, inner = paraTex) {
   }
 }
 // (Whether there's more than one goes by the text outside callouts: a callout has its own.)
+// Whether paraTex puts text in the paragraphs environment (more than one paragraph): then course.cls sets a blank
+// line between paragraphs, and around a list as well, so the page spaces it that way too (.ed.rich.multi).
+const paraMulti = text => /\n\s*\n/.test(paras(calloutTex(String(text ?? "").trim(), () => "%")));
 const paraTex = text => { const raw = String(text ?? "").trim(), t = paras(calloutTex(raw)); return /\n\s*\n/.test(paras(calloutTex(raw, () => "%"))) ? `\\begin{paragraphs}\n${t}\n\\end{paragraphs}` : t; };
 const ptsTex = n => `${fmtNum(n)}~${num(n) === 1 ? "mark" : "marks"}`;
 const cm = v => { const s = String(v || "").trim(); return /^\d+(\.\d+)?$/.test(s) ? `${s}cm` : s || "4cm"; };
@@ -2018,18 +2031,22 @@ const TIKZ_NEW = "\\begin{tikzpicture}\n  \\draw (0,0) rectangle (2,1);\n\\end{t
 // In Lectern, a block chip (\begin{…}…) shows its picture: the server typesets it with the exam's preamble and
 // macros (Lectern.texPreview). Kept by what it's made from, so a chip drawn again shows its picture straight away.
 const PV = new Map();   // key → { png, w } | { err } | "wait"
-const pvKey = src => JSON.stringify([src, model.settings.preamble || "", model.settings.macros || ""]);
+// The column a chip sits in, in points: its width over a point's size here (the text is 11pt). Laid out that wide, a
+// table's letters are the size of the text around it (drawn at the PDF's own width it would be squeezed to fit).
+const pvWidth = chip => { const host = chip.parentElement || chip, pt = (parseFloat(getComputedStyle(host).fontSize) || 16) / 11;
+  return Math.round(host.getBoundingClientRect().width / (ui.zoom || 1) / pt); };
+const pvKey = (src, w) => JSON.stringify([src, model.settings.preamble || "", model.settings.macros || "", w]);
 function fillPreviews(root = stage) {
   if (!(window.Lectern && window.Lectern.hosting && window.Lectern.texPreview)) return;
   root.querySelectorAll(".rchip.block").forEach(chip => {
-    const src = chip.dataset.src || "", key = pvKey(src);
+    const src = chip.dataset.src || "", w = pvWidth(chip), key = pvKey(src, w);
     if (chip.dataset.pv === key) return;
     const got = PV.get(key);
     if (got && got !== "wait") return showPreview(chip, key, got);
     chip.classList.add("pv-wait");
     if (got === "wait") return;
     PV.set(key, "wait");
-    window.Lectern.texPreview(src, model.settings.preamble || "", model.settings.macros || "")
+    window.Lectern.texPreview(src, model.settings.preamble || "", model.settings.macros || "", w)
       .then(x => PV.set(key, x), e => PV.set(key, { err: e.message || "It couldn't be drawn." }))
       .then(() => fillPreviews());
   });
@@ -2247,6 +2264,7 @@ function texToRich(s, comps, nested = false) {
     if ((m = rest.match(/^\\begin\{(itemize|enumerate)\}(?!\[)/))) {
       const end = findEnv(rest, m[1]);
       if (end > 0) {
+        text = text.replace(/\n$/, "");   // the line break before \begin{itemize} is a space to LaTeX, not an empty line (saving drops it too)
         flush();
         const tag = m[1] === "itemize" ? "ul" : "ol", items = splitItems(rest.slice(m[0].length, end));
         out += `<${tag}>${items.map(x => `<li>${texToRich(x.trim(), comps, true) || "<br>"}</li>`).join("")}</${tag}>`;
@@ -2510,7 +2528,7 @@ const plainEd = (owner, f, value, ph, cls = "") => guide()
 // Lines edited in place, one per line (aids, instructions).
 const linesEd = (owner, f, value, ph) => `<ul class="ed lines${guide() ? " ro" : ""}" contenteditable="${!guide()}" data-item="${owner}" data-f="${f}" data-ph="${esc(ph)}">${String(value || "").split("\n").map(x => x.trim()).filter(Boolean).map(x => `<li>${texToRich(x.replace(/^\\item\s*/, ""), null, true) || "<br>"}</li>`).join("") || "<li><br></li>"}</ul>`;
 // Rich text edited in place: formatting shows as itself, maths and answer pieces as chips.
-const richIn = (itemId, f, value, comps, ph, cls = "") => `<div class="ed rich${cls ? " " + cls : ""}${guide() && cls !== "sol-body" ? " ro" : ""}" contenteditable="${!guide() || cls === "sol-body"}" spellcheck="true" data-item="${itemId}" data-f="${f}"${comps ? " data-comps" : ""} data-ph="${esc(ph)}">${texToRich(value, comps)}</div>`;
+const richIn = (itemId, f, value, comps, ph, cls = "") => `<div class="ed rich${cls ? " " + cls : ""}${paraMulti(value) ? " multi" : ""}${guide() && cls !== "sol-body" ? " ro" : ""}" contenteditable="${!guide() || cls === "sol-body"}" spellcheck="true" data-item="${itemId}" data-f="${f}"${comps ? " data-comps" : ""} data-ph="${esc(ph)}">${texToRich(value, comps)}</div>`;
 
 // What can be added at the bottom: a handout has sections and page breaks, a test or an assignment questions too.
 const addbarHTML = () => (handout()
@@ -3064,6 +3082,7 @@ function syncEd(el) {
   noteTyping();
   if (el.classList.contains("rich")) {
     setP(owner, f, richToTex(el));
+    el.classList.toggle("multi", paraMulti(getP(owner, f)));
     if (el.hasAttribute("data-comps")) {
       const node = getP(owner, fieldParent(f)), keep = new Set([...node.body.matchAll(TOKEN)].map(m => m[1]));
       Object.keys(node.comps).forEach(id => { if (!keep.has(id)) delete node.comps[id]; });

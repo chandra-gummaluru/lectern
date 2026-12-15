@@ -18,6 +18,7 @@ Module map:
 - transfer.py   exporting and importing a course offering, and loading the demo course
 - grading.py    a student's grade so far, worked out as the gradebook does (My Marks)
 - studentteams.py  student teams: students in teams for an evaluation or a gradebook group
+- ddah.py       TAs' DDAHs (duties and hours): a first draft from the offering, TAPP's spreadsheet, the form as a PDF
 - mailer.py     email (invitations, password resets, security notices, students), over SMTP
 - admin.py      the admin panel (/admin): its own accounts and sign-in; invitations, accounts, email settings
 - cli.py        python app.py admin / setup
@@ -45,6 +46,7 @@ from .attendance import attendance_bp
 from .transfer import transfer_bp
 from .scanning import scans_bp
 from .studentteams import steams_bp
+from .ddah import ddah_bp
 
 app.register_blueprint(pages_bp)
 app.register_blueprint(auth_bp)
@@ -62,3 +64,4 @@ app.register_blueprint(attendance_bp)
 app.register_blueprint(transfer_bp)
 app.register_blueprint(scans_bp)
 app.register_blueprint(steams_bp)
+app.register_blueprint(ddah_bp)

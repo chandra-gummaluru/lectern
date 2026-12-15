@@ -39,6 +39,7 @@ import { emailCard } from "./mailsettings.js";
 import { groupsCard, groupPage, readGroups, groupIdsFor, GROUP_ICON, runsSection, sectionKind, SECTION_ICON, sortSections } from "./groups.js";
 import { pickMany } from "./pick.js";
 import { mountTeamsSection, studentTeamsPage } from "./studentteams.js";
+import { ddahListPage, ddahPage, DDAH_ICON } from "./ddah.js";
 import { richText } from "./richtext.js";
 import { COURSE_ICONS, courseIcon, guessIcon, iconName, isIcon } from "./courseicons.js";
 
@@ -267,6 +268,7 @@ function parseHash() {
     if (tool === "remarks") return { page: "accom", k: "remark", c, t, o, q: e || "" };
     if (tool === "lectures" || tool === "activities") return { page: "lectures", c, t, o, w: e || "", l: p[4] || "" };
     if (tool === "team" && e) return { page: "team", c, t, o, p: e };
+    if (tool === "ddahs") return { page: "ddah", c, t, o, p: e || "" };
     if ((tool === "groups" || tool === "sections") && e) return { page: "groups", c, t, o, g: e };
     if (tool === "student-teams" && e && /^\d+$/.test(e)) return { page: "steams", c, t, o, s: e };
     if (tool === "announcements") return { page: "announcements", c, t, o, a: e || "" };
@@ -284,7 +286,7 @@ const hashFor = r => {
   if (r.page === "home") return "#/";
   if (r.page === "account") return "#/account";
   const at = `#/${r.o ? `~${r.o}/` : ""}${r.c}/${r.t}`;
-  return r.page === "offering" ? at : r.page === "accom" ? `${at}/${r.k === "remark" ? "remarks" : "accommodations"}${r.q ? `/${encodeURIComponent(r.q)}` : ""}` : r.page === "team" ? `${at}/team/${encodeURIComponent(r.p)}` : r.page === "groups" ? `${at}/sections/${encodeURIComponent(r.g)}` : r.page === "steams" ? `${at}/student-teams/${encodeURIComponent(r.s)}` : r.page === "announcements" ? `${at}/announcements${r.a ? `/${encodeURIComponent(r.a)}` : ""}` : r.page === "attend" ? `${at}/attendance/${encodeURIComponent(r.e)}` : r.page === "scans" ? `${at}/scans/${encodeURIComponent(r.e)}${r.q ? `/questions/${encodeURIComponent(r.q)}` : r.b ? `/${r.b}` : ""}` : r.page === "discuss" ? `${at}/discussions${r.tg && r.id ? `/${encodeURIComponent(r.tg)}/${encodeURIComponent(r.id)}` : ""}` : r.page === "lectures" ? `${at}/activities${r.w ? `/${encodeURIComponent(r.w)}${r.l ? `/${encodeURIComponent(r.l)}` : ""}` : ""}` : r.tool === "exams" ? `${at}/exams/${r.e}`
+  return r.page === "offering" ? at : r.page === "ddah" ? `${at}/ddahs${r.p ? `/${encodeURIComponent(r.p)}` : ""}` : r.page === "accom" ? `${at}/${r.k === "remark" ? "remarks" : "accommodations"}${r.q ? `/${encodeURIComponent(r.q)}` : ""}` : r.page === "team" ? `${at}/team/${encodeURIComponent(r.p)}` : r.page === "groups" ? `${at}/sections/${encodeURIComponent(r.g)}` : r.page === "steams" ? `${at}/student-teams/${encodeURIComponent(r.s)}` : r.page === "announcements" ? `${at}/announcements${r.a ? `/${encodeURIComponent(r.a)}` : ""}` : r.page === "attend" ? `${at}/attendance/${encodeURIComponent(r.e)}` : r.page === "scans" ? `${at}/scans/${encodeURIComponent(r.e)}${r.q ? `/questions/${encodeURIComponent(r.q)}` : r.b ? `/${r.b}` : ""}` : r.page === "discuss" ? `${at}/discussions${r.tg && r.id ? `/${encodeURIComponent(r.tg)}/${encodeURIComponent(r.id)}` : ""}` : r.page === "lectures" ? `${at}/activities${r.w ? `/${encodeURIComponent(r.w)}${r.l ? `/${encodeURIComponent(r.l)}` : ""}` : ""}` : r.tool === "exams" ? `${at}/exams/${r.e}`
     : r.tool === "grades" ? `${at}/${PARTS[r.part || "book"].slug}` : `${at}/${r.tool}`;
 };
 const routeKey = r => hashFor(r);
@@ -704,6 +706,10 @@ function renderPage() {
     left: async () => { toast(`You left ${r.c}/${r.t}.`); await listAll().catch(() => null); go({ page: "home" }); },
     steps: [HOME_STEP, offeringStep(r.c, r.t)], api: Auth.api, owner: () => curOwner() || S.user.handle,
     groups: () => readGroups(Store, area(Store.PRIV), r.c, r.t).then(x => x.data.groups) }, r);
+  if (r.page === "ddah") { const dctx = { $, esc, pageHTML, toast, confirmBox, go, Store, area, canEdit, ICON, renderPath, route: () => S.route, ROLE_NAME,
+      steps: [HOME_STEP, offeringStep(r.c, r.t)], api: Auth.api, owner: curOwner() || S.user.handle,
+      book: () => getBook(r.c, r.t), about: () => readAbout(r.c, r.t).then(v => v.data) };
+    return r.p ? ddahPage(dctx, r) : ddahListPage(dctx, r); }
   if (r.page === "steams") return studentTeamsPage({ $, esc, pageHTML, toast, confirmBox, modal, go, canEdit, ICON, renderPath, route: () => S.route,
     steps: [HOME_STEP, offeringStep(r.c, r.t), { label: "Evaluations", go: () => go({ page: "tool", tool: "grades", part: "evals", c: r.c, t: r.t }) }], api: Auth.api, openFor: applies => openApplies(r.c, r.t, applies), owner: curOwner() || S.user.handle, book: () => teamsBook(r.c, r.t),
     openStudent: num => { S.studentFrom = { num: String(num), route: { ...S.route } }; go({ page: "tool", tool: "grades", part: "book", c: r.c, t: r.t }, { where: { view: "students", student: num, stFrom: "grades", stAcc: "", evalEd: "", groupEd: "" } }); } }, r);
@@ -1233,7 +1239,7 @@ async function teamPart(c, t) {
     `<button type="button" role="radio" ${attrs} data-v="${v}" aria-checked="${cur === v}" aria-pressed="${cur === v}">${n}</button>`).join("")}</span>`;
   const roleSel = p => roleSeg(p.role, `data-role="${p.id}"`, `Role for ${p.email}`);
   box.innerHTML = `<div class="lt-st-head"><p class="lt-part-text">${lead ? "Coordinators do everything here (the team too). Instructors add and change their sections' activities and announcements. TAs enter marks for every student and decide remark requests. Staff decide accommodation requests." : "The people who work on this offering."}</p></div>
-    <div class="lt-olist lt-team-list kit-list"><div class="kit-count"><span>${d.people.length} member${d.people.length === 1 ? "" : "s"}${d.invites.length ? ` · ${d.invites.length} invited` : ""}</span>${lead ? `<div class="kit-tools"><button type="button" class="lt-btn add" id="lt-team-new">${ICON.plus}Add a Team Member</button></div>` : ""}</div>${d.people.map(p => `<div class="lt-orow lt-user">${Kit.avatar(p.name || p.email, p.role)}
+    <div class="lt-olist lt-team-list kit-list"><div class="kit-count"><span>${d.people.length} member${d.people.length === 1 ? "" : "s"}${d.invites.length ? ` · ${d.invites.length} invited` : ""}</span>${lead || d.you === "ta" ? `<div class="kit-tools"><button type="button" class="lt-btn" id="lt-team-ddah" title="${lead ? "Each TA's Description of Duties and Allocation of Hours: for TAPP, or to print" : "Your Description of Duties and Allocation of Hours"}">${DDAH_ICON}${lead ? "DDAHs" : "My DDAH"}</button>${lead ? `<button type="button" class="lt-btn add" id="lt-team-new">${ICON.plus}Add a Team Member</button>` : ""}</div>` : ""}</div>${d.people.map(p => `<div class="lt-orow lt-user">${Kit.avatar(p.name || p.email, p.role)}
         <button type="button" class="lt-user-who lt-user-open" data-person="${p.id}" title="${lead && p.role !== "owner" ? "Their role, the sections they run, office hours and contact details" : "Their sections, office hours and contact details"}"><b>${esc(p.name || p.email)}${p.id === d.me ? " (you)" : ""}</b><span>${esc(p.email)}</span></button>
         <span class="lt-orow-r">${p.role === "owner" ? Kit.pill("Owner", "yes") : Kit.pill(ROLE_NAME[p.role], p.role === "ta" || p.role === "staff" ? "grey" : "")}</span>
       </div>`).join("")}
@@ -1250,6 +1256,7 @@ async function teamPart(c, t) {
     };
   });
   box.querySelectorAll("[data-person]").forEach(b => { b.onclick = () => go({ page: "team", c, t, p: b.dataset.person }); });
+  const dd = $("#lt-team-ddah"); if (dd) dd.onclick = () => go({ page: "ddah", c, t, ...(lead ? {} : { p: "me" }) });
   box.querySelectorAll("[data-remove]").forEach(b => {
     b.onclick = async () => {
       const me = Number(b.dataset.remove) === d.me;

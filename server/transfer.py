@@ -5,7 +5,7 @@ its course page and files (pub/), and its gradebook, activities, sections and ex
 the offering's folder, with lectern-export.json saying what it is. What belongs to this term's students is
 left out, so the file can be shared with a colleague: the class list, marks and accommodations (and finals)
 from the gradebook, accommodation and remark requests, announcements, and who on the team runs which section
-(team.json, and the people in groups.json, are this server's accounts). Discussions, attendance and sign-ins
+(team.json, and the people in groups.json, are this server's accounts), and the TAs' DDAHs (ddah.json). Discussions, attendance and sign-ins
 are in the database, not in the files, so they never go.
 
 Import (POST /api/offerings/import, with /import/peek first to read a file's manifest) brings an export in as
@@ -39,7 +39,7 @@ MANIFEST = "lectern-export.json"
 MAX_FILES = 5000
 MAX_BYTES = 512 * 1024 * 1024   # unzipped
 # The offering's own files that are this term's students' (or this server's accounts'), never exported or imported.
-LEFT_OUT = {"accommodations.json", "announcements.json", "team.json"}
+LEFT_OUT = {"accommodations.json", "announcements.json", "team.json", "ddah.json"}
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DEMO_TERM = "f26"           # sample-data/demo-course: its dates are Fall 2026's
 DEMO_COURSE = "demo101"

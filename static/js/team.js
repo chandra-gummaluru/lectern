@@ -108,10 +108,14 @@ export function teamMemberPage(ctx, r) {
             <div class="lx-f gr-where">Where<div class="tm-where" data-plc-i="${i}"></div></div>
           </div></div>
           ${canChange ? `<button type="button" class="lx-ic quiet" data-del="${i}" title="Remove this time" aria-label="Remove this time">${ICON.trash}</button>` : ""}</div>`).join("") || `<div class="kit-empty">No times yet.</div>`}</div></div>
+        ${who.role === "ta" && (lead || mine) ? `<h3 class="lx-sec">Duties and Hours</h3>
+        <p class="lx-help">${lead ? "Their DDAH: the duties of the position and the hours for each." : "Your DDAH: the duties of your position and the hours for each."}</p>
+        <div class="kit-list"><div class="kit-row" id="tm-ddah" role="button" tabindex="0"><span class="kit-row-ic">${ICON.evals}</span><div class="kit-row-main"><div class="kit-row-t">${lead ? "Their DDAH" : "Your DDAH"}</div><div class="kit-row-m">Description of Duties and Allocation of Hours</div></div></div></div>` : ""}
 
       </div>
     </div></div>`);
     document.querySelectorAll(".tm-page [data-group]").forEach(b => { b.onclick = () => go({ page: "groups", c, t, g: b.dataset.group }); });
+    const dd = $("#tm-ddah"); if (dd) { const open = () => go({ page: "ddah", c, t, p: lead ? id : "me" }); dd.onclick = open; dd.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } }; }
     document.querySelectorAll(".tm-page [data-role]").forEach(b => { b.onclick = async () => {
       if (b.getAttribute("aria-pressed") === "true") return;
       try {

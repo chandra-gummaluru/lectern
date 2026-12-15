@@ -2373,3 +2373,34 @@ button.link.at-open { font-weight: 600; color: var(--home-ink); }
 .lt-cal-body .cw-list .kit-count { flex-wrap: wrap; gap: 10px; }
 .lt-modal:has(> .cw-f) { width: min(560px, 100%); }
 .lt-cal-body .cw-list { overflow: visible !important; } .lt-cal-body .cw-list > .kit-count { border-radius: 9px 9px 0 0; } .lt-cal-body .cw-list > :last-child { border-radius: 0 0 9px 9px; } .lt-cal-body .cw-split:last-child .cw-side { border-bottom-right-radius: 9px; }
+
+/* DDAHs (static/js/ddah.js): the list, and one TA's duties by kind, as the DDAH form lists them. */
+.dd-grid3 { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; }
+.dd-grid3 + .dd-grid3 { margin-top: 10px; }
+.dd-page .lx-head .lt-btn { margin-left: 4px; }
+.dd-page .lx-head .lx-status { margin-right: 6px; }
+.dd-row { cursor: pointer; }
+.dd-row:hover { background: var(--accent-bg); }
+.dd-tools { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 14px 0 0; }
+.dd-tools .spacer { flex: 1; }
+.dd-ed .lt-req-top #dd-pill { padding-top: 2px; }
+.dd-ed .lx-f .lt-seg { width: max-content; }
+.dd-ed .lx-f .lt-seg button { height: 34px; }
+.dd-duty { display: grid; grid-template-columns: minmax(0, 1fr) 96px 36px; gap: 10px; align-items: end; padding: 10px 12px 12px 18px; }
+.dd-duty.dd-mark { grid-template-columns: minmax(0, 1.7fr) 74px 74px 140px 104px 54px 36px; }
+.dd-duty .lx-f input { height: 34px; }
+.dd-duty > .lx-ic { margin-bottom: -1px; }
+.dd-what { position: relative; }
+.dd-auto { position: absolute; right: 0; top: 0; font: 600 10.5px var(--font-ui); letter-spacing: .02em; color: #8a6800; }
+.dd-h .dd-calc { display: flex; align-items: center; height: 34px; font: 600 14.5px var(--font-ui); color: var(--home-ink); }
+.dd-total { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; padding: 14px 18px; border: 1px solid var(--home-line-2); border-radius: 10px; background: #fcfbf9; margin-top: 6px; }
+.dd-total > div { font: 500 22px var(--font-serif); color: var(--home-ink-2); }
+.dd-total > div b { font-weight: 600; color: var(--home-ink); }
+.dd-total > span { font: 13.5px var(--font-ui); color: var(--home-ink-3); }
+.dd-total.ok { background: #fdf7e4; border-color: #e8cf7c; }
+.dd-total.over > span { color: var(--danger); font-weight: 600; }
+@media (max-width: 760px) {
+  .dd-grid3 { grid-template-columns: 1fr; }
+  .dd-duty.dd-mark { grid-template-columns: 1fr 1fr 36px; }
+  .dd-duty.dd-mark .dd-what { grid-column: 1 / -1; }
+}

@@ -176,6 +176,8 @@ class Access:
 
     def can_read(self, path):
         r = self.role(path)
+        if self.area == "priv" and path.split("/")[2:] == ["ddah.json"]:   # TAs' DDAHs: each sees their own (ddah.py)
+            return r in LEAD
         if r in LEAD or (r == "staff"):   # staff decide accommodation requests
             return True
         if r in ("instructor", "ta"):   # not the students' accommodation requests (they can hold medical details)

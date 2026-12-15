@@ -124,6 +124,18 @@ Each offering's course page is served by Lectern in tabs at `/c/<handle>/<course
 - A signed-in student's marks come in the course page's API (`viewer.marks`, `server/hub.py`), only for evaluations the gradebook has **released**. The course page shows each on its evaluation's page and all of them on **Evaluations** (`#evaluations`, `evalsPage` in `static/js/hub.js`; the older `#marks` and `#accommodations` addresses open it too), each Released or Pending.
 - **Grade so far** (`viewer.sofar`) is there only when the gradebook's Settings turn it on (`policies.show.sofar`). `server/grading.py` works it out exactly as the gradebook does (the Grade Builder's `studentResult`: makeups, reweighting, best N of M, the student's own accommodations), from the released marks only, so an unreleased mark counts as not marked yet. The final rules (ranges, rounding, automatic fail) aren't applied. `tests/test_grading.py` runs the builder's own JavaScript with node on the sample gradebooks (and randomized versions of them) and checks both agree, so **a change to `studentResult` needs the same change in `grading.py`**.
 
+## TAs' DDAHs
+
+`server/ddah.py`, `static/js/ddah.js`. Each TA's Description of Duties and Allocation of Hours (CUPE 3902 Unit 1's job description), kept in the offering's private `ddah.json` (`course`: position code, title, department, supervisor, enrolment; `people.<user id>`: hours, UTORid, first appointment, tutorial category and size, enrolment per section, and `duties`: `{id, cat, text, hours}`, a marking duty with `n`, `mins`, `avail`, `back`, its hours `n × mins ÷ 60`).
+
+- **Pages.** `#/<c>/<t>/ddahs` (the course's details and every TA, from the Teaching Team's **DDAHs**) and `#/<c>/<t>/ddahs/<user id>` (one TA's, by kind as the form lists them: meetings, preparation, contact time, marking, invigilation, other duties, training). A TA's own is `#/<c>/<t>/ddahs/me` (**My DDAH**, and on their page in the team).
+- **Who.** The owner and coordinators read and write the file through the store (saved as they type). `teams.Access.can_read` hides it from everyone else; `GET /api/ddah/…/mine` gives a person their own.
+- **Fill In** (`GET /api/ddah/…/suggest?user=`): the sections they run × the teaching weeks (the Activities' weeks that aren't breaks, else 12), their office hours, each evaluation (not makeups) with the enrolled students ÷ the TAs and a guess at minutes a paper, each test's sessions (its own, its sections', its sittings) at the linked exam's Duration rounded up to the half hour (else 2 h), the two DDAH meetings, and 4 h of training for a first appointment. Each has a `src`; Fill In again redoes only those. A duty changed by hand keeps its source as `from` and a removed one goes in `skip`, so neither comes back.
+- **Totals.** Training is apart from the position's hours (the form: "Training hours are additional"); every other duty should add up to them.
+- **Export for TAPP** (`GET /api/ddah/…/tapp.csv`): Position, Last Name, First Name, UTORid, Email, Assignment Hours, then Hours n / Duty n, each duty `<category>:<text>` with TAPP's categories (meeting, prep, contact, marking, training, other; invigilation goes as other, the form's facts as `note:` with 0 hours). Names are split from the account's name (last word = last name): TAPP matches by UTORid when there is one.
+- **The form** (`GET /api/ddah/…/pdf?user=<id>|all`): LaTeX through `scanning._compile` (the same guest pdflatex), every text escaped by `ddah.tex`. A TA can print only their own.
+- Left out of Export (`transfer.LEFT_OUT`): it's about this term's people. Tests: `tests/test_ddah.py`, `tests/browser/flow_ddah.py`.
+
 ## Export, Import and the demo course
 
 `server/transfer.py`.
@@ -198,6 +210,7 @@ server/                 the Flask server (one module per area; each starts with 
   students.py           each offering's class list, and students signing in to its course page
   accommodations.py     accommodation and remark requests (from the signed-in course page) and decisions
   studentteams.py       student teams: team sets for an evaluation or a gradebook group, made by the team or by students
+  ddah.py               TAs' DDAHs: Fill In's first draft, TAPP's spreadsheet, the DDAH form as a PDF
   discuss.py            discussions on the course page
   attendance.py         attendance at a test (ID cards read by a phone's camera)
   places.py             finding a building or address for a Where
@@ -213,6 +226,7 @@ static/js/              one file per page or part, each starting with what it is
   hub.js, hub-view.js   the course page (hub-view.js is its look, shared with the Course Page Builder)
   scans.js              an evaluation's Scripts and Scans: its PDFs, Mark it from scans, Download Scripts on each session, scans, the grader's results, reviewing a booklet
   studentteams.js       student teams: the Teams section of an evaluation's (or group's) page, and its teams' page
+  ddah.js               TAs' DDAHs: the list (the course's details, every TA) and one TA's duties and hours
   sw.js                 the service worker that makes Lectern installable as an app (Install Lectern, in the
                         account menu); it caches nothing, and only shows "You're offline" when the server can't be reached
 static/vendor/          Tesseract (reading ID cards in the browser), with its licences

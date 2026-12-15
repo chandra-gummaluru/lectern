@@ -2021,7 +2021,11 @@ function showPreview(chip, key, x) {
 let pvQueued = false;
 new MutationObserver(() => { if (pvQueued) return; pvQueued = true; requestAnimationFrame(() => { pvQueued = false; fillPreviews(); }); })
   .observe(document.getElementById("stage"), { childList: true, subtree: true });
-const rawChip = src => { const one = src.replace(/\s+/g, " ").trim(); return `<span class="rchip${/^\\begin/.test(src) ? " block" : ""}" contenteditable="false" data-src="${esc(src)}" data-act="chipedit" title="LaTeX: click to edit"><b>TeX</b><code>${esc(one.length > 42 ? one.slice(0, 40) + "…" : one || "empty")}</code></span>`; };
+// Declarations that set how the next block is drawn; a chip that is (an optional { and) these, then \begin{…}, is a block.
+const DECL = String.raw`\\(?:tiny|scriptsize|footnotesize|small|normalsize|large|Large|LARGE|huge|Huge|centering|raggedright|raggedleft)(?![A-Za-z])|\\renewcommand\{\\arraystretch\}\{[^{}]*\}|\\setlength\{\\tabcolsep\}\{[^{}]*\}`;
+const DECLS_BEFORE_BLOCK = new RegExp(String.raw`^(?:(?:${DECL})\s*)+(?=\\begin\{([A-Za-z*]+)\})`);
+const isBlockSrc = src => new RegExp(String.raw`^\{?\s*(?:(?:${DECL})\s*)*\\begin\{`).test(src);
+const rawChip = src => { const one = src.replace(/\s+/g, " ").trim(); return `<span class="rchip${isBlockSrc(src) ? " block" : ""}" contenteditable="false" data-src="${esc(src)}" data-act="chipedit" title="LaTeX: click to edit"><b>TeX</b><code>${esc(one.length > 42 ? one.slice(0, 40) + "…" : one || "empty")}</code></span>`; };
 
 function findEnv(s, env) {   // index of the \end{env} matching the \begin{env} at 0
   const open = `\\begin{${env}}`, close = `\\end{${env}}`;
@@ -2080,6 +2084,13 @@ function texToRich(s, comps, nested = false) {
       if (t && end > 0) { flush(); out += calloutBlock((m[1] || "info").trim(), t.text, rest.slice(t.end, end).replace(/^\s*\n/, "").replace(/\n\s*$/, ""), comps); i += end + 13; if (s[i] === "\n") i++; continue; }
     }
     if ((m = rest.match(/^\\begin\{lstlisting\}(\[[^\]]*\])?\n?([\s\S]*?)\n?\\end\{lstlisting\}/))) { flush(); const o = parseListingOpts(m[1]); out += codeBlock(m[2], o.style, o.extra); i += m[0].length; if (s[i] === "\n") i++; continue; }
+    // A table or figure with its size or alignment set first (\small, \centering, \renewcommand{\arraystretch}{…}),
+    // as one block: one picture, drawn at that size. A { … } group is kept whole as LaTeX (its braces aren't text).
+    if ((m = rest.match(DECLS_BEFORE_BLOCK))) {
+      const end = findEnv(rest.slice(m[0].length), m[1]);
+      if (end > 0) { flush(); const full = rest.slice(0, m[0].length + end + `\\end{${m[1]}}`.length); out += rawChip(full); i += full.length; if (s[i] === "\n") i++; continue; }
+    }
+    if (rest[0] === "{") { const b = braced(rest, 0); if (b) { flush(); out += rawChip(rest.slice(0, b.end)); i += b.end; if (/\\begin\{/.test(b.text) && s[i] === "\n") i++; continue; } }
     if ((m = rest.match(/^\\begin\{center\}\s*(\\begin\{tikzpicture\}[\s\S]*?\\end\{tikzpicture\})\s*\\end\{center\}/))) { flush(); out += rawChip(m[0]); i += m[0].length; if (s[i] === "\n") i++; continue; }
     if (rest.startsWith("\\begin{tikzpicture}")) { const end = findEnv(rest, "tikzpicture"); if (end > 0) { flush(); const full = rest.slice(0, end + 17); out += rawChip(full); i += full.length; if (s[i] === "\n") i++; continue; } }
     if ((m = rest.match(/^\\begin\{([A-Za-z*]+)\}/))) {

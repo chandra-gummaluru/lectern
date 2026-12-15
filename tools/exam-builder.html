@@ -525,7 +525,7 @@ body { background: var(--bg); color: var(--ink); font-family: var(--font-ui); }
 .rchip code { font: 12.5px var(--font-mono); color: #3d4148; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rchip:hover { border-color: var(--accent); }
 /* In Lectern, a block chip shows what it draws (the server typesets it); hover says it's LaTeX to click and edit */
-.rchip.block.pv { height: auto; padding: 0; background: transparent; border-color: transparent; position: relative; }
+.rchip.block.pv { display: block; width: auto; height: auto; padding: 0; background: transparent; border-color: transparent; position: relative; }
 .rchip.block.pv:hover { border-color: var(--accent); background: transparent; }
 .rchip.block.pv > b, .rchip.block.pv > code { display: none; }
 .rchip.block.pv > img { display: block; max-width: 100%; height: auto; }
@@ -1934,10 +1934,15 @@ function showPreview(chip, key, x) {
   chip.dataset.pv = key; chip.classList.remove("pv-wait", "pv", "pv-bad");
   chip.querySelectorAll("img").forEach(i => i.remove());
   if (x.err) { chip.classList.add("pv-bad"); chip.title = `LaTeX: click to edit. It couldn't be drawn: ${x.err}`; return; }
-  // As big as on paper: the exam is 11pt, and the page's text is set at the size the chip's paragraph has.
-  const pt = (parseFloat(getComputedStyle(chip.parentElement || chip).fontSize) || 16) / 11;
+  // As big as on paper: the exam is 11pt, and the page's text is set at the size the chip's paragraph has, so a
+  // point on paper is fontSize/11 px here. The picture is cropped to its ink (ox, tw: where it sat on the line), and
+  // placed as on paper: centred if it was centred, else at its offset (moved in if the column is narrower).
+  const pt = (parseFloat(getComputedStyle(chip.parentElement || chip).fontSize) || 16) / 11, W = Math.round(x.w * pt);
+  let at = "margin: 0 auto";
+  if (typeof x.ox === "number" && typeof x.tw === "number" && Math.abs(x.ox + x.w / 2 - x.tw / 2) > 3)
+    at = `margin-left: max(0px, min(${Math.round(x.ox * pt)}px, 100% - ${W}px))`;
   chip.classList.add("pv"); chip.title = "LaTeX: click to edit";
-  chip.insertAdjacentHTML("beforeend", `<img alt="" src="data:image/png;base64,${x.png}" style="width:${Math.round(x.w * pt)}px">`);
+  chip.insertAdjacentHTML("beforeend", `<img alt="" src="data:image/png;base64,${x.png}" style="width:${W}px;${at}">`);
 }
 let pvQueued = false;
 new MutationObserver(() => { if (pvQueued) return; pvQueued = true; requestAnimationFrame(() => { pvQueued = false; fillPreviews(); }); })
@@ -2003,9 +2008,9 @@ function texToRich(s, comps, nested = false) {
       const end = findEnv(rest, m[1]);
       if (end > 0) { flush(); const full = rest.slice(0, end + `\\end{${m[1]}}`.length); out += rawChip(full); i += full.length; continue; }
     }
-    if ((m = rest.match(/^\\(textbf|textit|emph|underline)\{/))) {
+    if ((m = rest.match(/^\\(textbf|textit|emph|underline|texttt)\{/))) {
       const b = braced(rest, m[0].length - 1);
-      if (b) { flush(); const tag = { textbf: "b", textit: "i", emph: "i", underline: "u" }[m[1]]; out += `<${tag}>${texToRich(b.text, comps, true)}</${tag}>`; i += b.end; continue; }
+      if (b) { flush(); const tag = { textbf: "b", textit: "i", emph: "i", underline: "u", texttt: "code" }[m[1]]; out += `<${tag}>${texToRich(b.text, comps, true)}</${tag}>`; i += b.end; continue; }
     }
     if (rest.startsWith("\\textbackslash{}")) { text += "\\"; i += 16; continue; }
     if (rest.startsWith("\\^{}")) { text += "^"; i += 4; continue; }

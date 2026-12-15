@@ -31,7 +31,7 @@ marked against, upload, mark and delete; they and TAs review and send marks (a T
        …&print=1&booklets=N[&sitting=K][&from=n]   N numbered booklets, for a sitting of the test (booklets K-1, K-2…)
   POST /api/scans/scan  {owner, offering, exam, on}            mark it from scans, or not (the evaluation's tick box)
   POST /api/scans/tex-preview  {owner, offering, exam?, src, preamble, macros}   one piece of an exam's LaTeX (a
-                               circuit, a figure, a table) drawn as a picture for the Exam Builder: {png, w, h}
+                               circuit, a figure, a table) drawn as a picture for the Exam Builder: {png, w, h, ox, tw}
   POST /api/scans/upload?owner&offering&exam   (a file)   a scanned PDF or image
   POST /api/scans/delete  {owner, offering, exam, file | all}
   POST /api/scans/mark    {owner, offering, exam}         mark every uploaded scan (in the background)
@@ -314,7 +314,8 @@ def _compile(files, tex, passes=2):
 # ── One piece of LaTeX, as a picture (the Exam Builder's chips) ──────
 # The builder can't draw what isn't maths (KaTeX does that): a circuitikz circuit, a TikZ figure, a table. Here it's
 # typeset as the exam would be (course.cls, the exam's preamble and macros, in the text's width), cropped to what's
-# drawn, and sent back as a PNG with its size in points. Needs LaTeX and pypdfium2 with Pillow (requirements-scan.txt).
+# drawn, and sent back as a PNG with its size in points, and where it sits on the line (ox: its left edge from the
+# text's left edge, tw: the text's width, both in points), so the builder can show it at paper size and place it. Needs LaTeX and pypdfium2 with Pillow (requirements-scan.txt).
 PREVIEW_DOC = r"""\documentclass{course}
 %(preamble)s
 %(macros)s
@@ -338,8 +339,9 @@ def _course_cls():
 
 
 def preview_png(pdf, margin=72):
-    """The first page of pdf, as wide as its text (margin: the page's side margins, pt) so what's centred stays
-    centred, and cropped above and below to what's on it: (PNG bytes, width pt, height pt)."""
+    """The first page of pdf, cropped to what's on it: (PNG bytes, width pt, height pt, ox pt, text width pt).
+    ox is how far the picture's left edge is from the text's left edge (margin: the page's side margins, pt), so
+    what's centred on the page can be centred in the builder too, without padding the picture to the text's width."""
     import pypdfium2 as pdfium
     from PIL import ImageOps
     k = PREVIEW_DPI / 72
@@ -352,12 +354,12 @@ def preview_png(pdf, margin=72):
     if not box:
         raise Refusal(422, "It doesn't draw anything.")
     pad = round(3 * k)
-    left, right = round(margin * k), img.width - round(margin * k)   # (wider than the text, if it overflows)
-    box = (max(0, min(box[0] - pad, left)), max(0, box[1] - pad), min(img.width, max(box[2] + pad, right)), min(img.height, box[3] + pad))
+    left, right = round(margin * k), img.width - round(margin * k)
+    box = (max(0, box[0] - pad), max(0, box[1] - pad), min(img.width, box[2] + pad), min(img.height, box[3] + pad))
     img = img.crop(box)
     out = io.BytesIO()
     img.save(out, "PNG", optimize=True)
-    return out.getvalue(), round(img.width / k, 2), round(img.height / k, 2)
+    return out.getvalue(), round(img.width / k, 2), round(img.height / k, 2), round((box[0] - left) / k, 2), round((right - left) / k, 2)
 
 
 @scans_bp.post("/api/scans/tex-preview")
@@ -394,7 +396,7 @@ def tex_preview():
     files.setdefault("course.cls", _course_cls())
     tex = "lectern-preview.tex"
     files[tex] = (PREVIEW_DOC % {"preamble": pre, "macros": mac, "src": src}).encode("utf-8")
-    h = hashlib.sha256(b"preview|")
+    h = hashlib.sha256(b"preview2|")   # 2: cropped to the ink, with ox and tw
     for name in sorted(files):
         h.update(name.encode() + b"\0" + hashlib.sha256(files[name]).digest())
     cache = os.path.join(db.data_dir(), "latex", "cache")
@@ -406,8 +408,8 @@ def tex_preview():
     if not limiter.ok(f"texpv:{g.user['id']}", *PREVIEW_LIMIT):
         raise Refusal(429, "That's a lot of drawings at once. Wait a few minutes.", "rate")
     import base64
-    png, w, ht = preview_png(_compile(files, tex, passes=1))
-    body = json.dumps({"png": base64.b64encode(png).decode("ascii"), "w": w, "h": ht})
+    png, w, ht, ox, tw = preview_png(_compile(files, tex, passes=1))
+    body = json.dumps({"png": base64.b64encode(png).decode("ascii"), "w": w, "h": ht, "ox": ox, "tw": tw})
     os.makedirs(cache, exist_ok=True)
     tmpc = hit + f".{os.getpid()}.tmp"
     with open(tmpc, "w", encoding="utf-8") as f:

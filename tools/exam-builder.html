@@ -560,13 +560,23 @@ body { background: var(--bg); color: var(--ink); font-family: var(--font-ui); }
 .rchip code { font: 11.5px var(--font-mono); color: #3d4148; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rchip:hover { border-color: var(--accent); }
 /* In Lectern, a block chip shows what it draws (the server typesets it); hover says it's LaTeX to click and edit */
-.rchip.block.pv { display: block; width: auto; height: auto; padding: 0; background: transparent; border-color: transparent; position: relative; }
+.rchip.block.pv, .rchip.block.pv-stale { display: block; width: auto; height: auto; padding: 0; background: transparent; border-color: transparent; position: relative; }
 .rchip.block.pv:hover { border-color: var(--accent); background: transparent; }
-.rchip.block.pv > b, .rchip.block.pv > code { display: none; }
-.rchip.block.pv > img { display: block; max-width: 100%; height: auto; }
+.rchip.block.pv > b, .rchip.block.pv > code, .rchip.block.pv-stale > b, .rchip.block.pv-stale > code { display: none; }
+.rchip.block.pv > img, .rchip.block.pv-stale > img { display: block; max-width: 100%; height: auto; }
+/* Recompiling: the last picture stays where it was (so nothing jumps), faded, with a spinner, until the new one is in */
+.rchip.block.pv-stale > img { opacity: .45; transition: opacity .15s; }
+.rchip.block.pv-stale::before { content: ""; position: absolute; top: 6px; right: 6px; z-index: 1; width: 12px; height: 12px; border: 2px solid #dcdcd8; border-top-color: var(--accent); border-radius: 50%; animation: pv-spin .8s linear infinite; }
+@keyframes pv-spin { to { transform: rotate(360deg); } }
 .rchip.block.pv::after { content: "TeX"; position: absolute; top: 4px; right: 4px; padding: 1px 5px; border-radius: 4px; background: #f1f1ef; border: 1px solid #dcdcd8; font: 700 9.5px var(--font-ui); letter-spacing: .04em; color: #7a7f87; opacity: 0; transition: opacity .15s; }
 .rchip.block.pv:hover::after { opacity: 1; }
-.rchip.block.pv-wait > b::after { content: " …"; }
+.rchip.block.pv-wait:not(.pv-stale)::after { content: ""; flex: none; width: 10px; height: 10px; border: 2px solid #dcdcd8; border-top-color: var(--accent); border-radius: 50%; animation: pv-spin .8s linear infinite; }
+/* "Compiling…": the server is drawing a figure or working out the page breaks; it sits over the page, so nothing moves */
+#eb-busy { position: fixed; right: 18px; bottom: 18px; z-index: 120; display: flex; align-items: center; gap: 8px; padding: 7px 12px 7px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--bar); color: var(--ink-3); font: 500 12.5px var(--font-ui); box-shadow: 0 2px 10px rgb(0 0 0 / .08); opacity: 0; transform: translateY(4px); transition: opacity .15s, transform .15s; pointer-events: none; }
+#eb-busy.on { opacity: 1; transform: none; }
+#eb-busy::before { content: ""; width: 11px; height: 11px; border: 2px solid var(--line); border-top-color: var(--accent); border-radius: 50%; animation: pv-spin .8s linear infinite; }
+/* Page breaks still estimated while the PDF's own are being worked out: the gaps between sheets are faded */
+#sheet.pg-busy .pg-gap .pg-foot, #sheet.pg-busy .pg-gap .pg-top { opacity: .55; transition: opacity .15s; }
 .rchip.block.pv-bad { border-color: #e8b4ad; }
 .rchip.block.pv-bad > b { color: #b42318; }
 /* options: click the bubble or box to mark the right answer */
@@ -2035,6 +2045,25 @@ const TIKZ_NEW = "\\begin{tikzpicture}\n  \\draw (0,0) rectangle (2,1);\n\\end{t
 // In Lectern, a block chip (\begin{…}…) shows its picture: the server typesets it with the exam's preamble and
 // macros (Lectern.texPreview). Kept by what it's made from, so a chip drawn again shows its picture straight away.
 const PV = new Map();   // key → { png, w } | { err } | "wait"
+// The last picture drawn for a source (whatever its width, preamble or macros), shown faded while a new one is drawn,
+// so a figure or table keeps its place instead of shrinking to its "TeX" tag and growing back.
+const PV_LAST = new Map();   // src → { png, w, ox, tw }
+// What the server is working on (figures, page breaks): "Compiling…" shows while there's any, after a moment.
+const BUSY = { n: 0, timer: 0 };
+function busy(p) {
+  BUSY.n++; busyShow();
+  const done = () => { BUSY.n = Math.max(0, BUSY.n - 1); busyShow(); };
+  p.then(done, done);
+  return p;
+}
+function busyShow() {
+  let el = document.getElementById("eb-busy");
+  if (!el) { el = document.createElement("div"); el.id = "eb-busy"; el.setAttribute("role", "status"); el.setAttribute("aria-live", "polite"); document.body.appendChild(el); }
+  clearTimeout(BUSY.timer);
+  const on = BUSY.n > 0 && !stage.hidden;
+  if (on) BUSY.timer = setTimeout(() => { el.textContent = "Compiling…"; el.classList.add("on"); }, 250);
+  else { el.classList.remove("on"); el.textContent = ""; }
+}
 // The column a chip sits in, in points: its width over a point's size here (the text is 11pt). Laid out that wide, a
 // table's letters are the size of the text around it (drawn at the PDF's own width it would be squeezed to fit).
 const pvWidth = chip => { const host = chip.parentElement || chip, pt = (parseFloat(getComputedStyle(host).fontSize) || 16) / 11;
@@ -2047,18 +2076,31 @@ function fillPreviews(root = stage) {
     if (chip.dataset.pv === key) return;
     const got = PV.get(key);
     if (got && got !== "wait") return showPreview(chip, key, got);
-    chip.classList.add("pv-wait");
+    if (chip.dataset.pvWait !== key) { chip.dataset.pvWait = key; showStale(chip); }
     if (got === "wait") return;
     PV.set(key, "wait");
-    window.Lectern.texPreview(src, model.settings.preamble || "", model.settings.macros || "", w)
-      .then(x => PV.set(key, x), e => PV.set(key, { err: e.message || "It couldn't be drawn." }))
+    busy(window.Lectern.texPreview(src, model.settings.preamble || "", model.settings.macros || "", w))
+      .then(x => { PV.set(key, x); if (x && x.png) PV_LAST.set(src, x); }, e => PV.set(key, { err: e.message || "It couldn't be drawn." }))
       .then(() => fillPreviews());
   });
 }
+// Waiting for a chip's picture: the last one drawn for it, faded, if there is one; else its "TeX" tag with a spinner.
+function showStale(chip) {
+  chip.classList.add("pv-wait");
+  const old = PV_LAST.get(chip.dataset.src || "");
+  if (!old) return;
+  placePreview(chip, old);
+  chip.classList.add("pv-stale"); chip.title = "LaTeX: being drawn again…";
+}
 function showPreview(chip, key, x) {
-  chip.dataset.pv = key; chip.classList.remove("pv-wait", "pv", "pv-bad");
+  chip.dataset.pv = key; delete chip.dataset.pvWait; chip.classList.remove("pv-wait", "pv-stale", "pv", "pv-bad");
   chip.querySelectorAll("img").forEach(i => i.remove());
   if (x.err) { chip.classList.add("pv-bad"); chip.title = `LaTeX: click to edit. It couldn't be drawn: ${x.err}`; return; }
+  placePreview(chip, x);
+  chip.classList.add("pv"); chip.title = "LaTeX: click to edit";
+}
+function placePreview(chip, x) {
+  chip.querySelectorAll("img").forEach(i => i.remove());
   // As big as on paper: the exam is 11pt, and the page's text is set at the size the chip's paragraph has, so a
   // point on paper is fontSize/11 px here. The picture is cropped to its ink (ox, tw: where it sat on the line), and
   // placed as on paper: centred if it was centred, else at its offset (moved in if the column is narrower).
@@ -2066,7 +2108,6 @@ function showPreview(chip, key, x) {
   let at = "margin: 0 auto";
   if (typeof x.ox === "number" && typeof x.tw === "number" && Math.abs(x.ox + x.w / 2 - x.tw / 2) > 3)
     at = `margin-left: max(0px, min(${Math.round(x.ox * pt)}px, 100% - ${W}px))`;
-  chip.classList.add("pv"); chip.title = "LaTeX: click to edit";
   chip.insertAdjacentHTML("beforeend", `<img alt="" src="data:image/png;base64,${x.png}" style="width:${W}px;${at}">`);
 }
 let pvQueued = false;
@@ -2196,6 +2237,7 @@ function paginate() {
   html.push(`<div class="pg-end" aria-hidden="true" contenteditable="false" style="height:${endH + PG_FOOT}px;padding-top:${endH}px"><div class="pg-foot">${no === 1 && cover ? "" : pgFoot({ no: page, of: pages })}</div></div>`);
   sheet.insertAdjacentHTML("beforeend", html.join(""));
   sheet.dataset.pages = pages; sheet.dataset.pgFrom = fresh ? "pdf" : "estimate";
+  sheet.classList.toggle("pg-busy", !fresh && !!(window.Lectern && window.Lectern.hosting && window.Lectern.texPages));
   PG.h = sheet.offsetHeight; PG.still = performance.now() + 300;
   askPages();
 }
@@ -2208,7 +2250,7 @@ function askPages() {
     const doc = ui.output === "guide" ? "guide" : "student", tex = marksTex(ui.version), key = `${doc}\n${tex}`;
     if (key === PG.asked) return;
     PG.asked = key;
-    window.Lectern.texPages(tex, doc).then(x => {
+    busy(window.Lectern.texPages(tex, doc)).then(x => {
       if (PG.asked !== key) return;   // something newer was asked for
       PG.exact = { doc, key, pages: x.pages, marks: new Map((x.marks || []).map(m => [m.id, m])) };
       schedulePaginate();
@@ -3231,6 +3273,8 @@ function openTex(chip, focus) {
   let timer = 0, undone = false;
   const apply = () => {   // the (hidden) chip follows the source, so the question's text has it
     timer = 0;
+    const was = PV_LAST.get(box._chip.dataset.src || "");
+    if (was && !PV_LAST.has(ta.value)) PV_LAST.set(ta.value, was);   // shown faded until the new source's picture is in
     const fresh = nodeFrom(rawChip(ta.value)); fresh.classList.add("editing-src");
     box._chip.replaceWith(fresh); box._chip = fresh;
     syncEd(rich);

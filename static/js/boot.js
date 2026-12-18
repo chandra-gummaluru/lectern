@@ -13,3 +13,10 @@ window.addEventListener("appinstalled", () => { window.LecternInstall.prompt = n
 if ("serviceWorker" in navigator && window.isSecureContext) {
   window.addEventListener("load", () => navigator.serviceWorker.register("/static/js/sw.js", { scope: "/" }).catch(() => {}));
 }
+
+// The sign-in form is on the page before Lectern's scripts have loaded. Sent before then, the browser would post
+// it itself and show an error page (405), with the password in that request. Hold it back, and auth.js sends it
+// as soon as it's ready.
+document.addEventListener("submit", e => {
+  if (e.target && e.target.id === "sp-form" && !e.target.onsubmit) { e.preventDefault(); window.LecternEarlySignIn = true; }
+}, true);

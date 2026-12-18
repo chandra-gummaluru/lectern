@@ -137,6 +137,8 @@ export function initSplash(onSignedIn) {
     } catch (x) { say(x.message); if (x.code === "bad-login") { $("#sp-pw").select(); } }
     finally { busy(go, false, "Sign in"); }
   };
+  // Signed in before this script had loaded (a slow connection): boot.js held the form back; send it now.
+  if (window.LecternEarlySignIn) { window.LecternEarlySignIn = false; form.requestSubmit(); }
 
   function codeStep() {
     showPanel(`<form id="sp-2fa" novalidate><div class="sp-form">

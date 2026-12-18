@@ -3,7 +3,9 @@
 Kept in its own module so blueprints can import it without going through the
 package __init__ (which would be circular).
 """
+import gzip
 import os
+import threading
 from urllib.parse import urlsplit
 
 from flask import Flask, jsonify, redirect, request
@@ -120,12 +122,62 @@ def _close_db(_exc=None):
     db.close()
 
 
+_GZ = {}                # (path, ETag) -> the compressed body, so each version is compressed once
+_GZ_LOCK = threading.Lock()
+_GZ_TYPES = ('text/', 'application/javascript', 'application/json', 'image/svg+xml')
+
+
+def _gzip(resp):
+    """Compress a script or style sheet for a browser that takes gzip. They go to Cloudflare through the
+    tunnel uncompressed otherwise (about 1.5 MB for the app and a builder, most of it text that shrinks ~5x)."""
+    if (resp.status_code != 200 or 'Content-Range' in resp.headers or 'Content-Encoding' in resp.headers
+            or 'gzip' not in (request.headers.get('Accept-Encoding') or '')
+            or not (resp.mimetype or '').startswith(_GZ_TYPES)):
+        return
+    resp.vary.add('Accept-Encoding')
+    key = (request.path, resp.headers.get('ETag') or '')
+    with _GZ_LOCK:
+        body = _GZ.get(key) if key[1] else None
+    if body is None:
+        resp.direct_passthrough = False
+        raw = resp.get_data()
+        if len(raw) < 1024:
+            return
+        body = gzip.compress(raw, 6)
+        if key[1]:
+            with _GZ_LOCK:
+                if len(_GZ) > 500:
+                    _GZ.clear()
+                _GZ[key] = body
+    if resp.direct_passthrough and hasattr(resp.response, 'close'):
+        resp.response.close()      # the file it would have sent (the compressed copy is used instead)
+    resp.direct_passthrough = False
+    resp.set_data(body)
+    resp.headers['Content-Encoding'] = 'gzip'
+    resp.headers['Content-Length'] = str(len(body))
+
+
+def _asset(path):
+    """Lectern's own static files and the builders' parts (/tools/<name>.css|.json|.js), not pages."""
+    return path.startswith('/static/') or (path.startswith('/tools/') and not path.endswith('.html'))
+
+
 @app.after_request
 def _headers(resp):
     h = resp.headers
     if (request.path or '').startswith('/api/'):
         # Sign-in responses carry secrets: never cache them anywhere.
         h['Cache-Control'] = 'no-store'
+    elif _asset(request.path or '') and request.method in ('GET', 'HEAD'):
+        # Lectern's own code and styles (and the builders' parts): kept by the browser, but checked with the
+        # server each time (a 304 when unchanged), so a new version shows straight away and an unchanged one
+        # isn't downloaded again. Downloading ~1.5 MB of scripts on every visit was most of the blank wait.
+        h['Cache-Control'] = 'no-cache'
+        h.pop('Pragma', None); h.pop('Expires', None)
+        if resp.status_code == 200 and not resp.direct_passthrough and not resp.headers.get('ETag'):
+            resp.add_etag()
+            resp.make_conditional(request)
+        _gzip(resp)
     elif not (request.path or '').startswith('/p/'):
         h['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
         h['Pragma'] = 'no-cache'

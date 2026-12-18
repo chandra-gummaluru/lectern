@@ -16,6 +16,10 @@
     <link rel="stylesheet" href="/static/css/splash.css">
     <link rel="stylesheet" href="/static/css/shell.css">
     <script src="/static/js/boot.js"></script>
+    <link rel="modulepreload" href="/static/js/lectern.js">
+{%- for m in modules %}
+    <link rel="modulepreload" href="/static/js/{{ m }}">
+{%- endfor %}
 </head>
 <body>
     <!-- ── Splash: one family with Beamer+ and Test Mail (serif wordmark, institution, a live preview,
@@ -125,7 +129,7 @@
             <span class="lt-status" id="lt-status"></span>
             <span class="lt-acct-wrap"><button type="button" class="lt-acct" id="lt-acct" aria-haspopup="menu" aria-expanded="false"></button></span>
         </header>
-        <main class="lt-page" id="lt-page"></main>
+        <main class="lt-page" id="lt-page"><div class="lt-loading">Loading…</div></main>
         <div class="lt-tools" id="lt-tools"></div>
     </div>
     <div id="lt-modal-root"></div>

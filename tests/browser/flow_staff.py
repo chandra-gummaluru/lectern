@@ -53,14 +53,14 @@ def main():
         sp.click("[data-new]"); sp.wait_for_timeout(500)
         sp.screenshot(path=f"{OUT}/st02-new-post.png")
         print("2 staff: Add a Post opens")
-        # 3. Owner: the team list (role pills before names; Send Invite as a button)
+        # 3. Owner: the team list (role pills on the right; Send Invite as a button)
         op = page("chandra@utoronto.ca", "#/csc258/f26")
         op.evaluate("fetch('/api/teams/chandra/csc258/f26/add', {method:'POST', credentials:'same-origin', headers:{'X-Lectern':'1','Content-Type':'application/json'}, body: JSON.stringify({email:'yang@mail.utoronto.ca', role:'ta', name:'Yang Xu', send:false})}).then(r=>r.status)")
         op.reload(); op.wait_for_selector(".lt-team-list .lt-user")
         op.locator(".lt-team-list").scroll_into_view_if_needed(); op.wait_for_timeout(500)
         op.locator(".lt-team-list").screenshot(path=f"{OUT}/st03-team.png")
         assert op.locator(".lt-team-list [data-send].lt-btn svg").count() == 1
-        print("3 team list: pills before names; Send Invite button")
+        print("3 team list: role pills; Send Invite button")
         # 4. Accommodations: by evaluation and by decision
         op.evaluate("location.hash = '#/csc258/f26/accommodations'"); op.wait_for_selector("#acc-ev")
         def n(): return op.locator("#lt-acc [data-req]").count()

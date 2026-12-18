@@ -415,8 +415,6 @@ blockquote.lt-req-body { padding: 10px 14px; border-radius: 8px; background: var
 .lt-part.lt-team .lt-team-body > .lt-part-text { padding: 0; flex: none; }
 .lt-team-list, .lt-groups, .lt-st-head + .lt-hint { margin-top: 12px; }   /* the list (or its empty box) under a card's text, the same gap in each card */
 .lt-team-list .lt-orow-r { display: inline-flex; align-items: center; gap: 12px; }
-/* A request's status, before the student's name. */
-.lt-rq-row .kit-row-t > .kit-pill { margin-right: 8px; vertical-align: 3px; }
 .lt-team-list .lt-filter { height: 32px; }
 .lt-team-add { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
 .lt-team-add input { flex: 1 1 220px; min-width: 0; height: 38px; padding: 0 11px; border-radius: 9px; border: 1px solid var(--home-line-2); background: var(--home-card); color: var(--home-ink); font: 14px var(--font-ui); box-sizing: border-box; }

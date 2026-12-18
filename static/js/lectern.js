@@ -1241,11 +1241,12 @@ async function teamPart(c, t) {
   const roleSel = p => roleSeg(p.role, `data-role="${p.id}"`, `Role for ${p.email}`);
   box.innerHTML = `<div class="lt-st-head"><p class="lt-part-text">${lead ? "Coordinators do everything here (the team too). Instructors add and change their sections' activities and announcements. TAs enter marks for every student and decide remark requests. Staff decide accommodation requests and edit the calendar." : "The people who work on this offering."}</p></div>
     <div class="lt-olist lt-team-list kit-list"><div class="kit-count"><span>${d.people.length} member${d.people.length === 1 ? "" : "s"}${d.invites.length ? ` · ${d.invites.length} not joined yet` : ""}</span>${lead || d.you === "ta" ? `<div class="kit-tools">${lead && toSend ? `<button type="button" class="lt-btn" id="lt-team-sendall" title="Email an invitation to everyone not invited yet, or whose invitation expired">${ICON.mail}Send All Invites (${toSend})</button>` : ""}<button type="button" class="lt-btn" id="lt-team-ddah" title="${lead ? "Each TA's Description of Duties and Allocation of Hours: for TAPP, or to print" : "Your Description of Duties and Allocation of Hours"}">${DDAH_ICON}${lead ? "DDAHs" : "My DDAH"}</button>${lead ? `<button type="button" class="lt-btn add" id="lt-team-new">${ICON.plus}Add a Team Member</button>` : ""}</div>` : ""}</div>${d.people.map(p => `<div class="lt-orow lt-user">${Kit.avatar(p.name || p.email, p.role)}
-        <button type="button" class="lt-user-who lt-user-open" data-person="${p.id}" title="${lead && p.role !== "owner" ? "Their role, the sections they run, office hours and contact details" : "Their sections, office hours and contact details"}"><b>${esc(p.name || p.email)}${p.id === d.me ? " (you)" : ""}</b><span>${esc(ROLE_NAME[p.role] || p.role)} · ${esc(p.email)}</span></button>
+        <button type="button" class="lt-user-who lt-user-open" data-person="${p.id}" title="${lead && p.role !== "owner" ? "Their role, the sections they run, office hours and contact details" : "Their sections, office hours and contact details"}"><b>${esc(p.name || p.email)}${p.id === d.me ? " (you)" : ""}</b><span>${esc(p.email)}</span></button>
+        <span class="lt-orow-r">${p.role === "owner" ? Kit.pill("Owner", "yes") : Kit.pill(ROLE_NAME[p.role], p.role === "ta" || p.role === "staff" ? "grey" : "")}</span>
       </div>`).join("")}
       ${d.invites.map(i => `<div class="lt-orow lt-user lt-user-waiting">${Kit.avatar(i.name || i.email)}
-        <button type="button" class="lt-user-who lt-user-open" data-person="${esc(i.id)}" title="Their role, the sections they run, office hours and DDAH: set them up before they join"><b>${esc(i.name || i.email)}</b><span>${esc(ROLE_NAME[i.role] || i.role)} · ${i.name ? `${esc(i.email)} · ` : ""}${esc(inviteState(i))}</span></button>
-        ${lead ? `<span class="lt-orow-r"><button type="button" class="lt-btn sc-sm" data-send="${esc(i.id)}">${ICON.mail}${i.sent ? "Send Again" : "Send Invite"}</button></span>` : ""}</div>`).join("")}</div>
+        <button type="button" class="lt-user-who lt-user-open" data-person="${esc(i.id)}" title="Their role, the sections they run, office hours and DDAH: set them up before they join"><b>${esc(i.name || i.email)}</b><span>${i.name ? `${esc(i.email)} · ` : ""}${esc(inviteState(i))}</span></button>
+        <span class="lt-orow-r">${lead ? `<button type="button" class="lt-btn sc-sm" data-send="${esc(i.id)}">${ICON.mail}${i.sent ? "Send Again" : "Send Invite"}</button>` : ""}${Kit.pill(ROLE_NAME[i.role] || i.role, "grey")}</span></div>`).join("")}</div>
     ${lead ? `<div id="lt-team-msg"></div>` : ""}`;
   const again = () => teamPart(c, t);
   const call = async (what, body) => { try { await Auth.api(`${base}/${what}`, body); return true; } catch (e) { toast(e.message); again(); return false; } };
@@ -1526,15 +1527,15 @@ async function accomPage(c, t, q = "", k = "") {
   const lastWord = r => r.status === "pending" ? "Waiting for a decision" : `${STATUS[r.status]}${r.decidedBy ? ` by ${r.decidedBy}` : ""}${r.decided ? ` · ${fmtStamp(r.decided)}` : ""}${(r.history || []).length ? ` · changed ${r.history.length} time${r.history.length > 1 ? "s" : ""}` : ""}`;
   // A request, in the Item Head style (docs/ui-patterns.md): what it is by a small icon, "Last, First / Evaluation",
   // the student's line; the status on the right; what they asked, and the last word on it.
-  // A request as a row: the student's face, its status (a pill) then their name / the evaluation, what they asked
-  // and when, and who decided it (the status itself is only in the pill).
+  // A request as a row: the student's face, their name / the evaluation, what kind of request and when, who
+  // decided it; its status, a pill on the right (only there).
   const decidedLine = r => [r.decidedBy ? `Decided by ${r.decidedBy}` : "", r.decided ? fmtStamp(r.decided) : "", (r.history || []).length ? `changed ${r.history.length} time${r.history.length > 1 ? "s" : ""}` : ""].filter(Boolean).join(" · ");
   const reqRow = r => `<div class="kit-row lt-rq-row st-${esc(r.status)}" data-req="${esc(r.id)}" role="button" tabindex="0">
       ${Kit.avatar([r.last, r.first].filter(Boolean).join(", ") || r.student)}
-      <div class="kit-row-main"><div class="kit-row-t">${Kit.pill(STATUS[r.status] || r.status, r.status === "approved" ? "yes" : r.status === "rejected" ? "grey" : "")}${esc([r.last, r.first].filter(Boolean).join(", "))}<span class="of"> / ${esc(r.evalName)}</span></div>
-        <div class="kit-row-m">${esc([r.type === "remark" ? plainOf(r.details) : r.kind === "standard" ? `Standard accommodation: ${r.standard}` : r.kind === "sitting" ? r.sittingText : `${KIND(r)}${plainOf(r.details) ? `: ${plainOf(r.details)}` : ""}`, `Asked ${fmtStamp(r.submitted)}`].filter(Boolean).join(" · "))}</div>
+      <div class="kit-row-main"><div class="kit-row-t">${esc([r.last, r.first].filter(Boolean).join(", "))}<span class="of"> / ${esc(r.evalName)}</span></div>
+        <div class="kit-row-m">${esc(`${KIND(r)} ${r.addedBy ? "added" : "requested"} · ${fmtStamp(r.submitted)}`)}</div>
         ${r.status === "pending" || !decidedLine(r) ? "" : `<div class="kit-row-m lt-rq-last">${esc(decidedLine(r))}</div>`}</div>
-      <div class="kit-row-r">${r.unread ? Kit.pill("New Reply", "yes") : ""}</div></div>`;
+      <div class="kit-row-r">${r.unread ? Kit.pill("New Reply", "yes") : ""}${Kit.pill(STATUS[r.status] || r.status, r.status === "approved" ? "yes" : r.status === "rejected" ? "grey" : "")}</div></div>`;
   const reqCard = r => `<article class="lx-row lt-req lt-req-item hd-row st-${esc(r.status)}" data-req="${esc(r.id)}" role="button" tabindex="0" title="Open this request">
       <div class="lx-main hd-main"><div class="lt-rq-head">
         <span class="lt-rq-ic" aria-hidden="true">${r.type === "remark" ? ICON.evals : ICON.accom}</span><p class="lx-kind">${r.unread ? `<span class="lt-new">New reply</span>` : ""}${r.type === "remark" ? "Remark Request" : "Accommodation Request"}</p>

@@ -4,7 +4,7 @@
      Tunnel, nginx); its port; the institution under the wordmark.
   2. Email (optional): an SMTP login, and a test email.
   3. Writes .env beside app.py (readable only by you; the old one is kept as .env.bak).
-  4. An admin for the admin panel (/admin), with its two-factor app, if there isn't one yet.
+  4. The first admin (a Lectern account marked admin, or an invitation that makes one), if there isn't one yet.
   5. Checks that Lectern answers the way visitors will reach it (through the tunnel or proxy).
 
 Run it again any time: it starts from the current settings, and Enter keeps each one.
@@ -207,16 +207,16 @@ def test_email(env):
 
 
 def admin(env):
-    """The admin panel's admin (an account of its own, added only here, on the server)."""
+    """The first admin: a Lectern account marked admin (Lectern settings, in its account menu)."""
     from . import db
     from .cli import add_admin
-    heading("4. An admin for the admin panel")
-    say(f"The admin panel ({env['LECTERN_APP_URL']}admin) is where you invite people and look after accounts.\n"
-        "Its admins are separate from Lectern accounts, and are added only here, on the server.")
-    admins = [r["email"] for r in db.all_("SELECT email FROM admins WHERE disabled = 0")]
+    heading("4. An admin")
+    say("Admins invite people to Lectern and look after accounts, in Lectern settings (in the account menu).\n"
+        "An admin is a Lectern account marked admin: the first is marked here, on the server.")
+    admins = [r["email"] for r in db.all_("SELECT email FROM users WHERE is_admin = 1")]
     if admins:
         say(f"Admins: {', '.join(admins)}.")
-        if not yes("Add another admin (or replace one's password and two-factor app)", False):
+        if not yes("Make another account an admin", False):
             return
     add_admin(ask("Admin's email"), out=say)
 
@@ -278,8 +278,8 @@ Point your tunnel or proxy at it. For a Cloudflare Tunnel, in cloudflared's conf
 (and a DNS route: cloudflared tunnel route dns <tunnel name> {p.hostname}). For nginx:
 proxy_pass http://127.0.0.1:{port}; with proxy_set_header X-Forwarded-Proto $scheme;
 and proxy_set_header X-Forwarded-For $remote_addr;""")
-    say(f"\nThen sign in to the admin panel at {env['LECTERN_APP_URL']}admin and invite people (yourself too, for\n"
-        f"your own Lectern account). Email can be set up there as well.")
+    say(f"\nThen sign in at {env['LECTERN_APP_URL']}, turn on two-factor sign-in (Your account), and invite people\n"
+        f"from Lectern settings, in the account menu. Email can be set up there as well.")
     say(f"Add more admins any time: python app.py admin them@example.com\n"
         f"Back up {os.environ.get('LECTERN_DATA_DIR') or os.path.join(BASE_PATH, 'data')} (secret.key included).")
 

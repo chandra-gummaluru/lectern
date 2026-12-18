@@ -28,7 +28,7 @@ CREATE TABLE IF NOT EXISTS users (
   totp_secret   TEXT,                          -- encrypted (AES-GCM with the server key); NULL: no 2FA
   totp_pending  TEXT,                          -- encrypted: a secret being set up, not yet confirmed
   totp_step     INTEGER NOT NULL DEFAULT 0,    -- the last time step used (a code works once)
-  is_admin      INTEGER NOT NULL DEFAULT 0,    -- no longer used: admins have their own accounts (admins table)
+  is_admin      INTEGER NOT NULL DEFAULT 0,    -- opens Lectern settings (admin.py); set on the server (cli.py) or by an admin
   disabled      INTEGER NOT NULL DEFAULT 0,
   failed        INTEGER NOT NULL DEFAULT 0,    -- wrong passwords / codes in a row
   locked_until  REAL NOT NULL DEFAULT 0,
@@ -60,7 +60,7 @@ CREATE INDEX IF NOT EXISTS recovery_user ON recovery_codes(user_id);
 CREATE TABLE IF NOT EXISTS invites (
   token_hash TEXT PRIMARY KEY,
   email      TEXT NOT NULL,
-  is_admin   INTEGER NOT NULL DEFAULT 0,
+  is_admin   INTEGER NOT NULL DEFAULT 0,       -- the account it makes is an admin's (made only on the server: cli.py)
   created_by INTEGER,
   created    REAL NOT NULL,
   expires    REAL NOT NULL,
@@ -76,7 +76,7 @@ CREATE TABLE IF NOT EXISTS members (          -- teaching teams: who else works 
   PRIMARY KEY (owner_id, offering, user_id)
 );
 CREATE INDEX IF NOT EXISTS members_user ON members(user_id);
-CREATE TABLE IF NOT EXISTS admins (           -- the admin panel's own accounts: added only from the terminal
+CREATE TABLE IF NOT EXISTS admins (           -- no longer used: until Dec 2026, the admin panel's own accounts (now users.is_admin)
   id           INTEGER PRIMARY KEY,
   email        TEXT NOT NULL UNIQUE,
   name         TEXT NOT NULL DEFAULT '',
@@ -113,7 +113,7 @@ CREATE TABLE IF NOT EXISTS team_invites (     -- someone asked to join a team: t
   sent       REAL NOT NULL DEFAULT 0            -- when the link was last emailed (0: added, not invited yet)
 );
 CREATE INDEX IF NOT EXISTS team_invites_offering ON team_invites(owner_id, offering);
-CREATE TABLE IF NOT EXISTS settings (         -- set in the admin panel (email): over the .env's
+CREATE TABLE IF NOT EXISTS settings (         -- set in Lectern settings (email): over the .env's
   key   TEXT PRIMARY KEY,
   value TEXT NOT NULL
 );
@@ -438,6 +438,14 @@ def _migrate(c):
     if not c.execute("SELECT 1 FROM settings WHERE key = 'invites-v2'").fetchone():
         c.execute("UPDATE team_invites SET sent = created WHERE sent = 0")
         c.execute("INSERT INTO settings (key, value) VALUES ('invites-v2', '1')")
+    # Admins in Lectern (admin.py): each admin panel account (admins table) becomes the admin flag on the Lectern account
+    # with its email. Old values of the flag (from before the admin panel had its own accounts) don't count.
+    if not c.execute("SELECT 1 FROM settings WHERE key = 'admins-in-lectern'").fetchone():
+        c.execute("UPDATE users SET is_admin = 0")
+        c.execute("UPDATE invites SET is_admin = 0")
+        c.execute("UPDATE users SET is_admin = 1 WHERE email IN (SELECT email FROM admins WHERE disabled = 0)")
+        c.execute("DELETE FROM admin_sessions")
+        c.execute("INSERT INTO settings (key, value) VALUES ('admins-in-lectern', '1')")
     c.execute("UPDATE team_invites SET pid = 'i' || substr(token_hash, 1, 12) WHERE pid IS NULL OR pid = ''")
     c.execute("CREATE UNIQUE INDEX IF NOT EXISTS team_invites_pid ON team_invites(pid)")
 

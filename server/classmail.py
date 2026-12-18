@@ -8,7 +8,7 @@ it went.
 
 An offering can have its own SMTP settings (its own From, e.g. "CSC258 <csc258@…>"). They're kept here
 on the server, not in the gradebook (TAs can read that), with the password encrypted with the server's
-key and never sent back to the browser. Without them, the admin panel's (or .env's) are used. They're
+key and never sent back to the browser. Without them, Lectern settings' (or .env's) are used. They're
 also used for the offering's accommodation emails.
 
   GET  /api/mail/<owner>/<course>/<term>            who'd get it, the settings in use, recent sends   instructors

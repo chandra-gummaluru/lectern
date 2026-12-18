@@ -1,48 +1,32 @@
-/* The admin panel (/admin): signing in (email, password and a two-factor code), then invitations,
-   accounts (and deleting them), email settings, and the other admins. Its own session, separate from Lectern's.
-   Admins are added only on the server: python app.py admin you@example.com */
-import { wireShow, secureHere } from "./auth.js";
-import { enhanceSelects } from "./select.js";
-enhanceSelects();   // every dropdown drawn as the About picker
+/* Lectern settings (#/settings), for Lectern's admins (accounts marked admin: server/admin.py): invitations,
+   accounts (and deleting them), the admins, and how Lectern's emails go out. Two-factor sign-in has to be on;
+   turning something off, deleting it or making someone an admin asks for your password again.
+   (Until December 2026 this was the admin panel at /admin, with accounts and a sign-in of its own.) */
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const when = t => t ? new Date(t * 1000).toLocaleString("en-CA", { month: "short", day: "numeric", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: false }) : "never";
 const day = t => t ? new Date(t * 1000).toLocaleDateString("en-CA", { month: "short", day: "numeric", year: "numeric" }) : "";
 
-class ApiError extends Error { constructor(status, msg, code) { super(msg); this.status = status; this.code = code; } }
-async function api(path, body, { form } = {}) {
-  let res, data = {};
-  try {
-    res = await fetch(path, {
-      method: body === undefined ? "GET" : "POST", credentials: "same-origin", cache: "no-store",
-      headers: { "X-Lectern": "1", ...(body !== undefined && !form ? { "Content-Type": "application/json" } : {}) },
-      body: body === undefined ? undefined : form ? body : JSON.stringify(body),
-    });
-  } catch (_) { throw new ApiError(0, "Couldn't reach Lectern's server."); }
-  try { data = await res.json(); } catch (_) {}
-  if (res.status === 401 && data.code === "signed-out") { showSignIn(data.error); throw new ApiError(401, data.error, "signed-out"); }
-  if (!res.ok) throw new ApiError(res.status, data.error || `Something went wrong (${res.status}).`, data.code);
-  return data;
+let api, modal, toast, me, here, page, draw;   // set by settingsPage
+
+export function settingsPage(ctx) {
+  ({ api, modal, toast } = ctx);
+  me = ctx.me();
+  here = ctx.here;
+  ctx.pageHTML(`<div class="lt-in lt-account" id="lxa-page"><div class="lt-loading">Reading accounts…</div></div>`);
+  page = $("#lxa-page");
+  draw = () => drawPanel().catch(x => { if (here()) page.innerHTML = `<h1>Lectern settings</h1><p class="lt-note err">${esc(x.message)}</p>`; });
+  if (!me.admin) { page.innerHTML = `<h1>Lectern settings</h1><p class="lt-note">Only Lectern's admins can open these.</p>`; return; }
+  if (!me.twoFactor) return needTwoFactor(ctx);
+  draw();
+}
+function needTwoFactor(ctx) {
+  page.innerHTML = `<h1>Lectern settings</h1><p class="lt-note">Turn on <b>two-factor sign-in</b> first: Lectern settings can invite people, turn accounts off and delete them, so they need it.
+    <button type="button" class="lt-link" id="lxa-2fa">Your account</button></p>`;
+  $("#lxa-2fa").onclick = ctx.openAccount;
 }
 
-function toast(msg) {
-  const root = $("#lt-toast-root"); root.className = "lt-toasts";
-  const el = document.createElement("div"); el.className = "lt-toast"; el.textContent = msg; root.append(el);
-  setTimeout(() => el.remove(), 4200);
-}
-function modal(html, onReady) {
-  const bg = document.createElement("div");
-  bg.className = "lt-modal-bg";
-  bg.innerHTML = `<div class="lt-modal" role="dialog" aria-modal="true">${html}</div>`;
-  $("#lt-modal-root").append(bg);
-  const m = bg.firstElementChild, close = () => { bg.remove(); document.removeEventListener("keydown", onKey, true); };
-  const onKey = e => { if (e.key === "Escape") close(); };
-  document.addEventListener("keydown", onKey, true);
-  bg.addEventListener("mousedown", e => { if (e.target === bg) close(); });
-  onReady(m, close);
-  const first = m.querySelector("input, .primary"); if (first) first.focus();
-}
 // Turning something off: the admin's password again.
 function withPassword(title, text, label, run, kind = "lt-btn-danger") {
   modal(`<h2>${esc(title)}</h2><form novalidate><p>${text}</p><div class="lt-form">
@@ -57,83 +41,14 @@ function withPassword(title, text, label, run, kind = "lt-btn-danger") {
   });
 }
 
-// ── Signing in ───────────────────────────────────────────────────────
-function step(n) {
-  $("#lxa-step1").hidden = n !== 1; $("#lxa-step2").hidden = n !== 2;
-  setTimeout(() => (n === 1 ? ($("#lxa-email").value ? $("#lxa-pw") : $("#lxa-email")) : $("#lxa-code")).focus(), 0);
-}
-function say(msg) { const st = $("#lxa-status"); st.className = `sp-hint${msg ? " is-error" : ""}`; st.textContent = msg; }
-function showSignIn(msg = "") {
-  $("#lxa-app").hidden = true; $("#lxa-signin").hidden = false;
-  document.body.className = "lt-on-splash";
-  say(msg); step(1);
-}
-wireShow($("#lxa-form"));
-$("#lxa-back").onclick = () => { $("#lxa-code").value = ""; say(""); step(1); };
-// Step 1 only asks; nothing is sent until there's a code too, so the server checks all three together
-// (and a password on its own never gets a yes or no).
-$("#lxa-form").onsubmit = async e => {
-  e.preventDefault();
-  if (!secureHere()) return say("This page isn't secure (no HTTPS), so it won't send your password.");
-  const email = $("#lxa-email").value.trim(), password = $("#lxa-pw").value;
-  if (!$("#lxa-step1").hidden) {
-    if (!email || !password) return say("Enter your email and password.");
-    say(""); return step(2);
-  }
-  const code = $("#lxa-code").value.replace(/\s+/g, "");
-  if (!/^\d{6}$/.test(code)) return say("Enter the 6-digit code from your authenticator app.");
-  const go = $("#lxa-go2"); go.disabled = true; go.textContent = "Signing in…"; say("");
-  try {
-    const d = await api("/api/admin/login", { email, password, code });
-    $("#lxa-pw").value = ""; $("#lxa-code").value = "";
-    start(d.admin);
-  } catch (x) {
-    say(x.message); $("#lxa-code").value = "";
-    if (x.code === "bad-login" || x.code === "disabled") { $("#lxa-pw").value = ""; step(1); } else step(2);
-  }
-  finally { go.disabled = false; go.textContent = "Continue"; }
-};
-// The account menu, as in Lectern: who's signed in, and Sign out.
-const USER_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>';
-const CHEV = '<svg class="lt-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
-let acctMenu = null;
-function closeAcct() { if (acctMenu) { acctMenu.remove(); acctMenu = null; $("#lxa-acct").setAttribute("aria-expanded", "false"); } }
-$("#lxa-acct").onclick = e => {
-  e.stopPropagation();
-  if (acctMenu) return closeAcct();
-  acctMenu = document.createElement("div");
-  acctMenu.className = "lt-menu"; acctMenu.setAttribute("role", "menu");
-  acctMenu.innerHTML = `<p>Signed in as <b>${esc(me && (me.name || me.email))}</b><br><span class="lt-menu-sub">${esc(me && me.email)}</span></p><hr>
-       <button type="button" role="menuitem" data-m="out">Sign out</button>`;
-  $("#lxa-acct").after(acctMenu);
-  $("#lxa-acct").setAttribute("aria-expanded", "true");
-  acctMenu.onclick = async ev => {
-    if (!ev.target.closest("[data-m=out]")) return;
-    closeAcct();
-    try { await api("/api/admin/logout", {}); } catch (_) {}
-    location.replace("/admin");
-  };
-};
-document.addEventListener("click", e => { if (acctMenu && !acctMenu.contains(e.target)) closeAcct(); });
-document.addEventListener("keydown", e => { if (e.key === "Escape") closeAcct(); });
-
-let me = null;
-function start(admin) {
-  me = admin;
-  $("#lxa-signin").hidden = true; $("#lxa-app").hidden = false;
-  document.body.className = "lt-on-app lt-on-page";
-  $("#lxa-acct").innerHTML = `${USER_SVG}<span>${esc(admin.name || admin.email)}</span>${CHEV}`;
-  draw();
-}
-
 // ── The panel ────────────────────────────────────────────────────────
-async function draw() {
-  const page = $("#lxa-page");
-  let d;
-  try { d = await api("/api/admin/overview"); } catch (x) { if (x.code !== "signed-out") page.innerHTML = `<div class="lt-in"><p class="lt-note err">${esc(x.message)}</p></div>`; return; }
-  page.innerHTML = `<div class="lt-in lt-account">
-    <h1>Admin</h1>
-    ${d.email ? "" : `<p class="lt-lede"><b>Email isn't set up</b>, so you'll get invitation links to send yourself: set it up under <a href="#lxa-mail">Email</a>.</p>`}
+async function drawPanel() {
+  const d = await api("/api/admin/overview");
+  if (!here()) return;
+  const admins = d.users.filter(u => u.admin);
+  page.innerHTML = `
+    <h1>Lectern settings</h1>
+    ${d.email ? "" : `<p class="lt-lede"><b>Email isn't set up</b>, so you'll get invitation links to send yourself: set it up under <button type="button" class="lt-link" id="lxa-to-mail">Email</button>.</p>`}
 
     <div class="lt-three lt-off-parts">
     <section class="lt-part lt-wide lt-team" id="lxa-accounts">
@@ -144,10 +59,10 @@ async function draw() {
     <div class="lt-st-bar"><p class="lt-part-text lt-st-count">${d.users.length ? `${d.users.length} account${d.users.length === 1 ? "" : "s"}` : "No accounts yet."}${d.invites.length ? ` · ${d.invites.length} invited` : ""}</p></div>
     ${d.users.length || d.invites.length ? `<div class="lt-olist lxa-users">${d.invites.map(i => `<div class="lt-orow lt-user">
       <div class="lt-user-who"><b>${esc(i.email)}</b><span>Invited ${esc(day(i.created))} · <em>the link works until ${esc(day(i.expires))}</em></span></div>
-      <span class="lt-tags"><span class="lt-tag dim">Invited</span></span>
+      <span class="lt-tags"><span class="lt-tag dim">Invited</span>${i.admin ? `<span class="lt-tag ok">Admin</span>` : ""}</span>
       <span class="lt-orow-r"><button type="button" class="lt-link" data-revoke="${esc(i.id)}">Cancel</button></span></div>`).join("")}${d.users.map(u => `<div class="lt-orow lt-user">
-      <div class="lt-user-who"><b>${esc(u.name || u.email)}</b><span>${esc(u.email)} · <a href="${esc(u.site)}" target="_blank" rel="noopener">${esc(u.handle)}</a> · last sign-in ${esc(when(u.lastLogin))}</span></div>
-      <span class="lt-tags">${u.twoFactor ? `<span class="lt-tag ok">2FA</span>` : `<span class="lt-tag dim">No 2FA</span>`}${u.teams ? `<span class="lt-tag dim">On ${u.teams} team${u.teams === 1 ? "" : "s"}</span>` : ""}${u.disabled ? `<span class="lt-tag bad">Off</span>` : ""}${u.locked ? `<span class="lt-tag bad">Waiting (wrong passwords)</span>` : ""}</span>
+      <div class="lt-user-who"><b>${esc(u.name || u.email)}${u.id === d.me ? " (you)" : ""}</b><span>${esc(u.email)} · <a href="${esc(u.site)}" target="_blank" rel="noopener">${esc(u.handle)}</a> · last sign-in ${esc(when(u.lastLogin))}</span></div>
+      <span class="lt-tags">${u.admin ? `<span class="lt-tag ok">Admin</span>` : ""}${u.twoFactor ? `<span class="lt-tag ok">2FA</span>` : `<span class="lt-tag dim">No 2FA</span>`}${u.teams ? `<span class="lt-tag dim">On ${u.teams} team${u.teams === 1 ? "" : "s"}</span>` : ""}${u.disabled ? `<span class="lt-tag bad">Off</span>` : ""}${u.locked ? `<span class="lt-tag bad">Waiting (wrong passwords)</span>` : ""}</span>
       <span class="lt-orow-r lxa-more-wrap"><button type="button" class="lxa-more" data-more="${u.id}" aria-haspopup="menu" aria-expanded="false" aria-label="Manage ${esc(u.email)}" title="Manage">${DOTS}</button></span></div>`).join("")}</div>` : ""}
       </div>
     </section>
@@ -161,26 +76,21 @@ async function draw() {
     <section class="lt-part lt-wide lt-team" id="lxa-admins">
       <div class="lt-part-head">${I.lock}<h2>Admins</h2></div>
       <div class="lt-team-body">
-    <div class="lt-st-head"><p class="lt-part-text">Who can sign in to this panel. It has its own sign-in, separate from Lectern accounts. Admins are added on the server: <code>python app.py admin them@example.com</code></p></div>
-    <div class="lt-olist lxa-admin-list">${d.admins.map(a => `<div class="lt-orow lt-user">
+    <div class="lt-st-head"><p class="lt-part-text">Who can open Lectern settings. To make someone an admin, open the ⋯ menu on their account above. On the server: <code>python app.py admin them@example.com</code></p></div>
+    <div class="lt-olist lxa-admin-list">${admins.map(a => `<div class="lt-orow lt-user">
       <div class="lt-user-who"><b>${esc(a.name || a.email)}${a.id === d.me ? " (you)" : ""}</b><span>${esc(a.email)} · last sign-in ${esc(when(a.lastLogin))}</span></div>
-      <span class="lt-tags">${a.disabled ? `<span class="lt-tag bad">Off</span>` : ""}</span>
-      <span class="lt-orow-r lxa-acts">${a.id === d.me ? "" : a.disabled ? `<button type="button" class="lt-link" data-a="${a.id}" data-act="enable">Turn on</button>` : `<button type="button" class="lt-link lt-del" data-a="${a.id}" data-act="disable">Turn off</button>`}</span>
+      <span class="lt-tags">${a.twoFactor ? "" : `<span class="lt-tag dim">No 2FA: can't open settings</span>`}${a.disabled ? `<span class="lt-tag bad">Off</span>` : ""}</span>
+      <span class="lt-orow-r lxa-acts">${a.id === d.me ? "" : `<button type="button" class="lt-link lt-del" data-unadmin="${a.id}">Stop Being an Admin</button>`}</span>
     </div>`).join("")}</div>
       </div>
     </section>
-    </div>
-  </div>`;
+    </div>`;
 
   $("#lxa-invite").onclick = () => inviteDialog(d.email);
+  const toMail = $("#lxa-to-mail"); if (toMail) toMail.onclick = () => $("#lxa-email").scrollIntoView({ behavior: "smooth", block: "start" });   // (not a #link: Lectern's pages are its addresses)
   page.querySelectorAll("[data-revoke]").forEach(b => { b.onclick = async () => { await api("/api/admin/invites/revoke", { id: b.dataset.revoke }); draw(); }; });
-  page.querySelectorAll("[data-more]").forEach(b => { b.onclick = e => { e.stopPropagation(); userMenu(b, d.users.find(x => x.id === Number(b.dataset.more))); }; });
-  page.querySelectorAll("[data-a]").forEach(b => {
-    b.onclick = async () => {
-      const a = d.admins.find(x => x.id === Number(b.dataset.a)), act = b.dataset.act, go = password => api(`/api/admin/admins/${a.id}`, { action: act, password });
-      withPassword(act === "disable" ? "Turn this admin off?" : "Turn this admin back on?", `${esc(a.email)}${act === "disable" ? " is signed out and can't sign in to the admin panel." : " can sign in to the admin panel again."}`, act === "disable" ? "Turn off" : "Turn on", go);
-    };
-  });
+  page.querySelectorAll("[data-more]").forEach(b => { b.onclick = e => { e.stopPropagation(); userMenu(b, d.users.find(x => x.id === Number(b.dataset.more)), d.me); }; });
+  page.querySelectorAll("[data-unadmin]").forEach(b => { b.onclick = () => userAct(d.users.find(x => x.id === Number(b.dataset.unadmin)), "remove-admin"); });
   drawEmail();
 }
 
@@ -226,19 +136,21 @@ let openMenu = null;
 function closeUserMenu() { if (openMenu) { openMenu.btn.setAttribute("aria-expanded", "false"); openMenu.el.remove(); openMenu = null; } }
 document.addEventListener("click", closeUserMenu);
 document.addEventListener("keydown", e => { if (e.key === "Escape" && openMenu) { const b = openMenu.btn; closeUserMenu(); b.focus(); } });
-function userMenu(btn, u) {
+function userMenu(btn, u, self) {
   const again = openMenu && openMenu.btn === btn;
   closeUserMenu();
   if (again) return;
   const el = document.createElement("div");
   el.className = "lt-menu lxa-menu"; el.setAttribute("role", "menu");
   const item = (act, label, cls = "") => `<button type="button" role="menuitem" data-act="${act}"${cls ? ` class="${cls}"` : ""}>${label}</button>`;
+  const mine = u.id === self;   // your own: only signing out (the rest is another admin's to do)
   el.innerHTML = `<p><b>${esc(u.name || u.email)}</b><br><span class="lt-menu-sub">${esc(u.email)}</span></p><hr>
-    ${item("sign-out", "Sign out everywhere")}
+    ${item("sign-out", mine ? "Sign out everywhere (you too)" : "Sign out everywhere")}
     ${u.locked ? item("unlock", "Let them try again") : ""}
-    ${u.twoFactor ? item("reset-2fa", "Turn off two-factor sign-in") : ""}
-    ${u.disabled ? item("enable", "Turn account on") : item("disable", "Turn account off")}<hr>
-    ${item("delete", "Delete account…", "lxa-danger")}`;
+    ${!mine && u.twoFactor ? item("reset-2fa", "Turn off two-factor sign-in") : ""}
+    ${mine ? "" : u.disabled ? item("enable", "Turn account on") : item("disable", "Turn account off")}
+    ${mine ? "" : u.admin ? item("remove-admin", "Stop being an admin") : item("make-admin", "Make an admin")}
+    ${mine ? "" : `<hr>${item("delete", "Delete account…", "lxa-danger")}`}`;
   btn.after(el); btn.setAttribute("aria-expanded", "true");
   openMenu = { el, btn };
   el.querySelector("[role=menuitem]").focus();
@@ -248,6 +160,8 @@ async function userAct(u, act) {
   const go = password => api(`/api/admin/users/${u.id}`, { action: act, password });
   if (act === "delete") return deleteUser(u);
   if (act === "reset-2fa") return withPassword("Turn off their two-factor sign-in?", `For ${esc(u.email)}, e.g. after a lost phone. They're signed out and emailed, and can turn it on again.`, "Turn it off", go);
+  if (act === "make-admin") return withPassword("Make them an admin?", `${esc(u.email)} can open Lectern settings (once their two-factor sign-in is on): invite people, turn accounts off, delete them, and make other admins. They're emailed.`, "Make an Admin", go, "primary");
+  if (act === "remove-admin") return withPassword("Stop them being an admin?", `${esc(u.email)} can't open Lectern settings any more. Their account and courses aren't changed.`, "Stop Being an Admin", go);
   if (act === "disable") return withPassword("Turn this account off?", `${esc(u.email)} is signed out and can't sign in, and their published course pages stop showing. Nothing is deleted: you can turn it back on.`, "Turn it off", go);
   try { await go(""); toast({ "sign-out": `Signed ${u.email} out everywhere.`, unlock: "They can try again now.", enable: "Turned on." }[act] || "Done."); draw(); } catch (x) { toast(x.message); }
 }
@@ -276,14 +190,13 @@ function deleteUser(u) {
   });
 }
 
-// Email: the SMTP settings. Saving sends a test email to you first; nothing is saved unless it goes through.
 // Email: the server's own sender, as a row like the Sender row on an offering's Email card. It opens in place.
 let mailEditing = false;
 async function drawEmail() {
   const box = $("#lxa-mail");
-  if (!box) return;
+  if (!box || !here()) return;
   let e;
-  try { e = await api("/api/admin/email"); } catch (x) { box.innerHTML = `<p class="lt-note err">${esc(x.message)}</p>`; return; }
+  try { e = await api("/api/admin/email"); } catch (x) { if (here()) box.innerHTML = `<p class="lt-note err">${esc(x.message)}</p>`; return; }
   const set = !!e.host, sec = e.security || "starttls";
   const who = set ? esc(e.from || e.user || "No From address") : "Not set up: invitations, password resets and students' sign-in codes can't be emailed.";
   const via = set ? `Through ${esc(e.host)} · ${{ starttls: "STARTTLS", ssl: "SSL", none: "no encryption" }[sec] || esc(sec)}${e.port ? ` · port ${esc(e.port)}` : ""}${e.source === "env" ? " · from the server's <code>.env</code>" : ""}` : "";
@@ -320,11 +233,3 @@ async function drawEmail() {
   };
 }
 
-// ── Start ────────────────────────────────────────────────────────────
-(async () => {
-  try {
-    const d = await api("/api/admin/me");
-    if (d.signedIn) return start(d.admin);
-  } catch (_) {}
-  showSignIn();
-})();

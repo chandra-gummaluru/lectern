@@ -1,14 +1,11 @@
-"""The admin panel: its own accounts and sign-in (email, password and code), separate from Lectern's."""
+"""Lectern settings, for admins (admin.py): Lectern accounts marked admin, with two-factor on."""
 import json
 import os
-import time
 
 import pytest
 
 from conftest import H, PASSWORD, make_user
-from server import admin, app, auth, db, mailer, security, store
-
-SECRET = "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP"
+from server import app, auth, db, mailer, security, store
 
 
 @pytest.fixture(autouse=True)
@@ -16,104 +13,99 @@ def clean_limits():
     auth.limiter.reset()
 
 
-def code():
-    db.run("UPDATE admins SET totp_step = 0")   # each code works once: let the same one be used again
-    return security.totp_now(SECRET)
+def make_admin(c, email="root@x.ca", name="Root", handle="rooty", two_factor=True):
+    u = make_user(c, email=email, name=name, handle=handle)
+    db.run("UPDATE users SET is_admin = 1, totp_secret = ? WHERE id = ?", (security.encrypt("JBSWY3DPEHPK3PXP") if two_factor else None, u["id"]))
+    return db.one("SELECT * FROM users WHERE id = ?", (u["id"],))
 
 
 @pytest.fixture()
 def adm():
-    admin.save_admin("root@x.ca", "Root", PASSWORD, SECRET)
     c = app.test_client()
-    r = c.post("/api/admin/login", json={"email": "root@x.ca", "password": PASSWORD, "code": code()}, headers=H)
-    assert r.status_code == 200, r.get_json()
+    c.me = make_admin(c)
     return c
 
 
-def test_the_panel_page(client):
+def test_admin_is_now_a_link_to_lectern_settings(client):
     r = client.get("/admin")
-    assert r.status_code == 200 and b'id="lxa-form"' in r.data and r.headers["X-Frame-Options"] == "DENY"
+    assert r.status_code == 302 and r.headers["Location"].endswith("/#/settings")
 
 
-def test_sign_in_needs_password_and_code(client):
-    admin.save_admin("root@x.ca", "Root", PASSWORD, SECRET)
-    assert client.post("/api/admin/login", json={"email": "root@x.ca", "password": PASSWORD, "code": "000000"}, headers=H).status_code == 401
-    assert client.post("/api/admin/login", json={"email": "root@x.ca", "password": "wrong password!", "code": code()}, headers=H).status_code == 401
-    assert client.post("/api/admin/login", json={"email": "root@x.ca", "password": PASSWORD}, headers=H).status_code == 400
-    assert client.get("/api/admin/me").get_json()["signedIn"] is False
-    r = client.post("/api/admin/login", json={"email": "root@x.ca", "password": PASSWORD, "code": code()}, headers=H)
-    assert r.status_code == 200 and client.get("/api/admin/me").get_json()["admin"]["email"] == "root@x.ca"
-    c = client.get_cookie("lectern_admin")
-    assert c and c.http_only and c.same_site == "Strict"
+def test_only_admins_with_two_factor(client, user):
+    assert app.test_client().get("/api/admin/overview").status_code == 401                 # signed out
+    r = client.get("/api/admin/overview")
+    assert r.status_code == 403 and r.get_json()["code"] == "not-admin"                    # an account, not an admin
+    assert client.get("/api/auth/me").get_json()["user"]["admin"] is False
+    c2 = app.test_client(); make_admin(c2, email="two@x.ca", handle="two", two_factor=False)
+    r = c2.get("/api/admin/overview")
+    assert r.status_code == 403 and r.get_json()["code"] == "need-2fa"                     # an admin, without two-factor
+    assert c2.get("/api/auth/me").get_json()["user"]["admin"] is True
+    assert client.post("/api/admin/invites", json={"email": "x@x.ca"}, headers=H).status_code == 403
 
 
-def test_admins_and_accounts_are_separate(client, adm):
-    make_user(client)                                    # a Lectern account, signed in on client
-    assert client.get("/api/admin/overview").status_code == 401
-    assert adm.get("/api/auth/me").get_json()["signedIn"] is False
-    assert adm.get("/api/store/priv/git/trees/main").status_code == 401
-    # an admin's email and password don't sign in to Lectern, and an account's don't sign in here
-    assert adm.post("/api/auth/login", json={"email": "root@x.ca", "password": PASSWORD}, headers=H).status_code == 401
-    assert client.post("/api/admin/login", json={"email": "chandra@utoronto.ca", "password": PASSWORD, "code": code()}, headers=H).status_code == 401
-
-
-def test_wrong_tries_wait_the_same_with_or_without_an_admin(client):
-    admin.save_admin("root@x.ca", "Root", PASSWORD, SECRET)
-    a, b = app.test_client(), app.test_client()
-    real = [a.post("/api/admin/login", json={"email": "root@x.ca", "password": "nope nope nope", "code": "1"}, headers=H).status_code for _ in range(6)]
-    fake = [b.post("/api/admin/login", json={"email": "no@x.ca", "password": "nope nope nope", "code": "1"}, headers=H).status_code for _ in range(6)]
-    assert real == fake == [401] * 5 + [429]
-
-
-def test_sessions_end_after_half_an_hour_idle(adm):
-    db.run("UPDATE admin_sessions SET last_seen = ?", (time.time() - 31 * 60,))
-    assert adm.get("/api/admin/overview").status_code == 401
-
-
-def test_invite_and_look_after_accounts(client, adm):
+def test_invite_and_look_after_accounts(adm):
     r = adm.post("/api/admin/invites", json={"email": "ta@x.ca"}, headers=H).get_json()
-    assert "#invite=" in r["link"]
+    assert r["ok"] and "#invite=" in r["link"]
     ov = adm.get("/api/admin/overview").get_json()
-    assert [i["email"] for i in ov["invites"]] == ["ta@x.ca"] and ov["admins"][0]["email"] == "root@x.ca"
-    u = make_user(client)
-    assert adm.post(f"/api/admin/users/{u['id']}", json={"action": "sign-out"}, headers=H).status_code == 200
-    assert client.get("/api/auth/me").get_json()["signedIn"] is False
-    assert adm.post(f"/api/admin/users/{u['id']}", json={"action": "disable"}, headers=H).status_code == 403     # needs the password
-    assert adm.post(f"/api/admin/users/{u['id']}", json={"action": "disable", "password": PASSWORD}, headers=H).status_code == 200
-    assert client.post("/api/auth/login", json={"email": "chandra@utoronto.ca", "password": PASSWORD}, headers=H).status_code == 403
+    assert [i["email"] for i in ov["invites"]] == ["ta@x.ca"] and not ov["invites"][0]["admin"]
+    assert {u["email"]: u["admin"] for u in ov["users"]} == {"root@x.ca": True}
+    u = make_user(app.test_client(), email="u@x.ca", name="U", handle="uu")
+    act = lambda **k: adm.post(f"/api/admin/users/{u['id']}", json=k, headers=H)
+    assert act(action="sign-out").status_code == 200
+    assert act(action="disable").status_code == 403                                        # needs the password
+    assert act(action="disable", password=PASSWORD).status_code == 200
+    assert db.one("SELECT disabled FROM users WHERE id = ?", (u["id"],))["disabled"] == 1
+    assert act(action="enable").status_code == 200
+    assert adm.post("/api/admin/invites", json={"email": "x@x.ca"}).status_code == 403     # no X-Lectern header
 
 
-def test_admins_cant_turn_themselves_off(adm):
-    me = adm.get("/api/admin/overview").get_json()["me"]
-    assert adm.post(f"/api/admin/admins/{me}", json={"action": "disable", "password": PASSWORD}, headers=H).status_code == 400
+def test_make_and_remove_admins(adm):
+    other = app.test_client(); u = make_user(other, email="u@x.ca", name="U", handle="uu")
+    act = lambda **k: adm.post(f"/api/admin/users/{u['id']}", json=k, headers=H)
+    assert act(action="make-admin").status_code == 403                                     # the password again
+    assert act(action="make-admin", password=PASSWORD).status_code == 200
+    assert other.get("/api/auth/me").get_json()["user"]["admin"] is True
+    assert any("admin" in m["subject"] for m in mailer.sent)
+    assert other.get("/api/admin/overview").get_json()["code"] == "need-2fa"               # until their two-factor is on
+    assert act(action="remove-admin", password=PASSWORD).status_code == 200
+    assert other.get("/api/admin/overview").get_json()["code"] == "not-admin"
 
 
-def test_turning_another_admin_off_signs_them_out(adm):
-    admin.save_admin("two@x.ca", "Two", PASSWORD, SECRET)
-    two = app.test_client()
-    assert two.post("/api/admin/login", json={"email": "two@x.ca", "password": PASSWORD, "code": code()}, headers=H).status_code == 200
-    tid = db.one("SELECT id FROM admins WHERE email = 'two@x.ca'")["id"]
-    assert adm.post(f"/api/admin/admins/{tid}", json={"action": "disable", "password": PASSWORD}, headers=H).status_code == 200
-    assert two.get("/api/admin/overview").status_code == 401
+def test_not_your_own_account(adm):
+    me = adm.me["id"]
+    for action in ("disable", "delete", "reset-2fa", "remove-admin"):
+        r = adm.post(f"/api/admin/users/{me}", json={"action": action, "password": PASSWORD, "confirm": "root@x.ca"}, headers=H)
+        assert r.status_code == 400 and r.get_json()["code"] == "self", action
+    assert db.one("SELECT is_admin, disabled FROM users WHERE id = ?", (me,))["is_admin"] == 1
 
 
-def test_the_panel_needs_lecterns_header(adm):
-    assert adm.post("/api/admin/invites", json={"email": "x@x.ca"}).status_code == 403
+def test_wrong_passwords_count_towards_the_lock(adm):
+    u = make_user(app.test_client(), email="u@x.ca", name="U", handle="uu")
+    codes = [adm.post(f"/api/admin/users/{u['id']}", json={"action": "disable", "password": "nope nope nope"}, headers=H).status_code for _ in range(auth.LOCK_AFTER + 1)]
+    assert codes[:auth.LOCK_AFTER] == [403] * auth.LOCK_AFTER and codes[-1] == 429
+    assert adm.post(f"/api/admin/users/{u['id']}", json={"action": "disable", "password": PASSWORD}, headers=H).status_code == 429
 
 
-def test_knowing_an_admins_email_cant_keep_them_out(client):
-    admin.save_admin("root@x.ca", "Root", PASSWORD, SECRET)
-    for k in range(12):   # someone else, from elsewhere
-        app.test_client().post("/api/admin/login", json={"email": "root@x.ca", "password": "nope nope nope", "code": "1"},
-                               headers=H, environ_base={"REMOTE_ADDR": f"10.0.0.{k}"})
-    r = client.post("/api/admin/login", json={"email": "root@x.ca", "password": PASSWORD, "code": code()}, headers=H, environ_base={"REMOTE_ADDR": "10.9.9.9"})
-    assert r.status_code == 200
+def test_an_admins_invitation_makes_an_admin(client):
+    tok = auth.create_invite("new@x.ca", admin=True)
+    r = client.post("/api/auth/invite/accept", json={"token": tok, "name": "New", "handle": "newbie", "password": PASSWORD}, headers=H)
+    assert r.status_code == 200 and r.get_json()["user"]["admin"] is True
 
 
-def test_the_panel_can_have_its_own_address(adm, monkeypatch):
-    monkeypatch.setenv("LECTERN_ADMIN_URL", "https://admin.example.org/")
-    assert adm.get("/admin").status_code == 404 and adm.get("/api/admin/overview").status_code == 404
-    assert adm.get("/admin", base_url="https://admin.example.org").status_code == 200
+def test_old_admins_move_to_their_lectern_accounts(client):
+    """db.py, once: each admin panel account becomes the admin flag on the Lectern account with its email;
+    the flag's old values don't count."""
+    a = make_user(client, email="root@x.ca", name="Root", handle="rooty")
+    b = make_user(app.test_client(), email="old@x.ca", name="Old", handle="old")
+    c = db.conn()
+    c.execute("INSERT INTO admins (email, name, pw_hash, totp_secret, created) VALUES ('root@x.ca', 'Root', 'x', 'x', 0)")
+    c.execute("UPDATE users SET is_admin = 1 WHERE id = ?", (b["id"],))                   # stale, from before
+    c.execute("DELETE FROM settings WHERE key = 'admins-in-lectern'")
+    db._migrate(c)
+    flags = {r["email"]: r["is_admin"] for r in db.all_("SELECT email, is_admin FROM users")}
+    assert flags == {"root@x.ca": 1, "old@x.ca": 0}
+    db._migrate(c)                                                                         # only once
+    assert db.one("SELECT is_admin FROM users WHERE id = ?", (a["id"],))["is_admin"] == 1
 
 
 # ── Deleting an account ──────────────────────────────────────────────
@@ -170,5 +162,6 @@ def test_email_settings_from_the_panel(adm, monkeypatch):
 
 
 def test_email_settings_need_an_admin(client, user):
-    assert client.get("/api/admin/email").status_code == 401
-    assert client.post("/api/admin/email", json={"action": "remove"}, headers=H).status_code == 401
+    assert client.get("/api/admin/email").status_code == 403
+    assert client.post("/api/admin/email", json={"action": "remove"}, headers=H).status_code == 403
+    assert app.test_client().get("/api/admin/email").status_code == 401

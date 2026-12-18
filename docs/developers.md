@@ -14,12 +14,12 @@ git clone https://github.com/chandra-gummaluru/lectern.git ~/apps/lectern
 `new-lectern.sh` makes a Python environment (`.venv` in the folder; `LECTERN_VENV=~/venvs/cenv ./new-lectern.sh` uses one you have), installs what Lectern needs, then runs **`python app.py setup`**, which asks:
 
 1. **Where it lives:** its public address (e.g. `https://lectern.changapp.net/`), whether HTTPS is handled in front of it (a Cloudflare Tunnel or nginx: almost always yes), its port and institution.
-2. **Email** (optional): an SMTP login, and sends a test email. (It can also be set up later, in the admin panel.)
-3. **An admin for the admin panel:** email, name, password, and its two-factor app (a QR code right in the terminal).
+2. **Email** (optional): an SMTP login, and sends a test email. (It can also be set up later, in Lectern settings.)
+3. **The first admin:** an email. The Lectern account with that email becomes an admin; with no account yet, it prints an invitation link that makes one, as an admin.
 
 It writes `.env` (readable only by you), checks that Lectern answers the way visitors will reach it (a redirect loop or a missing package shows up here, not in a browser), and says how to start it and point a tunnel at it. Run `python app.py setup` again any time to change a setting: Enter keeps each one.
 
-Then start it with `python app.py` (under tmux or systemd on a server), sign in to the admin panel at `/admin`, and invite people, yourself included (your Lectern account is separate from your admin one).
+Then start it with `python app.py` (under tmux or systemd on a server), make your account (the link), turn on two-factor sign-in, and invite people from Lectern settings (the account menu).
 
 ## Run it
 
@@ -31,23 +31,23 @@ python app.py admin you@utoronto.ca
 python app.py
 ```
 
-Then open <http://localhost:5003/admin>, sign in as that admin, and invite yourself. Open the invitation's link to create your Lectern account: your name, the address for your course pages (e.g. `chandra` → `/p/chandra/csc258/f26/info.html`) and a password. Lectern opens at <http://localhost:5003/> (`--port` or `LECTERN_PORT` changes the port).
+It prints an invitation link: open it to create your Lectern account, as an admin: your name, the address for your course pages (e.g. `chandra` → `/p/chandra/csc258/f26/info.html`) and a password. Lectern opens at <http://localhost:5003/> (`--port` or `LECTERN_PORT` changes the port). Turn on two-factor sign-in (Your account) to open Lectern settings and invite others.
 
 To try password resets without SMTP, start it with `LECTERN_PRINT_EMAILS=1`: emails are then printed to the server's log instead of sent (never do this on a real server: they carry sign-in links).
 
-## The admin panel
+## Lectern settings (for admins)
 
-At `/admin` on the same address (e.g. `https://lectern.changapp.net/admin`), with a sign-in of its own:
+In Lectern's account menu, for admins only (`#/settings`, `settings.js`, its API in `admin.py`). Until December 2026 this was a separate admin panel at `/admin`, with accounts and a sign-in of its own: `/admin` now leads here, and each of its admins became the admin flag on the Lectern account with the same email (`db.py`, once).
 
-- **Admins aren't Lectern accounts.** They're added only on the server, and that's the only thing done there: `python app.py admin you@example.com` asks for a name and password and sets up the admin's two-factor app with a QR code in the terminal. Running it for an existing admin replaces their password and app (a forgotten password, a lost phone). A Lectern account can't open the panel, and an admin can't open courses.
-- **Signing in** takes email, password and a code from the authenticator app, every time. The admin session is separate from Lectern's (its own `SameSite=Strict` cookie) and ends after 30 minutes unused (`LECTERN_ADMIN_IDLE_MINUTES`) or 12 hours.
-- **In the panel:** invite people to make Lectern accounts; see every account; sign one out everywhere, let it try again after wrong passwords, turn off its two-factor sign-in (a lost phone), turn it off or back on, or delete it; set up email (SMTP); turn other admins off or back on. Turning anything off, deleting an account and changing the email settings need the admin's password again.
+- **An admin is a Lectern account marked admin** (`users.is_admin`). On the server, `python app.py admin you@example.com` marks the account with that email, or prints an invitation link that makes one as an admin; `python app.py admin --remove you@example.com` takes it off. In Lectern settings, an admin can make another account an admin, or stop one being one, never their own.
+- **Two-factor sign-in has to be on** for Lectern settings to open (the server checks; without it they say so and point to Your account).
+- **In Lectern settings:** invite people to make Lectern accounts; see every account; sign one out everywhere, let it try again after wrong passwords, turn off its two-factor sign-in (a lost phone), turn it off or back on, delete it, or make it an admin; set up email (SMTP). Turning anything off, deleting an account, making or removing an admin and changing the email settings need the admin's password again (wrong ones count towards the account's lock). An admin can't turn off, delete or un-admin their own account: another admin, or the server, can.
 - **Deleting an account** needs its email typed out too. It signs them out, takes their course pages offline, and ends their teaching teams. Their files aren't erased: they're moved to `data/deleted/<when>-<handle>/` (with an `account.json` saying whose) for whoever runs the server to remove when sure, and their page address is never given to anyone else.
-- **Email** set up in the panel is kept in the database (the SMTP password encrypted with the server's key) and used instead of `.env`'s. Saving sends a test email to the admin first; nothing is saved unless it goes through.
+- **Email** set up in Lectern settings is kept in the database (the SMTP password encrypted with the server's key) and used instead of `.env`'s. Saving sends a test email to the admin first; nothing is saved unless it goes through.
 
 ## Accounts and security
 
-- **Invite-only.** There's no public sign-up. An admin invites each person by email from the admin panel (or an instructor, to a teaching team); the link works once, for 7 days.
+- **Invite-only.** There's no public sign-up. An admin invites each person by email from Lectern settings (or an instructor, to a teaching team); the link works once, for 7 days.
 - **Passwords** are hashed with **argon2id** (salted, memory-hard) and never stored, logged or sent anywhere else. They travel only inside HTTPS: Lectern refuses to take a password over plain HTTP anywhere but `localhost`, and redirects HTTP to HTTPS. New passwords need at least 12 characters and can't be a very common one or contain your email or name (NIST SP 800-63B: length, not symbol rules).
 - **Two-factor sign-in** (optional, recommended): any authenticator app (TOTP, RFC 6238). Each code works once. Ten one-time **recovery codes** for when the phone isn't there. Secrets are encrypted at rest (AES-256-GCM); recovery codes are stored only as keyed hashes. Swapping in a new app, or making new recovery codes, needs a current code too. An admin can turn it off for someone who lost their phone, from the admin panel.
 - **Sessions** are server-side: the browser holds only a random 256-bit value in an `HttpOnly`, `Secure`, `SameSite=Lax` cookie (`__Host-lectern`), and the server keeps only its SHA-256. A session ends after 12 hours unused or 7 days at most (`LECTERN_SESSION_IDLE_HOURS`, `LECTERN_SESSION_DAYS`), at sign-out, when the password changes (every other device) or is reset (all of them). **Your account** lists where you're signed in, and signs any of them out. If a session ends while you're working, Lectern asks you to sign in again in a window, and nothing unsaved is lost.
@@ -65,7 +65,7 @@ Lectern must be served over **HTTPS**. Behind nginx (or another proxy) that hand
 2. In nginx, pass `X-Forwarded-For $remote_addr` and `X-Forwarded-Proto $scheme`, and redirect HTTP to HTTPS.
 3. In `.env` beside `app.py` (copy `.env.example`): **`LECTERN_APP_URL=https://lectern.changapp.net/`** (required: links in emails use only this address, and requests for any other host name are refused) and `LECTERN_BEHIND_PROXY=1`.
 4. Fill in the `LECTERN_SMTP_…` settings (any SMTP login; for Gmail, an app password), so invitations, password resets and students' receipts are emailed.
-5. `python app.py admin you@utoronto.ca`, then sign in at `/admin` and invite yourself; open the link, and turn on two-factor sign-in.
+5. `python app.py admin you@utoronto.ca`: open the link it prints (or, with an account already, sign in), turn on two-factor sign-in, and invite people from Lectern settings.
 
 **Back up** the data folder (`LECTERN_DATA_DIR`, default `data/` beside `app.py`): `lectern.db` (accounts), `files/` (everyone's courses), `history/` (old versions) and `secret.key`. Without `secret.key` (or `LECTERN_SECRET_KEY`, if you set one), two-factor secrets and recovery codes can't be checked. The folder is in `.gitignore`: never commit it.
 
@@ -117,7 +117,7 @@ Each offering's course page is served by Lectern in tabs at `/c/<handle>/<course
 - **What each student has** (the identifier's name, the email domain, and any other fields such as UTORid) is set in the card before the first student is added, and fixed from then on.
 - **Every student has an email**, at the domain set there (e.g. `mail.utoronto.ca`): it's how they sign in. The card and the gradebook say who's missing one.
 - Each enrolled student (not dropped) with an email can sign in; the card shows who has, and who's been sent the link.
-- **Each offering can have its own email settings** (no screen for them now that Email the Class is gone; the API is still there, `server/classmail.py`): any SMTP login, e.g. a course address as the sender. Saving sends you a test first; nothing is saved unless it goes through. They're kept on the server (not in the gradebook, which TAs can read), the password encrypted with the server's key and never shown again. Without them, Lectern's own email (the admin panel's, or `.env`'s) is used. The offering's accommodation emails and sign-in codes use them too.
+- **Each offering can have its own email settings** (no screen for them now that Email the Class is gone; the API is still there, `server/classmail.py`): any SMTP login, e.g. a course address as the sender. Saving sends you a test first; nothing is saved unless it goes through. They're kept on the server (not in the gradebook, which TAs can read), the password encrypted with the server's key and never shown again. Without them, Lectern's own email (Lectern settings', or `.env`'s) is used. The offering's accommodation emails and sign-in codes use them too.
 
 ## Marks on the course page, and the grade so far
 
@@ -200,7 +200,7 @@ server/                 the Flask server (one module per area; each starts with 
   db.py                 the database (SQLite, in the data folder): accounts, sessions, versions, students
   security.py           argon2id, two-factor codes (TOTP), tokens, encryption, rate limits
   auth.py               Lectern accounts: sign-in, two-factor, invitations, resets, /api/auth/…
-  admin.py              the admin panel (/admin): its own sign-in; invitations, accounts, email settings
+  admin.py              Lectern settings' API, for admins (users.is_admin): invitations, accounts, admins, email settings
   cli.py, wizard.py     python app.py admin | setup (the questions, .env, the first admin, the checks)
   store.py              each account's files (/api/store/…, the builders' GitHub-style calls) and /p/…
   pages.py              /: the splash and the app (one page); /api/config
@@ -218,8 +218,8 @@ server/                 the Flask server (one module per area; each starts with 
   mailer.py             email (SMTP)
   autograde/            marking scanned exams (python app.py autograde): layout, scan, read, digits, grade, report
   scanning.py           an exam's PDFs (pdflatex), Mark it from scans, sittings and numbered booklets, scans, marking them, review, marks to the gradebook
-templates/              index.html (the splash and the app), admin.html, hub.html and hub-signin.html (the course page)
-static/css/             splash.css, shell.css (Lectern), hub.css (the course page), admin.css
+templates/              index.html (the splash and the app), hub.html and hub-signin.html (the course page)
+static/css/             splash.css, shell.css (Lectern), hub.css (the course page)
 static/js/              one file per page or part, each starting with what it is. The main ones:
   lectern.js            the shell: Home, a course offering, the pinned path, opening builders
   scope.js              runs each builder in its own scope (see below)
@@ -227,6 +227,7 @@ static/js/              one file per page or part, each starting with what it is
   scans.js              an evaluation's Scripts and Scans: its PDFs, Mark it from scans, Download Scripts on each session, scans, the grader's results, reviewing a booklet
   studentteams.js       student teams: the Teams section of an evaluation's (or group's) page, and its teams' page
   ddah.js               TAs' DDAHs: the list (the course's details, every TA) and one TA's duties and hours
+  settings.js           Lectern settings, for admins: invitations, accounts, admins, email (server/admin.py)
   sw.js                 the service worker that makes Lectern installable as an app (Install Lectern, in the
                         account menu); it caches nothing, and only shows "You're offline" when the server can't be reached
 static/vendor/          Tesseract (reading ID cards in the browser), with its licences

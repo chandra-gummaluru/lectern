@@ -25,6 +25,7 @@ import { enhanceSelects } from "./select.js";
 enhanceSelects();   // every dropdown drawn as the About picker
 import * as Store from "./store.js";
 import { accountPage } from "./account.js";
+import { settingsPage } from "./settings.js";
 import { lecturesPage } from "./lectures.js";
 import { teamMemberPage } from "./team.js";
 import { announcementsPage, addAnnouncement } from "./announcements.js";
@@ -274,6 +275,7 @@ function parseHash() {
     return { page: "offering", c, t, o };
   }
   if (p.length === 1 && p[0] === "account") return { page: "account" };
+  if (p.length === 1 && p[0] === "settings") return { page: "settings" };
   return { page: "home" };
 }
 const PARTS = { evals: { slug: "evaluations", title: "Evaluations" }, book: { slug: "gradebook", title: "Gradebook" }, settings: { slug: "settings", title: "Gradebook" } };
@@ -281,6 +283,7 @@ const partOf = view => view === "evals" ? "evals" : view === "settings" ? "setti
 const hashFor = r => {
   if (r.page === "home") return "#/";
   if (r.page === "account") return "#/account";
+  if (r.page === "settings") return "#/settings";
   const at = `#/${r.o ? `~${r.o}/` : ""}${r.c}/${r.t}`;
   return r.page === "offering" ? at : r.page === "ddah" ? `${at}/ddahs${r.p ? `/${encodeURIComponent(r.p)}` : ""}` : r.page === "accom" ? `${at}/${r.k === "remark" ? "remarks" : "accommodations"}${r.q ? `/${encodeURIComponent(r.q)}` : ""}` : r.page === "team" ? `${at}/team/${encodeURIComponent(r.p)}` : r.page === "groups" ? `${at}/sections/${encodeURIComponent(r.g)}` : r.page === "steams" ? `${at}/student-teams/${encodeURIComponent(r.s)}` : r.page === "announcements" ? `${at}/announcements${r.a ? `/${encodeURIComponent(r.a)}` : ""}` : r.page === "attend" ? `${at}/attendance/${encodeURIComponent(r.e)}` : r.page === "scans" ? `${at}/scans/${encodeURIComponent(r.e)}${r.q ? `/questions/${encodeURIComponent(r.q)}` : r.b ? `/${r.b}` : ""}` : r.page === "discuss" ? `${at}/discussions${r.tg && r.id ? `/${encodeURIComponent(r.tg)}/${encodeURIComponent(r.id)}` : ""}` : r.page === "lectures" ? `${at}/activities${r.w ? `/${encodeURIComponent(r.w)}${r.l ? `/${encodeURIComponent(r.l)}` : ""}` : ""}` : r.tool === "exams" ? `${at}/exams/${r.e}`
     : r.tool === "grades" ? `${at}/${PARTS[r.part || "book"].slug}` : `${at}/${r.tool}`;
@@ -534,7 +537,8 @@ $("#lt-acct").onclick = e => {
   menuEl.className = "lt-menu"; menuEl.setAttribute("role", "menu");
   menuEl.innerHTML = `<p>Signed in as <b>${esc(S.user && (S.user.name || S.user.email))}</b><br><span class="lt-menu-sub">${esc(S.user && S.user.email)}</span></p><hr>
        <button type="button" role="menuitem" data-m="save" class="lt-menu-save"></button><hr>
-       <button type="button" role="menuitem" data-m="account">Your account</button>${installable() ? `
+       <button type="button" role="menuitem" data-m="account">Your account</button>${S.user && S.user.admin ? `
+       <button type="button" role="menuitem" data-m="settings">Lectern settings</button>` : ""}${installable() ? `
        <button type="button" role="menuitem" data-m="install">Install Lectern</button>` : ""}
        <button type="button" role="menuitem" data-m="out">Sign out</button>`;
   $("#lt-acct").after(menuEl);
@@ -545,6 +549,7 @@ $("#lt-acct").onclick = e => {
     closeMenu();
     if (m.dataset.m === "save") saveAll();
     if (m.dataset.m === "account") go({ page: "account" });
+    if (m.dataset.m === "settings") go({ page: "settings" });
     if (m.dataset.m === "install") installApp();
     if (m.dataset.m === "out") {
       const un = unsavedTools();
@@ -717,6 +722,8 @@ function renderPage() {
     openOffering: (c, t, o) => go({ page: "offering", c, t, o }),
     signOut: () => $('#lt-bar [data-m="out"]') ? $('#lt-bar [data-m="out"]').click() : signOut() };
   if (r.page === "account") { renderPath([HOME_STEP, { label: "Your Account" }]); return accountPage(ctx); }
+  if (r.page === "settings") { renderPath([HOME_STEP, { label: "Lectern Settings" }]);
+    return settingsPage({ pageHTML, modal, toast, api: Auth.api, me: () => S.user || {}, here: () => S.route.page === "settings", openAccount: () => go({ page: "account" }) }); }
 }
 
 let homeTerm = "";   // the term picked on the home page; this term until someone picks another

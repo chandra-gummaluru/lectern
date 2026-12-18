@@ -1,6 +1,6 @@
 /* Your account (#/account): your name, your course pages' address, your password, two-factor sign-in
    (an authenticator app, and recovery codes for when the phone isn't there) and where you're signed in.
-   (Inviting people and looking after accounts is the admin panel's: /admin, admin.js.) */
+   (Inviting people and looking after accounts is in Lectern settings, for admins: settings.js.) */
 import { api, PW_RULE, codeFields, wireCode } from "./auth.js";
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);

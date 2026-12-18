@@ -1,7 +1,7 @@
 """Lectern accounts: sign-in with an email and password, optional two-factor codes, invitations,
 password resets, and the account page's API.
 
-Accounts are invite-only: an admin invites an email from the admin panel (/admin, admin.py), and the
+Accounts are invite-only: an admin invites an email from Lectern settings (admin.py), and the
 link in that email creates the account. (Or an instructor invites someone to a teaching team: teams.py.)
 Admins aren't accounts here: they have their own, separate sign-in, added only from the terminal.
 
@@ -176,6 +176,7 @@ def user_json(u):
         "id": u["id"], "email": u["email"], "name": u["name"], "handle": u["handle"],
         "twoFactor": bool(u["totp_secret"]), "recoveryLeft": left, "site": site_of(u["handle"]),
         "created": u["created"], "passwordChanged": u["pw_changed"],
+        "admin": bool(u["is_admin"]),   # opens Lectern settings (admin.py), once two-factor is on
     }
 
 
@@ -523,8 +524,9 @@ def reset():
 
 
 # ── Invitations ──────────────────────────────────────────────────────
-def create_invite(email, by=None):
-    """A new invitation for email → its link. (Any earlier one for that email stops working.)"""
+def create_invite(email, by=None, admin=False):
+    """A new invitation for email → its link. (Any earlier one for that email stops working.) admin: the account
+    it makes is an admin's (only from the server: cli.py)."""
     email = norm_email(email)
     if not _EMAIL.match(email):
         raise Refusal(400, "Enter an email address.")
@@ -533,8 +535,8 @@ def create_invite(email, by=None):
     tok = sec.new_token()
     with db.transaction() as c:
         c.execute("DELETE FROM invites WHERE email = ? AND used = 0", (email,))
-        c.execute("INSERT INTO invites (token_hash, email, created_by, created, expires) VALUES (?, ?, ?, ?, ?)",
-                  (sec.token_hash(tok), email, by, now(), now() + INVITE_DAYS * 86400))
+        c.execute("INSERT INTO invites (token_hash, email, is_admin, created_by, created, expires) VALUES (?, ?, ?, ?, ?, ?)",
+                  (sec.token_hash(tok), email, 1 if admin else 0, by, now(), now() + INVITE_DAYS * 86400))
     return tok
 
 
@@ -610,12 +612,12 @@ def invite_accept():
     t = now()
     try:
         with db.transaction() as c:
-            again = c.execute("SELECT used FROM invites WHERE token_hash = ?", (r["token_hash"],)).fetchone()
+            again = c.execute("SELECT used, is_admin FROM invites WHERE token_hash = ?", (r["token_hash"],)).fetchone()
             if not again or again["used"]:
                 raise Refusal(410, "That invitation was already used.", "expired")
             c.execute("UPDATE invites SET used = ? WHERE token_hash = ?", (t, r["token_hash"]))
-            cur = c.execute("INSERT INTO users (email, handle, name, pw_hash, pw_changed, created) VALUES (?, ?, ?, ?, ?, ?)",
-                            (r["email"], handle, name, sec.hash_password(pw), t, t))
+            cur = c.execute("INSERT INTO users (email, handle, name, pw_hash, pw_changed, created, is_admin) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                            (r["email"], handle, name, sec.hash_password(pw), t, t, 1 if again["is_admin"] else 0))
             uid = cur.lastrowid
     except db.sqlite3.IntegrityError:
         raise Refusal(409, "That email or name already has an account.", "exists")

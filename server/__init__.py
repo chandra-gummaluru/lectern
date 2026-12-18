@@ -20,7 +20,7 @@ Module map:
 - studentteams.py  student teams: students in teams for an evaluation or a gradebook group
 - ddah.py       TAs' DDAHs (duties and hours): a first draft from the offering, TAPP's spreadsheet, the form as a PDF
 - mailer.py     email (invitations, password resets, security notices, students), over SMTP
-- admin.py      the admin panel (/admin): its own accounts and sign-in; invitations, accounts, email settings
+- admin.py      Lectern settings, for admins (users.is_admin): invitations, accounts, admins, email settings
 - cli.py        python app.py admin / setup
 
 Course pages, grades and exams are kept on this server, in each account's own files. Only course

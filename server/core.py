@@ -77,7 +77,7 @@ def link_base():
 
 
 def trusted_hosts():
-    hosts = [h for h in (_host_of(configured_url()), _host_of(os.environ.get("LECTERN_PAGES_URL", "")), _host_of(os.environ.get("LECTERN_ADMIN_URL", ""))) if h]
+    hosts = [h for h in (_host_of(configured_url()), _host_of(os.environ.get("LECTERN_PAGES_URL", ""))) if h]
     return hosts + ["localhost", "127.0.0.1", "::1"] if hosts else []
 
 

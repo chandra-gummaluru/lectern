@@ -48,7 +48,7 @@ This installs Lectern and asks a few questions:
 
 1. **Where it lives:** its public address (e.g. `https://lectern.example.edu/`), its port and your institution's name.
 2. **Email** (optional, can be set up later): an SMTP login, used for invitations, password resets and students' sign-in codes.
-3. **The first administrator:** your email, name and password, plus a two-factor app (scan the QR code shown in the terminal).
+3. **The first administrator:** your email. If you don't have a Lectern account yet, it prints a link that makes one, as an administrator.
 
 Run `python app.py setup` again at any time to change a setting.
 
@@ -64,9 +64,9 @@ On a server, run it under tmux or systemd so it keeps running.
 
 ### Invite people
 
-Sign in to the admin panel at `/admin` (e.g. `https://lectern.example.edu/admin`) and invite instructors by email, starting with yourself: your administrator login and your Lectern account are separate.
+Sign in to Lectern, turn on two-factor sign-in (Your account, in the menu at the top right), then open **Lectern settings** from the same menu and invite instructors by email.
 
-From the admin panel you can also see every account, sign someone out, reset their two-factor sign-in if they lose their phone, turn an account off or delete it, and change the email settings. To add another administrator, run `python app.py admin their@email` on the server.
+In Lectern settings you can also see every account, sign someone out, reset their two-factor sign-in if they lose their phone, turn an account off or delete it, make another account an administrator, and change the email settings. Only administrators see Lectern settings. On the server, `python app.py admin their@email` makes someone an administrator too (`--remove` stops it).
 
 ### Look after it
 

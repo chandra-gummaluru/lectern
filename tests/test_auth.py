@@ -55,7 +55,7 @@ def test_weak_passwords_are_refused(client, pw, why):
 
 # ── Invitations ──────────────────────────────────────────────────────
 def test_invite_makes_an_account_and_signs_in(client, user):
-    assert user["email"] == "chandra@utoronto.ca" and user["handle"] == "chandra" and "admin" not in user
+    assert user["email"] == "chandra@utoronto.ca" and user["handle"] == "chandra" and user["admin"] is False
     me = client.get("/api/auth/me").get_json()
     assert me["signedIn"] and me["user"]["site"] == "http://localhost/p/chandra/"
 

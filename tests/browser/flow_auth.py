@@ -1,7 +1,7 @@
 """Accounts, end to end in a browser, against the real server (its own empty data folder):
 an invitation → a new account → two-factor on → signed out → signed in with a code → a gradebook and a
 course page saved to the server → the page published (sandboxed) → the session ends mid-work and signing
-in again carries on → an admin invites someone. Asserts as it goes; screenshots in shots/.
+in again carries on → made an admin, Lectern settings: invites someone, email, deletes an account, makes an admin. Asserts as it goes; screenshots in shots/.
 
 Run:  python tests/browser/flow_auth.py
 """
@@ -129,23 +129,16 @@ def main():
         assert page.evaluate("() => window.Lectern.tools.grades.api.state().path") == "csc258/f26/grades.json"
         assert len(db.all_("SELECT 1 FROM sessions")) == 1
 
-        # 8. The admin panel: its own admin (added as on the terminal), its own sign-in; no way in for an account.
+        # 8. Lectern settings: not for an account until it's made an admin (on the server, as here); then in its menu.
         page.click("#lt-acct")
-        assert not page.query_selector("[data-m='admin']"), "accounts have no admin menu"
+        assert not page.query_selector("[data-m='settings']"), "an account that isn't an admin has no Lectern settings"
         page.keyboard.press("Escape")
-        from server import admin as adminmod
-        ASECRET = "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP"
-        adminmod.save_admin("root@utoronto.ca", "Root Admin", PASSWORD, ASECRET)
-        ap = ctx.new_page()
-        ap.goto(srv.base + "admin"); ap.wait_for_selector("#lxa-email", state="visible"); ap.screenshot(path=f"{OUT}/a11a-admin-signin.png")
-        assert not ap.is_visible("#lxa-code"), "the code is asked for after the password"
-        ap.fill("#lxa-email", "chandra@utoronto.ca"); ap.fill("#lxa-pw", PASSWORD); ap.click("#lxa-go")
-        ap.wait_for_selector("#lxa-code", state="visible"); ap.screenshot(path=f"{OUT}/a11b-admin-code.png")
-        ap.fill("#lxa-code", "123456"); ap.click("#lxa-go2")
-        expect(ap.locator("#lxa-status")).to_contain_text("don't match an admin")      # an account isn't an admin
-        ap.wait_for_selector("#lxa-pw", state="visible")                                # back to the password
-        ap.fill("#lxa-email", "root@utoronto.ca"); ap.fill("#lxa-pw", PASSWORD); ap.click("#lxa-go")
-        ap.fill("#lxa-code", security.totp_now(ASECRET)); ap.click("#lxa-go2")
+        from server import cli
+        cli.add_admin("chandra@utoronto.ca", out=lambda *_: None)
+        page.reload(); page.wait_for_selector("#lt-acct")
+        page.click("#lt-acct"); page.click("[data-m='settings']")
+        ap = page
+        ap.wait_for_selector("#lxa-invite"); ap.screenshot(path=f"{OUT}/a11a-settings.png", full_page=True)
         ap.click("#lxa-invite"); ap.wait_for_selector("#iv-email")
         ap.fill("#iv-email", "ta@utoronto.ca"); ap.click(".lt-modal [type=submit]")
         ap.wait_for_selector("#iv-link .lt-linkbox input"); ap.screenshot(path=f"{OUT}/a11-admin.png", full_page=True)
@@ -162,7 +155,7 @@ def main():
         assert not db.one("SELECT 1 FROM settings WHERE key = 'smtp'")
         # Deleting an account: their email typed out, and the admin's password.
         keep_user = srv.user; srv.account(email="gone@utoronto.ca", name="Gone Person", handle="gone", admin=False); srv.user = keep_user
-        ap.reload(); ap.wait_for_selector("#lxa-page .lt-user")
+        ap.reload(); ap.wait_for_selector("#lxa-page .lt-user .lxa-more")
         row = ap.locator(".lt-user", has_text="gone@utoronto.ca")
         row.locator(".lxa-more").click(); ap.wait_for_selector(".lxa-menu"); ap.screenshot(path=f"{OUT}/a11e-admin-menu.png")
         ap.click(".lxa-menu [data-act='delete']"); ap.wait_for_selector("#dl-email")
@@ -172,7 +165,19 @@ def main():
         expect(ap.locator("#lt-toast-root")).to_contain_text("Deleted gone@utoronto.ca")
         assert not db.one("SELECT 1 FROM users WHERE email = 'gone@utoronto.ca'")
         expect(ap.locator("#lxa-page")).not_to_contain_text("gone@utoronto.ca")
-        ap.close()
+        # Your own account: only signing out; and an admin made from the menu, with your password.
+        mine = ap.locator(".lt-user", has_text="chandra@utoronto.ca").first
+        mine.locator(".lxa-more").click(); ap.wait_for_selector(".lxa-menu")
+        assert not ap.query_selector(".lxa-menu [data-act='delete']") and not ap.query_selector(".lxa-menu [data-act='disable']")
+        ap.keyboard.press("Escape")
+        keep_user = srv.user; srv.account(email="co@utoronto.ca", name="Co Admin", handle="co", admin=False); srv.user = keep_user
+        ap.reload(); ap.wait_for_selector("#lxa-page .lt-user .lxa-more")
+        ap.locator(".lt-user", has_text="co@utoronto.ca").locator(".lxa-more").click(); ap.click(".lxa-menu [data-act='make-admin']")
+        ap.fill("#ap-pw", PASSWORD); ap.click(".lt-modal [type=submit]"); ap.wait_for_selector(".lt-modal", state="detached")
+        expect(ap.locator("#lxa-admins")).to_contain_text("co@utoronto.ca")
+        assert db.one("SELECT is_admin FROM users WHERE email = 'co@utoronto.ca'")["is_admin"] == 1
+        ap.locator("#lxa-admins").screenshot(path=f"{OUT}/a11f-admins.png")
+        ap.evaluate("location.hash = '#/'"); ap.wait_for_selector(".lt-ochip[data-k]")
 
         # 9. Forgotten password (email printed, no SMTP): the reset link, with the 2FA code it needs.
         page.click("#lt-acct"); page.click("[data-m='out']"); page.wait_for_selector("#sp-forgot", state="visible")

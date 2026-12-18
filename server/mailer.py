@@ -8,7 +8,7 @@ Settings (environment variables, or .env beside app.py):
   LECTERN_SMTP_FROM       the From address, e.g. "Lectern <lectern@changapp.net>" (default: the login)
   LECTERN_SMTP_SECURITY   starttls (default), ssl or none
 
-The admin panel can set these too (Email): they're kept in the database (the password encrypted with the
+Lectern settings can set these too (Email, for admins): they're kept in the database (the password encrypted with the
 server's key) and used instead of the environment's. Removing them there goes back to the environment's.
 
 Without a host, nothing is sent and send() returns False so the caller can say so. Only the address
@@ -34,7 +34,7 @@ KEYS = ("host", "port", "security", "user", "password", "from")
 
 
 def settings():
-    """The SMTP settings in use: the admin panel's if it has some, else the environment's. Includes the password."""
+    """The SMTP settings in use: Lectern settings' if it has some, else the environment's. Includes the password."""
     from . import db, security
     row = None
     try:

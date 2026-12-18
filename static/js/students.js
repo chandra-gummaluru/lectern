@@ -67,7 +67,6 @@ function guess(headers, tests) {
 }
 const NUM_COL = [/student\s*(id\s*)?(number|#|no\.?)/, "sis user id", "id number", "student id", "student_number", "studentnumber", /^id$/, /\bid\b/];
 
-const IDCARD = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2.2"/><path d="M5.8 16c.6-1.6 1.8-2.4 3.2-2.4s2.6.8 3.2 2.4M14.5 10h3.5M14.5 13.5h3.5"/></svg>';
 const ui = {};   // per offering: what's typed in Find a student
 
 export async function studentsCard(ctx, c, t) {

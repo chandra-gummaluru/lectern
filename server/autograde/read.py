@@ -75,7 +75,6 @@ def _components(part):
         return []
     joined = cv2.morphologyEx(part, cv2.MORPH_CLOSE, np.ones((3, 3), np.uint8))
     n, lab, stats, _ = cv2.connectedComponentsWithStats(joined, 8)
-    H = part.shape[0]
     comps = []
     for i in range(1, n):
         x, y, w, h, a = stats[i]

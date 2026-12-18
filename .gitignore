@@ -20,3 +20,6 @@ data/
 
 # Stray archives
 *.tgz
+
+# Scratch files from Claude sessions (patches, previews, copies): kept on disk, not in the repository
+Claude outputs/

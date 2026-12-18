@@ -36,7 +36,6 @@ const pie = (n, of) => {
 const firstSentence = t => (String(t || "").match(/^.*?[.?!](\s|$)/) || [String(t || "")])[0].trim();
 const TICK = SVG('<path d="m6 12.5 4 4L18 8"/>');
 // The Scans steps' icons: pages scanned, a student matched, a booklet graded.
-const PAGES = SVG('<path d="M8 3h7l4 4v11a1.5 1.5 0 0 1-1.5 1.5H8A1.5 1.5 0 0 1 6.5 18V4.5A1.5 1.5 0 0 1 8 3z"/><path d="M15 3v4h4"/><path d="M3.5 7v12.5A1.5 1.5 0 0 0 5 21h9.5"/>');
 const PERSON = SVG('<circle cx="12" cy="8" r="3.6"/><path d="M5 20.2c.9-3.7 3.7-5.7 7-5.7s6.1 2 7 5.7"/>');
 const GRADED = SVG('<rect x="4" y="4" width="16" height="16" rx="2.5"/><path d="m8.5 12.3 2.4 2.4 4.7-5.1"/>');
 const CROSS = SVG('<path d="M7 7l10 10M17 7 7 17"/>');

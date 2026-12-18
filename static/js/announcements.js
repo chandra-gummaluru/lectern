@@ -17,11 +17,11 @@
    One dated later than now is scheduled: the course page shows it only from its date and time (server/hub.py),
    and, if Email is ticked, it's emailed then (classmail.py's send_due), not when it's saved. */
 
-import { readStamp, writeStamp, whenText, COPY } from "./lectures.js";
+import { readStamp, writeStamp, whenText } from "./lectures.js";
 import { whenField } from "./when.js";
 import { richText } from "./richtext.js";
 import { pickMany, pickOne } from "./pick.js";
-import { SECTION_ICON, SECTION_NAME, sectionKind, sortSections, runsSection } from "./groups.js";
+import { SECTION_ICON, SECTION_NAME, sectionKind, runsSection } from "./groups.js";
 import { KIND_ICON, EV_ICON, EV_TYPES } from "./lectures.js";
 // Its sections (only their students see it; none: everyone). (Older ones had one, "group".)
 const groupsOf = x => (Array.isArray(x.groups) ? x.groups.map(String) : x.group ? [String(x.group)] : []);

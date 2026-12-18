@@ -281,7 +281,7 @@ def _clean(t, viewer, students):
     t = str(t or "").replace("\r\n", "\n").strip()
 
     def keep(m):
-        k, v = m.group(1), m.group(2)
+        k = m.group(1)
         if k == "s" and viewer["kind"] != "staff":
             return ""
         return m.group(0)

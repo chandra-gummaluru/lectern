@@ -23,7 +23,6 @@ Signing in
 Every endpoint that changes something also needs the X-Lectern header (core.py).
 """
 import functools
-import json
 import os
 import re
 import threading

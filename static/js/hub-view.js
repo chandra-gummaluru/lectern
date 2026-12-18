@@ -94,7 +94,6 @@ function weekRange(w, year) {
 const svg = p => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
 const LOCK = svg('<rect x="4.5" y="11" width="15" height="9.5" rx="2"/><path d="M8 11V7.5a4 4 0 0 1 8 0V11"/>');
 const CHEV = svg('<path d="m6 9 6 6 6-6"/>').replace("<svg", '<svg class="hb-chev"');
-const PREV = svg('<path d="m15 18-6-6 6-6"/>'), NEXT = svg('<path d="m9 18 6-6-6-6"/>');
 const TRASH = svg('<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>');
 const GRIP = '<svg class="hbe-grip" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>';
 
@@ -126,11 +125,6 @@ function evalLink(e) {
 function evalWhen(e) {
   const d = fromIso(e.date); if (!d) return "";
   return `${e.type === "assignment" || e.type === "project" || !e.type ? "Due " : ""}${d.toLocaleDateString("en-CA", { weekday: "short", month: "short", day: "numeric" })}${e.time ? `, ${e.time}` : ""}`;
-}
-function evalCard(e) {
-  const ev = data("evaluations"), files = fileLinks(ev && ev.files[e.id]), p = "";
-  return `<article class="hb-card${(e.type === "test" || e.type === "exam") ? " test" : ""}${edCls(p)}"${opens(p, "Add files and links for this evaluation")}><div class="hb-card-top"><span>${(e.type === "test" || e.type === "exam") ? "Test" : "Due"}</span><span>${esc(evalWhen(e).replace(/^Due /, ""))}</span></div>
-    <h3>${esc(e.name)}</h3>${files ? `<div class="hb-files">${files}</div>` : ""}</article>`;
 }
 function annHTML(a, meta) {
   return `<article class="hb-ann${edCls(a._p)}"${opens(a._p, "Edit this announcement")}><p class="hb-ann-meta">${esc([meta, a.date].filter(Boolean).join(" · "))}</p>${a.title ? `<h3>${esc(a.title)}</h3>` : EDIT ? "<h3>Untitled</h3>" : ""}${markdown(a.body)}</article>`;

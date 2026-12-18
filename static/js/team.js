@@ -19,12 +19,8 @@
 
 export const KINDS = [["lecture", "Lecture"], ["tutorial", "Tutorial"], ["lab", "Lab"], ["office", "Available to chat"], ["other", "Other"]];
 import { parseTime } from "./when.js";
-import { pickMany } from "./pick.js";
 import { placeField, placeOf } from "./place.js";
-import { SECTION_ICON, SECTION_NAME, sectionKind, sectionLabel, groupSummary, timesHTML, sectionLine, runsSection, runnersOf, changeGroups, sortSections } from "./groups.js";
-const KIND_LABEL = { lecture: "Lecture", tutorial: "Tutorial", lab: "Lab", other: "Other" };
-const DAY3 = ["", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-const itemLine = x => [[DAY3[x.day] || "", x.start ? (x.end ? `${x.start}–${x.end}` : x.start) : ""].filter(Boolean).join(" "), x.where].filter(Boolean).join(" · ") || "No time yet";
+import { SECTION_ICON, SECTION_NAME, sectionKind, sectionLabel, sectionLine, runsSection, runnersOf, changeGroups, sortSections } from "./groups.js";
 export const DAYS = ["", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 const uid = () => Math.random().toString(36).slice(2, 10);
 const ROLE_HELP = { coordinator: "Does everything here, the team too.", instructor: "Adds and changes the activities and announcements for the sections they run.", ta: "Enters marks for every student, and decides remark requests.", staff: "Decides accommodation requests from any section; changes nothing else." };

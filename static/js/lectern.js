@@ -25,7 +25,7 @@ import { enhanceSelects } from "./select.js";
 enhanceSelects();   // every dropdown drawn as the About picker
 import * as Store from "./store.js";
 import { accountPage } from "./account.js";
-import { lecturesPage, lecturesUnsaved } from "./lectures.js";
+import { lecturesPage } from "./lectures.js";
 import { teamMemberPage } from "./team.js";
 import { announcementsPage, addAnnouncement } from "./announcements.js";
 import { mountOfferingCalendar } from "./calendar.js";
@@ -98,10 +98,6 @@ const S = {
   listing: null, listError: null,
   route: { page: "home" },
   ready: false,
-};
-const store = {
-  get(k) { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (_) { return null; } },
-  set(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} },
 };
 
 // Whose files an offering is in: "" for your own, else the owner's handle (a teaching team you're on).
@@ -1356,35 +1352,6 @@ function deleteOfferingDialog(c, t) {
         go({ page: "home" });
       } catch (e) { ok.disabled = false; ok.textContent = "Delete"; m.querySelector("#del-err").textContent = e.message; }
     };
-  });
-}
-
-function newExamDialog(c, t) {
-  const all = S.offerings ? [...S.offerings.values()].filter(o => o.o === curOwner()).sort((a, b) => termOrder(a.t, b.t) || a.c.localeCompare(b.c)).flatMap(o => o.exams.map(e => `${o.c}/${o.t}/${e}`)) : [];
-  const have = offering(c, t).exams;
-  modal(`<h2>New exam</h2><p>Its folder goes in <code>${esc(c)}/${esc(t)}/</code>, with the grades (private).</p>
-    <div class="lt-form">
-      <label>Title<input type="text" id="ne-title" placeholder="Midterm" autocomplete="off"></label>
-      <label>Folder name<input type="text" id="ne-slug" placeholder="midterm" spellcheck="false" autocomplete="off"><small>Lower case, no spaces.</small></label>
-      ${all.length ? `<label>Start from<select id="ne-copy"><option value="">A blank exam</option>${all.map(p => `<option value="${esc(p)}">A copy of ${esc(p)}</option>`).join("")}</select></label>` : ""}
-    </div>
-    <p class="lt-err" id="ne-err"></p>
-    <div class="lt-modal-acts"><button type="button" class="lt-btn" data-no>Cancel</button><button type="button" class="lt-btn primary" data-ok>Create</button></div>`, (m, close) => {
-    const title = m.querySelector("#ne-title"), slug = m.querySelector("#ne-slug");
-    let touched = false;
-    title.addEventListener("input", () => { if (!touched) slug.value = title.value.trim().toLowerCase().replace(/[^\w.-]+/g, "-").replace(/^-+|-+$/g, ""); });
-    slug.addEventListener("input", () => { touched = true; });
-    m.querySelector("[data-no]").onclick = close;
-    const ok = () => {
-      const e = slug.value.trim(), err = m.querySelector("#ne-err");
-      if (!slugOK(e)) { err.textContent = "Give the exam a folder name: letters, numbers and dashes, e.g. midterm."; return; }
-      if (have.includes(e)) { err.textContent = `${c}/${t}/${e} already exists.`; return; }
-      const cp = m.querySelector("#ne-copy");
-      close();
-      go({ page: "tool", tool: "exams", c, t, e }, { copyFrom: cp && cp.value ? cp.value : "", title: title.value.trim() });
-    };
-    m.querySelector("[data-ok]").onclick = ok;
-    m.querySelectorAll("input").forEach(i => i.addEventListener("keydown", ev => { if (ev.key === "Enter") ok(); }));
   });
 }
 

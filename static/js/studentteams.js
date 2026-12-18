@@ -18,7 +18,6 @@ import { whenField } from "./when.js";
 const ic = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 export const TEAMS_ICON = ic('<circle cx="8" cy="8" r="3"/><circle cx="16.5" cy="9" r="2.5"/><path d="M2.5 19c0-3.2 2.5-5.5 5.5-5.5s5.5 2.3 5.5 5.5"/><path d="M14 14.2c.8-.4 1.6-.6 2.5-.6 2.6 0 5 2 5 5.4"/>');
 const SHUFFLE = ic('<path d="M3 7h3.5c3 0 4.5 10 8 10H21M3 17h3.5c1.2 0 2.1-1.4 2.9-3.2M14.5 7H21M18 4l3 3-3 3M18 14l3 3-3 3"/>');
-const MOVE = ic('<path d="M5 12h14M13 6l6 6-6 6"/>');
 const SEC_NAME = { lecture: "lecture", tutorial: "tutorial", lab: "lab" };
 
 const api = (ctx, c, t, path = "", body) => ctx.api(`/api/student-teams/${encodeURIComponent(ctx.owner)}/${encodeURIComponent(c)}/${encodeURIComponent(t)}${path}`, body);

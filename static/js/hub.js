@@ -115,10 +115,6 @@ const annsIn = w => ((data("announcements") || {}).items || []).filter(a => a.wi
 const DAY3 = ["", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const head = (title, sub) => `<header class="hs-head"><h1>${esc(title)}</h1>${sub ? `<p>${sub}</p>` : ""}</header>`;
 const path = steps => `<nav class="hs-path" aria-label="Where you are"><a href="#">Home</a>${steps.map(([l, h]) => `<span aria-hidden="true">›</span>${h ? `<a href="${h}">${esc(l)}</a>` : `<b>${esc(l)}</b>`}`).join("")}</nav>`;
-const secHead = (title, h, extra = "") => `<a class="hs-sec-h" href="${h}"><h2>${esc(title)}</h2>${extra}${CHEV}</a>`;
-function lockedSec(id, title) {
-  return `<section class="hs-sec"><div class="hs-sec-h hs-off"><h2>${esc(title)}</h2>${LOCK}</div><div class="hs-locked"><span>For people in the course.</span><a class="hb-btn" href="${esc(D.signIn || D.lectern)}">Sign in</a></div></section>`;
-}
 function lockedPage(id, title) {
   if (!tab(id === "marks" ? "evaluations" : id)) return PAGES.home();   // a part this course doesn't use
   return `${path([[title]])}<div class="hb-locked">${LOCK}<h2>${esc(title)}</h2><p>${id === "accommodations" ? "Sign in to ask for accommodations and follow your requests." : id === "marks" ? "Sign in to see your marks." : "This part of the course page is for people in the course. Sign in to see it."}</p>
@@ -145,16 +141,9 @@ const annGo = a => (a.id ? ` data-go="#announcement/${encodeURIComponent(a.id)}"
 // New (not seen yet): a status on the right, as a request's Approved / Rejected is (.ma-pill), in the gold.
 const NEW_ST = (cls = "") => `<span class="hs-st-new${cls ? ` ${cls}` : ""}">New</span>`;
 const annCard = a => `<article class="hs-card hs-ann hs-act hd-row${isNew(a) ? " hs-new" : ""}${a.id ? " wk-go" : ""}"${note(a)}${annGo(a)}><span class="hs-ic">${MEGAPHONE}</span><div class="hs-act-b hd-main"><div class="hd"><p class="hs-kick">Announcement${groupTag(a.groups)}</p>${a.title ? `<h3>${esc(a.title)}</h3>` : ""}<p class="hs-when">${esc(stampText(a.date))}</p></div><div class="hs-body">${markdown(a.body)}</div></div>${isNew(a) ? NEW_ST("hd-side") : ""}</article>`;
-// Discussions (discuss.js): a link to one from an activity's or an announcement's row, with how many posts it
-// has (signed-in people only: they're for the people in the course); and the discussion itself, at the
-// bottom of an item's page.
-const CHAT = svg('<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5"/>');
-const dcLink = (t, href) => (D.viewer.signedIn && !dcOff(t) ? `<a class="hs-file dc-link" href="${href}">${CHAT}Discussion<span class="dc-link-n" data-dcn="${esc(t)}"></span></a>` : "");
-// An item's buttons in one row: its files and links, then its Discussion (as the files' buttons are).
 // An activity with no files (yet): when they'll be there (Show Files From, while it's still to come), else Coming soon.
 const soonOf = c => { const d = c && c.release ? day(c.release) : "", t = c && c.release && /^\d{1,2}:\d{2}$/.test(c.releaseTime || "") ? c.releaseTime : "";
   return `<p class="hs-soon">${d ? `Files from ${esc(d)}${t ? ` at ${esc(t)}` : ""}` : "Files coming soon"}</p>`; };
-const withDc = (files, link, soon) => { const f = filesHTML(files); return f ? (link ? f.replace(/<\/div>$/, `${link}</div>`) : f) : `${soon ? `<p class="hs-soon">Files coming soon</p>` : ""}${link ? `<div class="hs-files">${link}</div>` : ""}`; };
 // Discussion is on unless Lectern turned it off for the item (Allow Discussion unticked), or for the whole
 // course (its Sign in button hidden: D.discussion false).
 const TEAM_IC = svg('<circle cx="8" cy="8" r="3"/><circle cx="16.5" cy="9" r="2.5"/><path d="M2.5 19c0-3.2 2.5-5.5 5.5-5.5s5.5 2.3 5.5 5.5"/><path d="M14 14.2c.8-.4 1.6-.6 2.5-.6 2.6 0 5 2 5 5.4"/>');
@@ -204,7 +193,6 @@ function weekOpen(w, now) {
   const body = (cardsIn(w).length ? cardsIn(w).map(activityCard).join("") : `<p class="hs-empty">${w.noClass ? "No class this week." : "No activities this week."}</p>`) + evs.map(e => evRow(e)).join("");
   return `<div class="hs-group hs-wkopen">${weekRow(w, now).replace('class="hs-row hs-wk', 'class="hs-row hs-wk hs-grp')}<div class="hs-stack">${body}</div></div>`;
 }
-const weekList = () => { const now = thisWeek(); return `<div class="hs-list">${weeks().map(w => weekRow(w, now)).join("")}</div>`; };
 function evRow(e, weight) {
   const t = evType(e);
   return `<a class="hs-row hs-ev" href="#evaluation/${encodeURIComponent(e.id)}"><span class="hs-ic">${EV_ICON[t]}</span><span class="hs-t"><small class="hs-kick">${esc(e.name)}</small><b>${esc(e.title || e.name)}</b>${evWhen(e) ? `<small>${esc(evWhen(e))}</small>` : ""}</span>${weight != null ? `<span class="hs-w">${fmtW(weight)}%</span>` : ""}${CHEV}</a>`;
@@ -218,25 +206,6 @@ function activityCard(c) {
 }
 // Request Accommodation: when the gradebook says students can ask (until its deadline, if there is one).
 const asksAny = e => { const a = e.accom || {}; return !!(a.approval || a.alternate || (e.sittings || []).length); };
-function requestHTML(e) {
-  const a = e.accom || {}; if (!asksAny(e)) return "";
-  const by = a.by ? new Date(`${a.by}T${a.byTime || "23:59"}`) : null;
-  if (by && !isNaN(by) && by < new Date()) return `<p class="hs-note">The deadline for accommodation requests has passed.</p>`;
-    const when = by && !isNaN(by) ? `<span class="hs-by">Request by ${esc(day(a.by))}, ${esc(a.byTime || "23:59")}</span>` : "";
-  // Signed in: the request is made here, on the course page. Not signed in: sign in first.
-  const btn = D.viewer.signedIn ? `<a class="hb-btn" href="#request/${encodeURIComponent(e.id)}">Request Accommodation</a>`
-    : `<a class="hb-btn" href="${esc(D.signIn || D.lectern)}">Sign in to Request an Accommodation</a>`;
-  return `<div class="hs-req">${btn}${when}</div>`;
-}
-// Every evaluation (a group with its own inside it), each opening its page; the weight on the right.
-function evalList() {
-    const U = (data("evaluations").units || []);
-    const rows = U.map(u => (u.kind === "group"
-      ? `<div class="hs-group"><a class="hs-row hs-ev hs-grp" href="#evaluation/${encodeURIComponent(u.id)}"><span class="hs-ic">${EV_ICON.group}</span><span class="hs-t"><small class="hs-kick">Group</small><b>${esc(u.name)}</b><small>The best ${u.keep} of ${u.count} count, ${fmtW(u.weight / Math.max(1, u.keep))}% each</small></span><span class="hs-w">${fmtW(u.weight)}%</span>${CHEV}</a>
-          <div class="hs-list">${(u.members || []).map(m => evRow(m)).join("")}</div></div>`
-      : evRow(u, u.weight))).join("");
-  return U.length ? `<div class="hs-list">${rows}</div>` : `<p class="hs-empty">The marking scheme will appear here.</p>`;
-}
 const unitOf = id => { const E = data("evaluations"); if (!E) return null; for (const u of E.units || []) { if (u.id === id) return { u }; if (u.kind === "group") { const m = (u.members || []).find(x => x.id === id); if (m) return { u: m, group: u }; } } const e = allEvals().find(x => x.id === id); return e ? { u: e } : null; };
 
 // A row that opens a page of the course page (Evaluations, About the Course…), locked when it isn't open.
@@ -624,8 +593,6 @@ const KL = {
 };
 const titleOf = u => `${esc(u.name || u.title || "Evaluation")}${u.title && u.name && u.title !== u.name ? `<span class="of"> / ${esc(u.title)}</span>` : ""}`;
 const worthText = (u, group) => group ? `Worth ${fmtW(group.weight / Math.max(1, group.keep))}% of your grade if it's among the best ${group.keep}` : u.weight != null ? `Worth ${fmtW(u.weight)}% of your grade` : "";
-const daysTo = s => { const d = fromIso(s), t = fromIso(today()); return d && t ? Math.round((d - t) / 864e5) : null; };
-const leftText = n => n == null ? "" : n <= 0 ? "Today" : n === 1 ? "Tomorrow" : `${n} days left`;
 const timeOfStamp = t => (/(\d{1,2}:\d\d)/.exec(t || "") || [])[1] || "";
 const LOCK_SM = `<span class="kl-lock" title="Sign in to see this">${LOCK}</span>`;
 
@@ -638,7 +605,6 @@ const CLOCK_IC = svg('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/
 const CHAT_IC = svg('<path d="M4 5h16v11H9l-5 4z"/>');
 const plainText = s => String(s || "").replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/[*_`#>]+/g, "").replace(/\s+/g, " ").trim();
 const dayLong = d => (fromIso(d) || new Date()).toLocaleDateString("en-CA", { weekday: "short", month: "short", day: "numeric" });
-const addIso = (d, n) => { const x = fromIso(d); x.setDate(x.getDate() + n); return iso(x); };
 // The newest announcements, three (and how many more).
 function homeAnns() {
   if (!tab("announcements")) return "";

@@ -1526,13 +1526,15 @@ async function accomPage(c, t, q = "", k = "") {
   const lastWord = r => r.status === "pending" ? "Waiting for a decision" : `${STATUS[r.status]}${r.decidedBy ? ` by ${r.decidedBy}` : ""}${r.decided ? ` · ${fmtStamp(r.decided)}` : ""}${(r.history || []).length ? ` · changed ${r.history.length} time${r.history.length > 1 ? "s" : ""}` : ""}`;
   // A request, in the Item Head style (docs/ui-patterns.md): what it is by a small icon, "Last, First / Evaluation",
   // the student's line; the status on the right; what they asked, and the last word on it.
-  // A request as a row: the student's face, their name / the evaluation, what they asked and when; its status.
+  // A request as a row: the student's face, its status (a pill) then their name / the evaluation, what they asked
+  // and when, and who decided it (the status itself is only in the pill).
+  const decidedLine = r => [r.decidedBy ? `Decided by ${r.decidedBy}` : "", r.decided ? fmtStamp(r.decided) : "", (r.history || []).length ? `changed ${r.history.length} time${r.history.length > 1 ? "s" : ""}` : ""].filter(Boolean).join(" · ");
   const reqRow = r => `<div class="kit-row lt-rq-row st-${esc(r.status)}" data-req="${esc(r.id)}" role="button" tabindex="0">
       ${Kit.avatar([r.last, r.first].filter(Boolean).join(", ") || r.student)}
-      <div class="kit-row-main"><div class="kit-row-t">${esc([r.last, r.first].filter(Boolean).join(", "))}<span class="of"> / ${esc(r.evalName)}</span></div>
+      <div class="kit-row-main"><div class="kit-row-t">${Kit.pill(STATUS[r.status] || r.status, r.status === "approved" ? "yes" : r.status === "rejected" ? "grey" : "")}${esc([r.last, r.first].filter(Boolean).join(", "))}<span class="of"> / ${esc(r.evalName)}</span></div>
         <div class="kit-row-m">${esc([r.type === "remark" ? plainOf(r.details) : r.kind === "standard" ? `Standard accommodation: ${r.standard}` : r.kind === "sitting" ? r.sittingText : `${KIND(r)}${plainOf(r.details) ? `: ${plainOf(r.details)}` : ""}`, `Asked ${fmtStamp(r.submitted)}`].filter(Boolean).join(" · "))}</div>
-        ${r.status === "pending" ? "" : `<div class="kit-row-m lt-rq-last">${esc(lastWord(r))}</div>`}</div>
-      <div class="kit-row-r">${r.unread ? Kit.pill("New Reply", "yes") : ""}${Kit.pill(STATUS[r.status] || r.status, r.status === "approved" ? "yes" : r.status === "rejected" ? "grey" : "")}</div></div>`;
+        ${r.status === "pending" || !decidedLine(r) ? "" : `<div class="kit-row-m lt-rq-last">${esc(decidedLine(r))}</div>`}</div>
+      <div class="kit-row-r">${r.unread ? Kit.pill("New Reply", "yes") : ""}</div></div>`;
   const reqCard = r => `<article class="lx-row lt-req lt-req-item hd-row st-${esc(r.status)}" data-req="${esc(r.id)}" role="button" tabindex="0" title="Open this request">
       <div class="lx-main hd-main"><div class="lt-rq-head">
         <span class="lt-rq-ic" aria-hidden="true">${r.type === "remark" ? ICON.evals : ICON.accom}</span><p class="lx-kind">${r.unread ? `<span class="lt-new">New reply</span>` : ""}${r.type === "remark" ? "Remark Request" : "Accommodation Request"}</p>

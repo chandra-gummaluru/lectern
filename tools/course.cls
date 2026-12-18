@@ -51,10 +51,17 @@
 %      with callout.
 %  Changes in v2.9:
 %    * \hl{text}: a yellow highlight, the box Beamer+ highlights with.
+%  Changes in v2.10:
+%    * \anscells: an item written \given{...} is printed in every copy
+%      (a row of cells can come partly filled in); items can be any text,
+%      in braces: \anscells[7mm]{{1},{\given{0}},{$x$}}.
+%    * Tables: \rowheight{8mm} at the start of a row makes it that tall,
+%      its text centred; \anscell{w}{h}{answer} is a table cell to fill in
+%      (empty in the student copy, the answer in the key, tagged for scans).
 % ============================================================================
 
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesClass{course}[2026/12/15 v2.9 course handout/assignment/exam/quiz class]
+\ProvidesClass{course}[2026/12/15 v2.10 course handout/assignment/exam/quiz class]
 
 % ---- switches (defined first so the class options can set them) ------------
 \newif\ifshowstudentinfo
@@ -854,7 +861,9 @@
 %   \ansbox{4cm}{1.2cm}{answer}  a box of a given size
 %   \ansnum[2.5cm]{answer}       a one-line box for a number
 %   \ansfrac[1.5cm]{num}{den}    a fraction: two boxes over each other
-%   \anscells[7mm]{a,b,c,d}      a row of cells (one per list item; leave items empty for blank cells)
+%   \anscells[7mm]{a,b,c,d}      a row of cells (one per list item; leave items empty for blank cells;
+%                                \given{x} for a cell printed in every copy)
+%   \anscell{w}{h}{answer}       a table cell to fill in, w wide and h high (see Tables below)
 \newcommand{\CT@ans}[1]{\ifshowsolutions #1\fi}
 % With \ScanID before them, each is tagged for the grader (see SCANNING).
 \newcommand{\ansblank}[2][3cm]{\CT@htag{}{#1}{1.6em}{-0.4em}\CT@doneid\underline{\makebox[#1]{\CT@ans{#2}}}}
@@ -865,9 +874,26 @@
   \CT@doneid
 }
 \newcommand{\anscells}[2][7mm]{%
-  \tikz[baseline=0.25*#1]{\foreach \x [count=\i from 0] in {#2} {\draw[line width=0.4pt] (\i*#1,0) rectangle ++(#1,#1); \CT@ptag{:c\i}{\i*#1}{0pt}{#1}{#1}\ifshowsolutions\node at (\i*#1+0.5*#1,0.5*#1) {\x};\fi}}%
+  \tikz[baseline=0.25*#1]{\foreach \x [count=\i from 0] in {#2} {\draw[line width=0.4pt] (\i*#1,0) rectangle ++(#1,#1); \CT@ptag{:c\i}{\i*#1}{0pt}{#1}{#1}\node at (\i*#1+0.5*#1,0.5*#1) {\CT@cellshow{\x}};}}%
   \CT@doneid
 }
+% A cell's text: all of it in the key; in the student copy only what's \given.
+% (There the text is set in a box that's thrown away, with \given keeping what it holds.)
+\newcommand{\given}[1]{#1}
+\newcommand{\CT@cellshow}[1]{%
+  \ifshowsolutions #1\else
+    \begingroup\gdef\CT@got{}\setbox\z@\hbox{\def\given##1{\gdef\CT@got{##1}}#1}\CT@got\endgroup
+  \fi}
+% ---- Tables: sizes and cells to fill in ------------------------------------
+% A column of a set width is the array package's w{c}{1.5cm} (l, c or r);
+% \rowheight{8mm} at the start of a row makes the row that tall, centred on
+% its text. \anscell{w}{h}{answer}: a cell to fill in, w by h (its column's
+% width and its row's height), with the answer only in the key; after
+% \ScanID it's tagged for the grader.
+\newcommand{\rowheight}[1]{\rule[\dimexpr.32em-#1/2\relax]{0pt}{#1}}
+\newcommand{\anscell}[3]{%
+  \CT@htag{}{#1}{#2}{\dimexpr.32em-#2/2\relax}\CT@doneid
+  \makebox[#1][c]{\rule[\dimexpr.32em-#2/2\relax]{0pt}{#2}\CT@ans{#3}}}
 
 % Blank underline (for fill-in-the-blank prose)
 \newcommand{\blank}[1][2cm]{\underline{\hspace{#1}}}

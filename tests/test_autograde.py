@@ -28,7 +28,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BUILDER = os.path.join(ROOT, "tools", "exam-builder.html")
 NAMES = ["LET", "num", "fmtNum", "TOKEN", "isQ", "levelOf", "LEVEL_NAME", "nodePoints", "variantFor", "numbering", "KINDS", "layoutOf", "assignment", "handout", "braced", "findEnv", "paras", "calloutTex", "paraTex", "texEsc", "ptsTex", "cm",
          "examSlug", "pts", "scanning", "scanReady", "spaced", "scanId", "scanCode", "spaceTex", "solutionTex", "markingTex", "itemize", "widestRow",
-         "boxSizeTex", "studentInfoTex", "compTex", "bodyTex", "choicesTex", "nodeTex", "genTex"]
+         "boxSizeTex", "studentInfoTex", "pgm", "cellCount", "cellItems", "cellGiven", "TBL_W", "compTex", "bodyTex", "choicesTex", "nodeTex", "genTex"]
 
 
 def builder_js():
@@ -42,7 +42,7 @@ def builder_js():
         while end < len(lines) and not re.match(r"^(const|let|function|async function|//|[A-Za-z_$][\w$]*\.)", lines[end]):
             end += 1
         out.append("\n".join(lines[start:end]))
-    return 'let model; const gh = { path: "csc258/f26/midterm/exam.json" };\n' + "\n".join(out) + """
+    return 'let model, PG_MARKS = false; const gh = { path: "csc258/f26/midterm/exam.json" };\n' + "\n".join(out) + """
 let inp = ""; process.stdin.on("data", d => inp += d).on("end", () => {
   const { exam, version } = JSON.parse(inp); model = exam; process.stdout.write(genTex(version));
 });"""
@@ -188,6 +188,35 @@ def test_subsections_and_callouts(tmp_path):
     (tmp_path / "s.tex").write_text(tex, encoding="utf-8")
     r = subprocess.run(["pdflatex", "-interaction=nonstopmode", "-halt-on-error", "s.tex"], cwd=tmp_path, capture_output=True, text=True, timeout=120)
     assert r.returncode == 0, r.stdout[-3000:]
+
+
+def test_tables_given_cells_and_code_blanks(tmp_path):
+    # A table with a sized column and row and a cell to fill in; a row of cells with a given box; a blank in code.
+    # The builder writes course.cls v2.10's pieces, they compile (student copy and key), and the grader leaves given
+    # boxes alone.
+    exam = make_exam()
+    table = ("\\begin{center}\n\\ttfamily\n\\begin{tabular}{c|w{c}{1.2cm}}\n$x$ & $D$ \\\\ \\hline\n"
+             "\\rowheight{8mm}0 & [[t1]] \\\\\n1 & 0\n\\end{tabular}\n\\end{center}")
+    code = "\\begin{lstlisting}[style=struct, escapeinside={(*}{*)}]\nbeq $t0, $zero, (*[[b1]]*)\n\\end{lstlisting}"
+    n = node("n9", points=3, body="Fill in.\n" + table + "\nBits: [[c9]]\n" + code,
+             comps={"t1": {"kind": "tcell", "ans": "1", "w": "1.2cm", "h": "8mm"},
+                    "c9": {"kind": "cells", "n": 3, "cell": "9mm", "ans": "1,,1", "items": ["1", "0", "1"], "given": [1]},
+                    "b1": {"kind": "blank", "len": "2cm", "ans": "done"}})
+    exam["items"] = [question("q9", n)]
+    tex = tex_of(exam)
+    assert "\\ScanID{n9.t1}\\anscell{1.2cm}{8mm}{1}" in tex, tex
+    assert "\\anscells[9mm]{{1},{\\given{0}},{1}}" in tex, tex
+    assert "(*\\ScanID{n9.b1}\\ansblank[2cm]{done}*)" in tex, tex
+    shutil.copy(os.path.join(ROOT, "tools", "course.cls"), tmp_path / "course.cls")
+    for name, opt_ in (("s", ""), ("k", "solutions")):
+        src = tex if not opt_ else tex.replace("\\documentclass{course}", "\\documentclass[solutions]{course}", 1)
+        (tmp_path / f"{name}.tex").write_text(src, encoding="utf-8")
+        r = subprocess.run(["pdflatex", "-interaction=nonstopmode", "-halt-on-error", f"{name}.tex"], cwd=tmp_path, capture_output=True, text=True, timeout=120)
+        assert r.returncode == 0, r.stdout[-2000:]
+    from server.autograde.annotate import pieces
+    ids = [i for i, _ in pieces(n)]
+    assert "n9.c9:c0" in ids and "n9.c9:c1" not in ids and "n9.t1" in ids and "n9.b1" in ids
+    assert grade.piece_right(n["comps"]["c9"], "11") and not grade.piece_right(n["comps"]["c9"], "101")
 
 
 def test_each_line_is_a_paragraph():

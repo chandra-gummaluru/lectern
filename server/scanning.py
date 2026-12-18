@@ -340,6 +340,24 @@ def _course_cls():
         return f.read()
 
 
+_CLS_VERSION = re.compile(rb"\\ProvidesClass\{course\}\[[^\]]*?v(\d+)\.(\d+)")
+
+
+def _cls_version(cls):
+    m = _CLS_VERSION.search(cls or b"")
+    return (int(m.group(1)), int(m.group(2))) if m else (0, 0)
+
+
+def _with_cls(files):
+    """The exam's own course.cls, or Lectern's when that's newer. The class only ever adds pieces, so an exam saved
+    with an older one still compiles with the newer, and something the builder has just added (not saved yet) needs
+    the newer one to be drawn."""
+    mine = _course_cls()
+    if _cls_version(files.get("course.cls")) < _cls_version(mine):
+        files["course.cls"] = mine
+    return files
+
+
 def preview_png(pdf, margin=72):
     """The first page of pdf, cropped to what's on it: (PNG bytes, width pt, height pt, ox pt, text width pt).
     ox is how far the picture's left edge is from the text's left edge (margin: the page's side margins, pt), so
@@ -395,7 +413,7 @@ def tex_preview():
         folder = os.path.join(Repo(owner, "priv").root, *o.split("/"), e)
         if os.path.isdir(folder):
             files = _inputs(folder)
-    files.setdefault("course.cls", _course_cls())
+    _with_cls(files)
     tex = "lectern-preview.tex"
     # The builder's column, in points (its text is set larger than paper's, so its column holds fewer points): a table
     # as wide as the text is laid out that wide, so its letters come out the size of the text around it.
@@ -500,7 +518,7 @@ def pages():
         folder = os.path.join(Repo(owner, "priv").root, *o.split("/"), e)
         if os.path.isdir(folder):
             files = {k: v for k, v in _inputs(folder).items() if not k.endswith((".tex", ".pdf"))}
-    files.setdefault("course.cls", _course_cls())
+    _with_cls(files)
     # The markers' definition goes just after \documentclass; the marking guide is the same source with its option.
     tex = re.sub(r"(\\documentclass(?:\[[^\]]*\])?\{course\}\n)", lambda m: m.group(1) + PG_DEF, tex, count=1)
     if d.get("doc") == "guide":
@@ -1116,7 +1134,7 @@ def results_():
                for nid, (n, mode) in nodes_of(ex.exam).items()} if results else {}
     # Each question's answer pieces, for the page's typed copy of what was read: its options (and which are right), or
     # its boxes, blanks, fractions and rows of cells, in order.
-    from .autograde.grade import comps_of
+    from .autograde.grade import comps_of, cells_given
     pieces = {}
     for nid, (n, _) in (nodes_of(ex.exam).items() if results else []):
         t = n.get("type")
@@ -1126,7 +1144,7 @@ def results_():
             pieces[nid] = {"type": t, "opts": [plain(o.get("text")) for o in n.get("options") or []],
                            "right": [k for k, o in enumerate(n.get("options") or []) if o.get("correct")]}
         else:
-            pieces[nid] = {"type": "written", "comps": [{"id": cid, "kind": c.get("kind"), "n": max(1, int(_num(c.get("n")) or 1)) if c.get("kind") == "cells" else 1}
+            pieces[nid] = {"type": "written", "comps": [{"id": cid, "kind": c.get("kind"), "n": max(1, max(1, int(_num(c.get("n")) or 1)) - len(cells_given(c))) if c.get("kind") == "cells" else 1}
                                                         for cid, c in comps_of(n)],
                            "space": (n.get("space") or {}).get("mode") not in (None, "none")}   # room for working: a person judges it
     return jsonify(booklets=view(ex, results, ex.read_json("review.json", {}), roster) if results else [], rubrics=rubrics, pieces=pieces,

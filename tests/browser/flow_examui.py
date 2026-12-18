@@ -113,12 +113,12 @@ def main():
         page.screenshot(path=f"{OUT}/221b-exam-part.png")
         page.keyboard.press("Control+s"); page.wait_for_timeout(2000)
 
-        # A row of cells: its answers typed into the cells themselves, one each; + and − change how many.
+        # A row of cells: its answers typed into the cells themselves (each a small text box), one each; + and − change how many.
         page.locator(X + "#sd-outline .ol-row", has_text="Write 13 in binary").click(); page.wait_for_timeout(300)
-        cells = X + ".blk.q.sel .c-cells.live .cin"
+        cells = X + ".blk.q.sel .c-cells.live .cbox"
         n0 = page.locator(cells).count()
         page.locator(cells).first.click(); page.keyboard.press("Control+a"); page.keyboard.type("10")
-        assert [page.locator(cells).nth(k).input_value() for k in range(2)] == ["1", "0"], "one a cell, on to the next"
+        assert [page.locator(cells).nth(k).text_content() for k in range(2)] == ["1", "0"], "one a cell, on to the next"
         page.click(X + ".blk.q.sel [data-act='cell-add']"); page.wait_for_timeout(200)
         assert page.locator(cells).count() == n0 + 1
         page.locator(cells).last.click(); page.keyboard.press("Backspace"); page.wait_for_timeout(200)

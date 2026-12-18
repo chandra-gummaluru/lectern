@@ -286,8 +286,13 @@ def mark_comp(b, nid, cid, c):
         return ok, trusted, f"{rn.text or '?'}/{rd.text or '?'}", f"{kn}/{kd}", [rid + ":n", rid + ":d"]
     if k == "cells":
         cnt = max(1, int(round(num(c.get("n")))) or 1)
-        want = ([x.strip() for x in str(c.get("ans") or "").split(",")] + [""] * cnt)[:cnt]
-        ids = [f"{rid}:c{i}" for i in range(cnt)]
+        items = c.get("items")
+        want = ([str(x).strip() for x in items] if isinstance(items, list) else [x.strip() for x in str(c.get("ans") or "").split(",")])
+        want = (want + [""] * cnt)[:cnt]
+        keep = [i for i in range(cnt) if i not in cells_given(c)]    # a given cell is printed, not filled in: not marked
+        if not keep:
+            return True, True, "", "", []
+        want, ids = [want[i] for i in keep], [f"{rid}:c{i}" for i in keep]
         gs = [b.get(r) for r in ids]
         if any(g is None for g in gs):
             return None
@@ -305,6 +310,17 @@ def mark_comp(b, nid, cid, c):
             ok = ok and ch == w
         return ok, _trusted(ok, sure, alt), " ".join(seen), " ".join(w or "_" for w in want), ids
     return None, False, "", str(c.get("ans", "")), [rid]                # blank line, box: a person reads it
+
+
+def cells_given(c):
+    """The boxes of a row of cells that are given (printed for everyone), by number from 0."""
+    out = set()
+    for g in c.get("given") or []:
+        try:
+            out.add(int(g))
+        except (TypeError, ValueError):
+            pass
+    return out
 
 
 def comps_of(n):
@@ -471,7 +487,10 @@ def piece_right(c, x):
         return bool(a is not None and d) and same(number(_clean_number(x.replace(" ", ""))) if "/" not in x else number("/".join(_clean_number(y) for y in x.split("/", 1))), a / d)
     if k == "cells":
         cnt = max(1, int(round(num(c.get("n")))) or 1)
-        want = ([y.strip() for y in str(c.get("ans") or "").split(",")] + [""] * cnt)[:cnt]
+        items = c.get("items")
+        want = ([str(y).strip() for y in items] if isinstance(items, list) else [y.strip() for y in str(c.get("ans") or "").split(",")])
+        want = [w for i, w in enumerate((want + [""] * cnt)[:cnt]) if i not in cells_given(c)]   # only the cells filled in
+        cnt = len(want)
         got = (re.split(r"[\s,]+", x) if re.search(r"[\s,]", x) else list(x)) + [""] * cnt
         return [("" if g.strip() in ("_", "?") else g.strip().lower()) for g in got[:cnt]] == [w.lower() for w in want]   # "_": an empty cell
     return bool(x) and _words(x) == _words(c.get("ans"))      # a blank line or box: the words, any case or punctuation

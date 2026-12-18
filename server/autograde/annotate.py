@@ -99,7 +99,7 @@ def comments_of(q, answers):
 def pieces(n):
     """[(scan id, what it is)] for a question's answer pieces: ("opt", k) for the k-th bubble or box, ("blank", k) for the
     k-th blank (its ids all share k), ("space", 0) for room for working."""
-    from .grade import comps_of
+    from .grade import comps_of, cells_given
     t = n.get("type")
     if t == "tf":
         return [(f"{n['id']}:T", ("opt", 0)), (f"{n['id']}:F", ("opt", 1))]
@@ -112,7 +112,7 @@ def pieces(n):
         if kind == "frac":
             out += [(rid + ":n", ("blank", k)), (rid + ":d", ("blank", k))]
         elif kind == "cells":
-            out += [(f"{rid}:c{i}", ("blank", k)) for i in range(max(1, int(round(num(c.get("n")))) or 1))]
+            out += [(f"{rid}:c{i}", ("blank", k)) for i in range(max(1, int(round(num(c.get("n")))) or 1)) if i not in cells_given(c)]
         else:
             out.append((rid, ("blank", k)))
     if (n.get("space") or {}).get("mode") not in (None, "none"):

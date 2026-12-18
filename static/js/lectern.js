@@ -1036,7 +1036,7 @@ function offeringPage(c, t) {
     <div class="lt-about" id="lt-about"></div>
     ${loading ? `<p class="lt-note">Checking what it has…</p>` : ""}
     ${S.listError ? `<p class="lt-note err">Couldn't read your courses. ${esc(S.listError.message)}</p>` : ""}
-    ${role === "staff" ? `<p class="lt-note">As staff you decide accommodation requests (any section's), and can look at everything else here, but not change it.</p>` : ""}
+    ${role === "staff" ? `<p class="lt-note">As staff you decide accommodation requests (any section's), edit the calendar and take part in discussions. You can look at everything else here, but not change it.</p>` : ""}
     ${role === "instructor" ? `<p class="lt-note">As an instructor you add and change the activities and announcements for your sections (the ones you run: set on your page in the teaching team). Everything else is the coordinators'.</p>` : ""}
     ${ta ? `<p class="lt-note">As a TA you can enter marks in the gradebook for every student, decide remark requests, and look at the evaluations and exams.</p>` : ""}
     <div class="lt-tiles" id="lt-tiles">
@@ -1103,13 +1103,14 @@ function offeringPage(c, t) {
     [["accom", false], ["rmk", true]].forEach(([id, rm]) => { const n = d.requests.filter(x => (x.status === "pending" || x.unread) && (x.type === "remark") === rm).length;
       fact(id, n ? `${n} waiting for you` : "No requests waiting", n); }); }).catch(() => {});
   else { fact("accom", "No requests waiting"); fact("rmk", "No requests waiting"); }
-  mountOfferingCalendar($("#lt-cal .lt-cal-body"), { esc, toast, modal, confirmBox, Store, repo: area(Store.PRIV), c, t, edit, me: S.user.id,
+  // Staff edit the calendar too (this week's changes, events, the course's dates), but don't post announcements.
+  mountOfferingCalendar($("#lt-cal .lt-cal-body"), { esc, toast, modal, confirmBox, Store, repo: area(Store.PRIV), c, t, edit: edit || role === "staff", me: S.user.id,
     groups: () => readGroups(Store, area(Store.PRIV), c, t).then(x => (x.made && x.data && x.data.groups) || []),   // (sections not made yet: their times aren't kept)
     team: () => readPriv(`${c}/${t}/team.json`).then(x => (x ? JSON.parse(x) : {})),
     names: () => teamPeople(c, t),
     weeks: () => readPriv(`${c}/${t}/lectures.json`).then(x => { try { return (x && JSON.parse(x).weeks) || []; } catch (_) { return []; } }),
     whenField,
-    announce: ({ title, body, groups }) => addAnnouncement({ Store, repo: area(Store.PRIV), pub: area(Store.PUB), api: Auth.api, owner: curOwner() || S.user.handle, c, t, title, body, groups }),
+    announce: !edit ? null : ({ title, body, groups }) => addAnnouncement({ Store, repo: area(Store.PRIV), pub: area(Store.PUB), api: Auth.api, owner: curOwner() || S.user.handle, c, t, title, body, groups }),
     openPerson: pid => go({ page: "team", c, t, p: pid }),
     openSections: () => { const el = $("#lt-groups"); if (el) el.scrollIntoView({ behavior: "smooth", block: "start" }); } });
   const exp = $("#lt-export"); if (exp) exp.onclick = () => exportOffering(c, t, exp);
@@ -1238,14 +1239,13 @@ async function teamPart(c, t) {
   const roleSeg = (cur, attrs, label, small = true) => `<span class="lt-seg${small ? " lt-seg-sm" : ""}" role="radiogroup" aria-label="${esc(label)}">${[["coordinator", "Coordinator"], ["instructor", "Instructor"], ["ta", "TA"], ["staff", "Staff"]].map(([v, n]) =>
     `<button type="button" role="radio" ${attrs} data-v="${v}" aria-checked="${cur === v}" aria-pressed="${cur === v}">${n}</button>`).join("")}</span>`;
   const roleSel = p => roleSeg(p.role, `data-role="${p.id}"`, `Role for ${p.email}`);
-  box.innerHTML = `<div class="lt-st-head"><p class="lt-part-text">${lead ? "Coordinators do everything here (the team too). Instructors add and change their sections' activities and announcements. TAs enter marks for every student and decide remark requests. Staff decide accommodation requests." : "The people who work on this offering."}</p></div>
-    <div class="lt-olist lt-team-list kit-list"><div class="kit-count"><span>${d.people.length} member${d.people.length === 1 ? "" : "s"}${d.invites.length ? ` · ${d.invites.length} not joined yet` : ""}</span>${lead || d.you === "ta" ? `<div class="kit-tools">${lead && toSend ? `<button type="button" class="lt-btn" id="lt-team-sendall" title="Email an invitation to everyone not invited yet, or whose invitation expired">${ICON.send || ""}Send All Invites (${toSend})</button>` : ""}<button type="button" class="lt-btn" id="lt-team-ddah" title="${lead ? "Each TA's Description of Duties and Allocation of Hours: for TAPP, or to print" : "Your Description of Duties and Allocation of Hours"}">${DDAH_ICON}${lead ? "DDAHs" : "My DDAH"}</button>${lead ? `<button type="button" class="lt-btn add" id="lt-team-new">${ICON.plus}Add a Team Member</button>` : ""}</div>` : ""}</div>${d.people.map(p => `<div class="lt-orow lt-user">${Kit.avatar(p.name || p.email, p.role)}
-        <button type="button" class="lt-user-who lt-user-open" data-person="${p.id}" title="${lead && p.role !== "owner" ? "Their role, the sections they run, office hours and contact details" : "Their sections, office hours and contact details"}"><b>${esc(p.name || p.email)}${p.id === d.me ? " (you)" : ""}</b><span>${esc(p.email)}</span></button>
-        <span class="lt-orow-r">${p.role === "owner" ? Kit.pill("Owner", "yes") : Kit.pill(ROLE_NAME[p.role], p.role === "ta" || p.role === "staff" ? "grey" : "")}</span>
+  box.innerHTML = `<div class="lt-st-head"><p class="lt-part-text">${lead ? "Coordinators do everything here (the team too). Instructors add and change their sections' activities and announcements. TAs enter marks for every student and decide remark requests. Staff decide accommodation requests and edit the calendar." : "The people who work on this offering."}</p></div>
+    <div class="lt-olist lt-team-list kit-list"><div class="kit-count"><span>${d.people.length} member${d.people.length === 1 ? "" : "s"}${d.invites.length ? ` · ${d.invites.length} not joined yet` : ""}</span>${lead || d.you === "ta" ? `<div class="kit-tools">${lead && toSend ? `<button type="button" class="lt-btn" id="lt-team-sendall" title="Email an invitation to everyone not invited yet, or whose invitation expired">${ICON.mail}Send All Invites (${toSend})</button>` : ""}<button type="button" class="lt-btn" id="lt-team-ddah" title="${lead ? "Each TA's Description of Duties and Allocation of Hours: for TAPP, or to print" : "Your Description of Duties and Allocation of Hours"}">${DDAH_ICON}${lead ? "DDAHs" : "My DDAH"}</button>${lead ? `<button type="button" class="lt-btn add" id="lt-team-new">${ICON.plus}Add a Team Member</button>` : ""}</div>` : ""}</div>${d.people.map(p => `<div class="lt-orow lt-user">${Kit.avatar(p.name || p.email, p.role)}
+        <button type="button" class="lt-user-who lt-user-open" data-person="${p.id}" title="${lead && p.role !== "owner" ? "Their role, the sections they run, office hours and contact details" : "Their sections, office hours and contact details"}"><b>${p.role === "owner" ? Kit.pill("Owner", "yes") : Kit.pill(ROLE_NAME[p.role], p.role === "ta" || p.role === "staff" ? "grey" : "")}${esc(p.name || p.email)}${p.id === d.me ? " (you)" : ""}</b><span>${esc(p.email)}</span></button>
       </div>`).join("")}
       ${d.invites.map(i => `<div class="lt-orow lt-user lt-user-waiting">${Kit.avatar(i.name || i.email)}
-        <button type="button" class="lt-user-who lt-user-open" data-person="${esc(i.id)}" title="Their role, the sections they run, office hours and DDAH: set them up before they join"><b>${esc(i.name || i.email)}</b><span>${i.name ? `${esc(i.email)} · ` : ""}${esc(inviteState(i))}</span></button>
-        <span class="lt-orow-r"><button type="button" class="lt-link" data-send="${esc(i.id)}">${i.sent ? "Send Again" : "Send Invite"}</button>${Kit.pill(ROLE_NAME[i.role] || i.role, "grey")}</span></div>`).join("")}</div>
+        <button type="button" class="lt-user-who lt-user-open" data-person="${esc(i.id)}" title="Their role, the sections they run, office hours and DDAH: set them up before they join"><b>${Kit.pill(ROLE_NAME[i.role] || i.role, "grey")}${esc(i.name || i.email)}</b><span>${i.name ? `${esc(i.email)} · ` : ""}${esc(inviteState(i))}</span></button>
+        ${lead ? `<span class="lt-orow-r"><button type="button" class="lt-btn sc-sm" data-send="${esc(i.id)}">${ICON.mail}${i.sent ? "Send Again" : "Send Invite"}</button></span>` : ""}</div>`).join("")}</div>
     ${lead ? `<div id="lt-team-msg"></div>` : ""}`;
   const again = () => teamPart(c, t);
   const call = async (what, body) => { try { await Auth.api(`${base}/${what}`, body); return true; } catch (e) { toast(e.message); again(); return false; } };
@@ -1406,9 +1406,12 @@ async function accomPage(c, t, q = "", k = "") {
     const words = String(accomUI.q || "").toLowerCase().split(/\s+/).filter(Boolean);
     const hay = r => `${r.first} ${r.last} ${r.student} ${r.email} ${r.evalName} ${r.standard || ""} ${plainOf(r.details || "")} ${r.decidedBy || ""}`.toLowerCase();
     const byEv = all.filter(r => (!accomUI.ev || r.eval === accomUI.ev) && words.every(w => hay(r).includes(w)));
-    const pending = byEv.filter(r => r.status === "pending"), decided = byEv.filter(r => r.status !== "pending");
-    const list = accomUI.show === "pending" ? pending : accomUI.show === "decided" ? decided : byEv;
-    const evNames = [...new Map(all.map(r => [r.eval, r.evalName])).entries()];
+    // The decision: Waiting, Approved, Rejected, or All.
+    const of = st => byEv.filter(r => r.status === st), pending = of("pending");
+    if (!["pending", "approved", "rejected", "all"].includes(accomUI.show)) accomUI.show = "all";
+    const list = accomUI.show === "all" ? byEv : of(accomUI.show);
+    // The evaluation: every one that takes requests, and any others requests were made for.
+    const evNames = [...new Map([...asks.map(e => [e.id, e.name || e.label || e.id]), ...all.map(r => [r.eval, r.evalName])]).entries()];
     const notes = [
       !cfg.email ? `<p class="lt-note"><b>Emails aren't being sent:</b> the server has no SMTP settings, so students won't hear about decisions.</p>` : "",
       book && !asks.length ? `<p class="lt-note">No evaluation takes requests yet. In <button type="button" class="lt-link" data-evals>Evaluations</button>, open one and set its <b>${RM ? "Remark Requests" : "Accommodations"}</b>; then save the gradebook so its buttons appear.</p>` : "",
@@ -1421,10 +1424,10 @@ async function accomPage(c, t, q = "", k = "") {
     // One list (the Kit's): its count row holds the search, the evaluation and Waiting / Decided / All.
     $("#lt-acc").innerHTML = `${notes}<div class="kit-list lt-rq-list"><div class="kit-count"><span>${list.length} ${noun}${list.length === 1 ? "" : "s"}</span><div class="kit-tools">
         <label class="kit-find">${ICON.search}<input type="search" id="acc-q" placeholder="Search requests" aria-label="Search requests" value="${esc(accomUI.q || "")}"></label>
-        ${evNames.length > 1 ? `<select class="lt-dc-item" id="acc-ev" aria-label="Evaluation"><option value="">Every Evaluation</option>${evNames.map(([id, n]) => `<option value="${esc(id)}"${accomUI.ev === id ? " selected" : ""}>${esc(n || id)}</option>`).join("")}</select>` : ""}
-        <div class="kit-seg dc-sort" role="tablist">${seg("pending", "Waiting", pending.length)}${seg("decided", "Decided", decided.length)}${seg("all", "All", 0)}</div></div></div>
+        ${evNames.length > 1 || accomUI.ev ? `<select class="lt-dc-item" id="acc-ev" aria-label="Evaluation"><option value="">Every Evaluation</option>${evNames.map(([id, n]) => `<option value="${esc(id)}"${accomUI.ev === id ? " selected" : ""}>${esc(n || id)}</option>`).join("")}</select>` : ""}
+        <div class="kit-seg dc-sort" role="tablist">${seg("pending", "Waiting", pending.length)}${seg("approved", "Approved", 0)}${seg("rejected", "Rejected", 0)}${seg("all", "All", 0)}</div></div></div>
       ${list.map(reqRow).join("")}
-      ${list.length ? "" : `<div class="kit-empty">${words.length ? "No requests match your search." : accomUI.show === "pending" ? (all.length ? "Nothing waiting: every request has a decision." : "No requests yet.") : "None."}</div>`}</div>`;
+      ${list.length ? "" : `<div class="kit-empty">${words.length ? "No requests match your search." : !all.length ? "No requests yet." : accomUI.show === "pending" ? `Nothing waiting${accomUI.ev ? " for this evaluation" : ""}: every request has a decision.` : `No ${accomUI.show === "all" ? "" : `${STATUS[accomUI.show].toLowerCase()} `}requests${accomUI.ev ? " for this evaluation" : ""}.`}</div>`}</div>`;
     const qi = $("#acc-q"); if (qi) qi.oninput = () => { accomUI.q = qi.value; const at = qi.selectionStart; draw(); const i = $("#acc-q"); if (i) { i.focus(); i.setSelectionRange(at, at); } };
     $("#lt-acc").querySelectorAll("[data-show]").forEach(b => { b.onclick = () => { accomUI.show = b.dataset.show; draw(); }; });
     const f = $("#acc-ev"); if (f) f.onchange = () => { accomUI.ev = f.value; draw(); };

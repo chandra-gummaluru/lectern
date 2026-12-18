@@ -24,7 +24,7 @@ a flow is fine when it ends without an error (several print `<name>: OK`).
 | Area | Flows |
 |---|---|
 | Accounts and the shell | `flow_auth`, `flow_shell`, `flow_bar`, `flow_nav`, `flow_save`, `flow_install` |
-| Teaching teams and roles | `flow_teams`, `flow_team`, `flow_roles`, `flow_ddah` (TAs' DDAHs: Fill In, changes kept, the PDF and TAPP's spreadsheet, a TA's own read only) |
+| Teaching teams and roles | `flow_teams`, `flow_team`, `flow_roles`, `flow_ddah` (TAs' DDAHs: Fill In, changes kept, the PDF and TAPP's spreadsheet, a TA's own read only), `flow_staff` (staff edit the calendar and post in discussions; the team list; accommodations filtered by evaluation and decision) |
 | Gradebook | `flow_evals`, `flow_fx`, `flow_cellst`, `flow_finals`, `flow_makeups`, `flow_policies` |
 | Exams | `flow_examui` (the side panel, the four views, a question's own strips), `flow_standalone`, `flow_scans` (Scripts and Scans: the PDFs, Mark it from scans, a sitting's numbered booklets, scans, marking, review, marks to the gradebook), `flow_texpreview` (LaTeX chips drawn as pictures), `flow_sheets` (the exam as pages, broken where the PDF breaks them), `flow_highlight` (`\hl`, Beamer+'s yellow highlight: Ctrl+Shift+H, saved and printed), `flow_tablepv` (a table with `\small` before it, drawn as one picture and saved unchanged) |
 | Course page | `flow_hub`, `flow_course`, `flow_drag`, `flow_lectures`, `flow_parts`, `flow_sections`, `flow_links`, `flow_evalfiles`, `flow_ann` |

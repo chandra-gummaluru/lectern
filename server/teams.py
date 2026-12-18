@@ -11,8 +11,8 @@ others to its team, each as
   ta           sees the gradebook and exams and enters marks for anyone (grades.json's "marks",
                nothing else); can't change activities, announcements, evaluations, settings or
                students, publish the course page, see accommodation requests, or change the team
-  staff        sees what a TA sees, and decides accommodation requests (any group's); changes
-               nothing else (not even marks); can leave the team
+  staff        sees what a TA sees, decides accommodation requests (any group's) and edits the
+               calendar (calendar.json); changes nothing else (not even marks); can leave the team
 
 (Before activity groups, "instructor" meant what coordinator does now: those members became coordinators.)
 
@@ -204,9 +204,9 @@ class Access:
         A TA writes only a gradebook (priv), so only that size of thing."""
         if self.own or any(r in ("coordinator", "instructor") for r in self.roles.values()):
             return
-        if self.area == "priv" and "ta" in self.roles.values() and size <= TA_UPLOAD:
-            return
-        raise Refusal(403, "As staff you can look, but not change anything." if "staff" in self.roles.values() else "As a TA you can only save marks.", "ta")
+        if self.area == "priv" and ("ta" in self.roles.values() or "staff" in self.roles.values()) and size <= TA_UPLOAD:
+            return   # a TA's gradebook, staff's calendar (each checked again as it lands)
+        raise Refusal(403, STAFF_ONLY if "staff" in self.roles.values() else "As a TA you can only save marks.", "ta")
 
     def may_change(self, path, deleting=False):
         """Early check, as a save is put together (the full check is check_write, when it lands)."""
@@ -221,8 +221,10 @@ class Access:
             return
         if r == "instructor":
             raise Refusal(403, "As an instructor you can change your groups' activities and announcements, and nothing else.", "ta")
+        if r == "staff" and self.area == "priv" and not deleting and path == f"{o}/calendar.json":
+            return
         if r == "staff":
-            raise Refusal(403, "As staff you can look, but not change anything.", "ta")
+            raise Refusal(403, STAFF_ONLY, "ta")
         raise Refusal(403, "As a TA you can only save marks." if r == "ta" else "You're not on this course offering's teaching team.", "ta" if r == "ta" else "not-member")
 
     def check_write(self, path, old, new):
@@ -248,8 +250,10 @@ class Access:
             merged = with_marks(old, new)
             if merged is not None:
                 return merged
+        if r == "staff" and self.area == "priv" and path == f"{o}/calendar.json" and new is not None:
+            return new   # the calendar: this week's changes, one-off events, the course's dates
         if r == "staff":
-            raise Refusal(403, "As staff you can look, but not change anything.", "ta")
+            raise Refusal(403, STAFF_ONLY, "ta")
         if r == "ta":
             raise Refusal(403, "As a TA you can enter marks, but not change evaluations, students, settings, exams or the course page. "
                                "Undo those changes (or ask an instructor), then save again.", "ta")
@@ -257,6 +261,7 @@ class Access:
 
 
 TA_UPLOAD = 4 * 1024 * 1024
+STAFF_ONLY = "As staff you can edit the calendar and decide accommodation requests, but not change anything else."
 STATUSES = {"missed", "aiv", "excused", "deferred"}
 _TEAM_TAG = re.compile(r"^[\w-]{1,40}$")
 TA_MAY_CLEAR = 25          # marks a TA's one save may remove (clearing typos), so a TA can't wipe the gradebook

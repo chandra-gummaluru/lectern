@@ -23,7 +23,7 @@ import { placeField, placeOf } from "./place.js";
 import { SECTION_ICON, SECTION_NAME, sectionKind, sectionLabel, sectionLine, runsSection, runnersOf, changeGroups, sortSections } from "./groups.js";
 export const DAYS = ["", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 const uid = () => Math.random().toString(36).slice(2, 10);
-const ROLE_HELP = { coordinator: "Does everything here, the team too.", instructor: "Adds and changes the activities and announcements for the sections they run.", ta: "Enters marks for every student, and decides remark requests.", staff: "Decides accommodation requests from any section; changes nothing else." };
+const ROLE_HELP = { coordinator: "Does everything here, the team too.", instructor: "Adds and changes the activities and announcements for the sections they run.", ta: "Enters marks for every student, and decides remark requests.", staff: "Decides accommodation requests from any section and edits the calendar; changes nothing else." };
 const CLOCK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
 const SECTION_HINT = { lecture: "e.g. LEC0101", tutorial: "e.g. TUT0102", lab: "e.g. PRA0101", office: "Optional", other: "e.g. Review sessions" };
 

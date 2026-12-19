@@ -16,8 +16,6 @@ a flow is fine when it ends without an error (several print `<name>: OK`).
 - `walkthrough.py`: for the flows first written against a fake GitHub. They still describe an account's
   files as two repositories (`Walkthrough`, `Repo`, `make_walkthrough()`), and this maps them onto the
   real server. One server per process.
-- `fakegithub.py`: a small in-memory GitHub API, for the builders opened on their own (`/tools/…`), which
-  still talk to GitHub (`flow_standalone.py`).
 
 ## The flows
 
@@ -26,7 +24,7 @@ a flow is fine when it ends without an error (several print `<name>: OK`).
 | Accounts and the shell | `flow_auth`, `flow_shell`, `flow_bar`, `flow_nav`, `flow_save`, `flow_install` |
 | Teaching teams and roles | `flow_teams`, `flow_team`, `flow_roles`, `flow_ddah` (TAs' DDAHs: Fill In, changes kept, the PDF and TAPP's spreadsheet, a TA's own read only), `flow_staff` (staff edit the calendar and post in discussions; the team list; accommodations filtered by evaluation and decision) |
 | Gradebook | `flow_evals`, `flow_fx`, `flow_cellst`, `flow_finals`, `flow_makeups`, `flow_policies` |
-| Exams | `flow_examui` (the side panel, the four views, a question's own strips), `flow_standalone`, `flow_scans` (Scripts and Scans: the PDFs, Mark it from scans, a sitting's numbered booklets, scans, marking, review, marks to the gradebook), `flow_texpreview` (LaTeX chips drawn as pictures), `flow_sheets` (the exam as pages, broken where the PDF breaks them), `flow_highlight` (`\hl`, Beamer+'s yellow highlight: Ctrl+Shift+H, saved and printed), `flow_tablepv` (a table with `\small` before it, drawn as one picture and saved unchanged) |
+| Exams | `flow_examui` (the side panel, the four views, a question's own strips), `flow_scans` (Scripts and Scans: the PDFs, Mark it from scans, a sitting's numbered booklets, scans, marking, review, marks to the gradebook), `flow_texpreview` (LaTeX chips drawn as pictures), `flow_sheets` (the exam as pages, broken where the PDF breaks them), `flow_highlight` (`\hl`, Beamer+'s yellow highlight: Ctrl+Shift+H, saved and printed), `flow_tablepv` (a table with `\small` before it, drawn as one picture and saved unchanged), `flow_upload_json` (Exam Settings › Upload JSON: a bad file changes nothing; an exam.json replaces the script, Undo, Save) |
 | Course page | `flow_hub`, `flow_course`, `flow_drag`, `flow_lectures`, `flow_parts`, `flow_sections`, `flow_links`, `flow_evalfiles`, `flow_ann` |
 | Students | `flow_students`, `flow_accommodations`, `flow_attendance`, `flow_mail`, `flow_student_teams` (team sets, teams made on the course page, By Team marks) |
 | Export, Import, the demo course, My Marks | `flow_transfer` |

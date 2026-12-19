@@ -7,7 +7,7 @@ Module map:
 - security.py   password hashing (argon2id), two-factor codes (TOTP), tokens, encryption, rate limits
 - auth.py       accounts: sign-in, two-factor, invitations, password resets, the account API
 - teams.py      teaching teams: instructors and TAs on a course offering, and what each may do
-- store.py      each account's files (answering the builders' GitHub-style calls) and published pages (/p/…)
+- store.py      each account's files (the builders' git-style save calls) and published pages (/p/…)
 - pages.py      the page at / (splash + app), /api/config and the PWA manifest
 - tools.py      the three builders, split and scoped so they share one page
 - scope_css.py  prefixes a tool's CSS with its scope selector

@@ -200,7 +200,7 @@ th.e-thc:hover .e-thctl, th.e-thc:focus-within .e-thctl { opacity: 1; pointer-ev
 .e-annctl .grow { flex: 1; }
 .e-ann .e-md { margin: 6px 0 2px; font-size: 14px; }
 
-/* ── GitHub: connect, open, save ───────────────────────────── */
+/* ── Forms and notices ── */
 .form { display: grid; gap: 12px; margin: 6px 0 4px; }
 .form label { display: grid; gap: 5px; font-size: 13px; font-weight: 600; color: var(--ink); }
 .form label small { font-weight: 400; color: var(--ink-3); line-height: 1.45; }
@@ -211,33 +211,33 @@ th.e-thc:hover .e-thctl, th.e-thc:focus-within .e-thctl { opacity: 1; pointer-ev
 .form input:focus { outline: 2px solid var(--accent); outline-offset: 0; border-color: var(--accent); }
 .form .check { display: flex; gap: 8px; align-items: center; font-weight: 400; }
 .form .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: start; }
-.notice, .modal .err, .home .err { display: flex; gap: 10px; align-items: flex-start; margin: 12px 0 0; padding: 10px 12px; border-radius: 8px;
+.notice, .modal .err { display: flex; gap: 10px; align-items: flex-start; margin: 12px 0 0; padding: 10px 12px; border-radius: 8px;
   font-size: 13.5px; line-height: 1.45; color: var(--ink); background: var(--warn-bg); border: 1px solid var(--warn-line); }
-.notice svg, :is(.modal, .home) .err::before { flex: none; width: 16px; height: 16px; margin-top: 1px; color: var(--warn); }
+.notice svg, .modal .err::before { flex: none; width: 16px; height: 16px; margin-top: 1px; color: var(--warn); }
 .notice.top { margin: 0 0 14px; }
-.modal .err, .home .err { background: var(--danger-bg); border-color: var(--danger-line); }
-:is(.modal, .home) .err::before { content: "!"; display: grid; place-items: center; border-radius: 50%; background: var(--danger); color: var(--bar); font: 700 11px/1 var(--font-ui); }
-:is(.modal, .home) .err:empty { display: none; }
+.modal .err { background: var(--danger-bg); border-color: var(--danger-line); }
+.modal .err::before { content: "!"; display: grid; place-items: center; border-radius: 50%; background: var(--danger); color: var(--bar); font: 700 11px/1 var(--font-ui); }
+.modal .err:empty { display: none; }
 .notice a, .modal .err a { color: inherit; font-weight: 600; }
 .modal a { color: var(--accent); }
 .form select { width: 100%; }
 .form label > input[type=text] { margin-top: 6px; }
 .modal .muted { color: var(--ink-3); font-size: 13px; }
 /* Checkboxes: same rounded, ink-filled look as the primary buttons */
-:is(.modal, .home) input[type=checkbox] {
+.modal input[type=checkbox] {
   appearance: none; -webkit-appearance: none; flex: none; width: 18px; height: 18px; margin: 0; cursor: pointer;
   border: 1.5px solid var(--ink-3); border-radius: 5px; background: var(--field); display: inline-grid; place-content: center;
   transition: background-color .12s, border-color .12s;
 }
-:is(.modal, .home) input[type=checkbox]::after {
+.modal input[type=checkbox]::after {
   content: ""; width: 10px; height: 10px; transform: scale(0); transition: transform .12s;
   background: var(--bar); clip-path: polygon(14% 52%, 0 66%, 38% 100%, 100% 22%, 86% 8%, 38% 72%);
 }
-:is(.modal, .home) input[type=checkbox]:checked { background: var(--ink); border-color: var(--ink); }
-:is(.modal, .home) input[type=checkbox]:checked::after { transform: scale(1); }
-:is(.modal, .home) input[type=checkbox]:hover:not(:checked) { border-color: var(--ink-2); }
-:is(.modal, .home) input[type=checkbox]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-:is(.modal, .home) label.check { display: flex; gap: 9px; align-items: center; cursor: pointer; font-weight: 500; font-size: 13.5px; color: var(--ink-2); }
+.modal input[type=checkbox]:checked { background: var(--ink); border-color: var(--ink); }
+.modal input[type=checkbox]:checked::after { transform: scale(1); }
+.modal input[type=checkbox]:hover:not(:checked) { border-color: var(--ink-2); }
+.modal input[type=checkbox]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.modal label.check { display: flex; gap: 9px; align-items: center; cursor: pointer; font-weight: 500; font-size: 13.5px; color: var(--ink-2); }
 /* Announcement editor */
 .modal.wide { width: min(940px, 100%); }
 .ae-top { display: grid; grid-template-columns: 1fr 230px; gap: 12px; }
@@ -262,48 +262,7 @@ th.e-thc:hover .e-thctl, th.e-thc:focus-within .e-thctl { opacity: 1; pointer-ev
 .e-ann { cursor: pointer; transition: box-shadow .15s; }
 .e-ann:hover { box-shadow: 0 0 0 2px #e3c977; }
 .modal button:disabled { opacity: .45; cursor: default; }
-/* Pull window: GitHub connection on top */
-.gh-bar { display: flex; align-items: center; gap: 8px; margin: 2px 0 0; padding: 9px 12px; border: 1px solid var(--line); border-radius: 9px; background: var(--bg); font-size: 13px; }
-.gh-bar svg, .gh-form-head svg { width: 16px; height: 16px; flex: none; color: var(--ink); }
-.gh-bar code { font-size: 12.5px; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.gh-branch { font: 12px var(--font-mono); color: var(--ink-3); padding: 2px 7px; border-radius: 5px; background: var(--field); border: 1px solid var(--line); }
-.modal .gh-link { height: auto; padding: 2px 4px; border: 0; background: none; color: var(--accent); font-weight: 600; font-size: 13px; }
-.modal .gh-link:hover { text-decoration: underline; }
-.gh-form { margin: 2px 0 0; padding: 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); }
-.gh-form-head { display: flex; align-items: center; gap: 8px; font-size: 14px; margin: 0 0 4px; }
-.gh-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
-.gh-actions .check { display: flex; gap: 7px; align-items: center; font-size: 13px; color: var(--ink-2); }
-.pl-wait { margin: 16px 0 0; }
-.nin.plain { border: 1px solid var(--line); font: 14px var(--font-ui); }
-.nin.plain:focus { border-color: var(--accent); outline: 2px solid var(--accent); outline-offset: 0; }
-.notice.dest { margin: 20px 0 0; }
-.pl-field .ps-files { margin: 0; }
-.modal .pl-file { padding: 0; font-weight: 500; }
-
-/* Pull window: course and term dropdowns, with a text box for a new one */
-.pl-repo code { font-size: 12.5px; }
-.pl-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: start; margin-top: 16px; }
-.pl-field { display: grid; gap: 7px; margin-top: 16px; }
-.pl-grid .pl-field { margin-top: 0; }
-.pl-field > span { font: 600 11.5px/1 var(--font-ui); letter-spacing: .07em; text-transform: uppercase; color: var(--ink-3); }
-.modal select.nsel {
-  appearance: none; -webkit-appearance: none; width: 100%; height: 42px; padding: 0 40px 0 14px; border-radius: 9px;
-  border: 1px solid var(--line); background-color: var(--field); color: var(--ink); font: 600 14.5px var(--font-ui); cursor: pointer;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237a7f87' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
-  background-repeat: no-repeat; background-position: right 12px center; background-size: 16px;
-  box-shadow: 0 1px 2px rgb(0 0 0 / .04); transition: border-color .12s;
-}
-.modal select.nsel:hover:not(:disabled) { border-color: var(--ink-3); }
-.modal select.nsel:focus { outline: 2px solid var(--accent); outline-offset: 1px; border-color: var(--accent); }
-.modal select.nsel:disabled { cursor: default; color: var(--ink-2); background-color: var(--bg); opacity: 1; }
-.nin { height: 42px; padding: 0 14px; border-radius: 9px; border: 1.5px solid var(--accent); background: var(--field); color: var(--ink);
-  font: 600 14px var(--font-mono); box-sizing: border-box; width: 100%; outline: none; }
-.nin::placeholder { color: var(--ink-3); font: 400 13.5px var(--font-ui); }
-@media (max-width: 520px) { .pl-grid { grid-template-columns: 1fr; } }
-.pl-dest { display: flex; gap: 10px; align-items: flex-start; margin: 20px 0 0; padding: 12px 14px; border-radius: 9px; background: var(--bg); border: 1px solid var(--line); min-height: 20px; }
-.pl-dest svg { width: 18px; height: 18px; flex: none; color: var(--ink-3); margin-top: 1px; }
-.pl-dest code { display: block; font-size: 13px; color: var(--ink); }
-.pl-dest span { display: block; font-size: 12.5px; color: var(--ink-3); margin-top: 2px; }
+/* File lists in windows */
 .e-pend { font: 600 11.5px/1.3 var(--font-ui); color: #7d5c00; background: #fdf3d6; border-radius: 999px; padding: 3px 9px; }
 .fp-search { font: 14px var(--font-ui); height: 36px; padding: 0 10px; border-radius: 7px; border: 1px solid var(--line); background: var(--field); color: var(--ink); box-sizing: border-box; width: 100%; margin: 4px 0 10px; }
 .fp-list { max-height: 46vh; overflow: auto; border: 1px solid var(--line); border-radius: 8px; }
@@ -316,7 +275,6 @@ th.e-thc:hover .e-thctl, th.e-thc:focus-within .e-thctl { opacity: 1; pointer-ev
 .fp-up .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: end; }
 .fp-up select, .fp-up input[type=text] { font: 14px var(--font-ui); height: 36px; padding: 0 10px; border-radius: 7px; border: 1px solid var(--line); background: var(--field); color: var(--ink); box-sizing: border-box; width: 100%; }
 .fp-up label { display: grid; gap: 5px; font-size: 13px; font-weight: 600; }
-.ps-files { margin: 0 0 12px; padding-left: 18px; font: 12.5px/1.6 var(--font-mono); color: var(--ink-2); }
 
 /* ── Toast & modal ─────────────────────────────────────────── */
 .toast {
@@ -344,86 +302,9 @@ th.e-thc:hover .e-thctl, th.e-thc:focus-within .e-thctl { opacity: 1; pointer-ev
   .e-sechead { flex-wrap: wrap; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
-/* ── Start screen ──────────────────────────────────────────── */
-.home { min-height: 100vh; background: var(--home-bg); color: var(--home-ink); }
-.home-in { max-width: 1080px; margin: 0 auto; padding: 56px 24px 72px; box-sizing: border-box; }
-.home-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 24px; flex-wrap: wrap; }
-.home-kicker { font: 600 11.5px/1 var(--font-ui); letter-spacing: .12em; text-transform: uppercase; color: var(--home-ink-3); margin: 0 0 14px; }
-.home h1 { font: 500 clamp(36px, 5vw, 52px)/1.04 "EB Garamond", Garamond, Georgia, serif; letter-spacing: -0.02em; margin: 0 0 12px; color: var(--home-ink); }
-.home-lede { margin: 0; max-width: 560px; font-size: 15.5px; line-height: 1.6; color: var(--home-ink-2); }
-.home-conn { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 14px; border: 1px solid var(--home-line); border-radius: 999px; background: var(--home-card); color: var(--home-ink); font: 500 13px var(--font-ui); cursor: pointer; white-space: nowrap; }
-.home-conn:hover { border-color: var(--home-ink-3); }
-.home-conn svg { width: 16px; height: 16px; flex: none; }
-.home-conn code { font: 12.5px var(--font-mono); }
-.home-conn .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--home-ok); }
-.home-actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 34px 0 0; }
-.home-btn { display: inline-flex; align-items: center; gap: 8px; height: 42px; padding: 0 18px; border-radius: 9px; border: 1px solid var(--home-line); background: var(--home-card); color: var(--home-ink); font: 600 14px var(--font-ui); cursor: pointer; }
-.home-btn:hover { border-color: var(--home-ink-3); }
-.home-btn.primary { background: var(--home-ink); color: var(--home-bg); border-color: var(--home-ink); }
-.home-btn.primary:hover { opacity: .92; }
-.home-btn svg { width: 16px; height: 16px; }
-.home-btn:focus-visible, .home-conn:focus-visible, .pcard:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.home-rule { height: 1px; background: var(--home-line); margin: 44px 0 26px; border: 0; }
-.home-sec { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0 0 16px; }
-.home-sec h2 { margin: 0; font: 600 11.5px/1 var(--font-ui); letter-spacing: .1em; text-transform: uppercase; color: var(--home-ink-3); }
-.home-sec span { font-size: 12.5px; color: var(--home-ink-3); }
-.home-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 16px; }
-.pcard { position: relative; display: flex; flex-direction: column; text-align: left; padding: 0; border: 1px solid var(--home-line-2); border-radius: 12px; background: var(--home-card); color: inherit; font: inherit; cursor: pointer; overflow: hidden; transition: transform .15s, box-shadow .15s, border-color .15s; }
-.pcard:hover { transform: translateY(-2px); box-shadow: 0 14px 30px -16px rgb(0 0 0 / .28); border-color: var(--home-ink-3); }
-.pcard-strip { display: flex; align-items: center; gap: 8px; padding: 9px 16px; background: var(--home-strip); border-bottom: 1px solid var(--home-line); font: 12px/1.2 var(--font-mono); color: var(--home-ink-3); }
-.pcard-strip .cur { margin-left: auto; font: 600 12px/1.2 var(--font-ui); color: var(--home-ink-2); }
-.pcard-body { padding: 18px 18px 14px; flex: 1; }
-.pcard-body { position: relative; min-height: 112px; padding-right: 130px; }
-.pcard-ico { position: absolute; top: 10px; bottom: 10px; right: 14px; display: flex; align-items: center; color: var(--home-ink-3); opacity: .4; pointer-events: none; transition: opacity .2s; }
-.pcard-ico svg { display: block; height: 100%; max-height: 120px; width: auto; aspect-ratio: 1; stroke-width: 1; }
-.pcard:hover .pcard-ico { opacity: .7; }
-.pcard-title { font: 500 28px/1.08 "EB Garamond", Garamond, Georgia, serif; letter-spacing: -0.01em; margin: 0 0 4px; color: var(--home-ink); }
-.pcard-sub { margin: 0 0 16px; font-size: 13.5px; line-height: 1.45; color: var(--home-ink-2); }
-.pcard-stats { display: flex; flex-wrap: wrap; gap: 6px; }
-.pcard-stats span { padding: 3px 9px; border-radius: 999px; background: var(--home-strip); border: 1px solid var(--home-line); font-size: 12px; font-weight: 600; color: var(--home-ink-2); }
-.pcard-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 11px 18px; border-top: 1px solid var(--home-line); font-size: 12.5px; color: var(--home-ink-3); }
-.pcard-foot a { color: var(--home-ink-2); font-weight: 600; text-decoration: none; display: inline-flex; align-items: center; gap: 4px; }
-.pcard-foot a:hover { color: var(--home-ink); text-decoration: underline; }
-.pcard-foot a svg { width: 13px; height: 13px; }
-.pcard.new { align-items: center; justify-content: center; min-height: 196px; border-style: dashed; background: transparent; color: var(--home-ink-2); font-weight: 600; gap: 10px; }
-.pcard.new:hover { background: var(--home-card); }
-.pcard.new svg { width: 22px; height: 22px; }
-.pcard.ghost { cursor: default; min-height: 196px; }
-.pcard.ghost:hover { transform: none; box-shadow: none; border-color: var(--home-line-2); }
-.ghost-bar { height: 12px; border-radius: 6px; background: var(--home-strip); margin: 0 18px 10px; }
-.home-continue { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin: 30px 0 0; padding: 14px 16px; border: 1px solid var(--home-line-2); border-radius: 12px; background: var(--home-card); }
-.home-continue b { font-weight: 600; }
-.home-continue code { font: 12.5px var(--font-mono); color: var(--home-ink-2); }
-.home-continue .spacer { flex: 1; }
-.home-empty { padding: 28px; border: 1px solid var(--home-line-2); border-radius: 12px; background: var(--home-card); display: flex; gap: 18px; align-items: center; flex-wrap: wrap; }
-.home-empty svg { width: 34px; height: 34px; flex: none; }
-.home-empty div { flex: 1; min-width: 220px; }
-.home-empty h3 { margin: 0 0 4px; font: 500 22px "EB Garamond", Garamond, Georgia, serif; }
-.home-empty p { margin: 0; color: var(--home-ink-2); font-size: 14px; line-height: 1.5; }
-.home-foot { margin-top: 48px; font-size: 12.5px; color: var(--home-ink-3); }
-/* Start screen: where the pages are */
-.src-box { margin: 32px 0 0; padding: 18px; border: 1px solid var(--home-line-2); border-radius: 14px; background: var(--home-card); }
-.src-seg { display: inline-flex; padding: 3px; gap: 2px; border-radius: 10px; background: var(--home-strip); border: 1px solid var(--home-line); margin: 0 0 16px; }
-.src-seg button { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 16px; border: 0; border-radius: 8px; background: transparent; color: var(--home-ink-2); font: 600 13.5px var(--font-ui); cursor: pointer; }
-.src-seg button svg { width: 16px; height: 16px; }
-.src-seg button[aria-checked="true"] { background: var(--home-card); color: var(--home-ink); box-shadow: 0 1px 2px rgb(0 0 0 / .1), 0 0 0 1px var(--home-line); }
-.src-seg button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-.src-bar { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
-.src-bar > svg { width: 26px; height: 26px; flex: none; color: var(--home-ink-2); }
-.src-bar > div { flex: 1; min-width: 220px; }
-.src-bar b { display: block; font-size: 15px; font-weight: 600; color: var(--home-ink); }
-.src-bar b code { font: 600 14px var(--font-mono); }
-.src-bar span { display: block; margin-top: 2px; font-size: 13px; line-height: 1.45; color: var(--home-ink-3); }
-.src-bar span code { font: 12px var(--font-mono); color: var(--home-ink-2); }
-.src-form .form label { color: var(--home-ink); }
-.home-sec { margin-top: 40px; }
-.home-hint { margin: 0; padding: 28px; border: 1px dashed var(--home-line-2); border-radius: 12px; text-align: center; color: var(--home-ink-3); font-size: 14px; }
-.home-link { border: 0; background: none; padding: 0; font: inherit; color: var(--home-ink-2); text-decoration: underline; cursor: pointer; }
-.pcard.new { flex-direction: column; }
-.pcard.new small { font-weight: 400; font-size: 12.5px; color: var(--home-ink-3); }
+/* The Home button */
 .tb .home-icon { width: 36px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
 .tb .home-icon svg { width: 17px; height: 17px; }
-@media (prefers-reduced-motion: reduce) { .pcard, .pcard-ico { transition: none; } .pcard:hover, .pcard:hover .pcard-ico { transform: none; } }
 
 /* ── The builder's pages: weeks are rows on the course page; a week and a card each get a page ── */
 .e-grip { width: 16px; height: 16px; flex: none; color: #b4b6ba; cursor: grab; margin-left: -6px; }
@@ -783,8 +664,8 @@ input[type=checkbox]:not(.raw):focus-visible { outline: 2px solid var(--accent);
 .fpop { border-radius: var(--pop-r); }
 .fpop .menu-list button, .fpop .dd-list button { height: auto; min-height: 0; }
 
-/* Page headings and section titles: the start screen's serif */
-.pg-head h1, .home h1 { font-family: var(--font-serif); font-weight: 500; }
+/* Page headings and section titles: the serif */
+.pg-head h1 { font-family: var(--font-serif); font-weight: 500; }
 .scard h3, .set-card h2, .set-sub, .st-sel { font-family: var(--font-serif); font-weight: 500; }
 
 /* Cards on a page */
@@ -800,33 +681,16 @@ span.arrow { color: var(--ink-3); }
 .crumbs .sep { color: #b4b6ba; font-size: 17px; line-height: 1; }
 .crumbs .cur { color: #1f2329; font-weight: 600; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .crumbs button:hover { background: var(--bg); color: var(--ink); } :root:not([data-theme="light"]) .crumbs .cur { color: var(--ink); } }
-/* The path, in its own strip under the top bar and outside the page's box, pinned while the page scrolls.
-   Always there (just "Home" on the start screen); it never wraps, so clicking it never moves it.
-   It replaces the in-page paths (.crumbs), which stay in the page only for the path to read. */
-.pathbar { position: sticky; top: var(--tb0, 57px); z-index: 19; display: flex; align-items: center; gap: 6px; box-sizing: border-box; height: 42px; padding: 0 20px;
-  background: var(--bg); font: 500 15px/1 var(--font-ui); color: #7a7f87; white-space: nowrap; overflow: hidden; }
-.pathbar.on-home { background: var(--home-bg, var(--bg)); }
-.pathbar .pb-s { flex: 0 1 auto; min-width: 0; max-width: 32ch; overflow: hidden; text-overflow: ellipsis; padding: 3px 5px; margin: 0 -1px; border: 0; border-radius: 5px; background: none; color: #7a7f87; font: inherit; height: auto; cursor: default; }
-.pathbar button.pb-s { cursor: pointer; }
-.pathbar button.pb-s:hover { color: #1f2329; background: #f0eee8; text-decoration: underline; text-underline-offset: 3px; }
-.pathbar button.pb-s:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; }
-.pathbar .pb-s.cur { color: #1f2329; font-weight: 600; }
-.pathbar .pb-sep { flex: none; color: #b4b6ba; font-size: 17px; line-height: 1; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .pathbar .pb-s.cur, :root:not([data-theme="light"]) .pathbar button.pb-s:hover { color: var(--ink); } :root:not([data-theme="light"]) .pathbar button.pb-s:hover { background: var(--bar); } }
+/* The in-page paths (.crumbs) aren't shown: Lectern's path strip reads them. */
 #stage .crumbs { display: none; }
-@media (max-width: 640px) { .pathbar { padding: 0 12px; font-size: 14px; overflow-x: auto; scrollbar-width: none; } .pathbar::-webkit-scrollbar { display: none; } .pathbar .pb-s, .pathbar .pb-sep { flex-shrink: 0; } }
 /* ═══ end of Suite ═══ */
 </style>
 
 <header class="tb" role="toolbar" aria-label="Builder">
   <button type="button" class="home-icon" id="home-btn" title="Home: all course pages" aria-label="Home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11 12 4l8 7"/><path d="M6 9.5V20h12V9.5"/></svg></button>
-  <input type="file" id="file" accept=".html,.htm,text/html" hidden>
   <span class="status" id="status"></span>
   <span class="spacer"></span>
-  <button type="button" class="primary" id="save" title="Save to GitHub or to this computer">Save</button>
 </header>
-<nav class="pathbar" id="pathbar" aria-label="Where you are"></nav>
-<section class="home" id="home" hidden aria-label="Start"></section>
 <main class="stage-wrap"><div class="stage" id="stage"></div></main>
 <div id="toast-root"></div>
 <div id="modal-root"></div>
@@ -910,10 +774,6 @@ const S = {
   gevname: "font-size: 15px; font-weight: 600; color: #1f2329; margin: 0;",
   gevwhen: "font-size: 12.5px; font-weight: 500; color: #7a7f87; margin: 2px 0 8px 0;",
   gevnone: "font-size: 12.5px; color: #a3a7ae; margin: 0 0 6px 0;",
-  // Request Accommodation (Grades says which evaluations take requests): opens Lectern's request form.
-  req: "display: inline-block; padding: 5px 12px; background-color: #ffffff; color: #1f2329; border: 1px dashed #a67c00; border-radius: 8px; font-size: 13px; font-weight: 600; text-decoration: none; margin: 0 6px 6px 0;",
-  reqby: "display: block; font-size: 12px; color: #7a7f87; margin: 0 0 6px 0;",
-  reqoff: "display: block; font-size: 12.5px; color: #7a7f87; margin: 0 0 6px 0;",
   // The marking scheme, from the gradebook
   tmem: "padding: 9px 14px 9px 30px; vertical-align: top; color: var(--ink-2); border-top: 1px solid var(--line); font-size: 14px;",
   tmemd: "padding: 9px 14px; vertical-align: top; color: var(--ink-3); border-top: 1px solid var(--line); font-size: 14px;",
@@ -1022,21 +882,11 @@ function evalsByWeek(sec) {
   out.forEach(l => l.sort((a, b) => `${a.date}${a.time}`.localeCompare(`${b.date}${b.time}`)));
   return out;
 }
-// An evaluation's accommodation, for students: the standard one, and a Request Accommodation button when
-// they can ask (until the deadline, if there is one; the page's script swaps the button for a note once it
-// has passed, and the form itself says so too).
+// An evaluation's request deadline, if it has one (students ask on the signed-in course page).
 const reqDeadline = a => (a && a.by ? `${a.by}T${a.byTime || "23:59"}` : "");
 function reqByText(a) {
   const d = new Date(reqDeadline(a)); if (isNaN(d)) return "";
   return `${d.toLocaleDateString("en-CA", { weekday: "short", month: "short", day: "numeric" })}, ${a.byTime || "23:59"}`;
-}
-function requestHTML(e, inTable) {
-  const a = e.accom, rq = model.scheme && model.scheme.requests;
-  if (!a || !(a.approval || a.alternate) || !rq || !rq.url) return "";
-  const q = new URLSearchParams({ r: rq.repo, o: rq.offering, e: e.id });
-  const by = reqDeadline(a), passed = by && new Date(by) < new Date();
-  if (passed) return `<span class="cpb-req-off" style="${S.reqoff}">The deadline for accommodation requests has passed.</span>`;
-  return `${inTable ? "<br>" : ""}<a class="cpb-req" data-by="${esc(by)}" href="${esc(`${rq.url}?${q}`)}" target="_blank" rel="noopener" style="${S.req}${inTable ? " margin-top: 6px;" : ""}">Request Accommodation</a>${by ? `<span class="cpb-req-by" style="${S.reqby}">Request by ${esc(reqByText(a))}</span>` : ""}`;
 }
 // For the marking scheme's Notes: when the policy for missing it (the standard accommodation) only applies on request.
 function accomNote(e) {
@@ -1057,8 +907,8 @@ function schemeBody(s, p) {
   sc.units.forEach(u => {
     if (u.kind === "group") {
       rows.push(`<tr class="cpb-srow"><td style="${S.tdb}">${esc(u.name)}</td><td style="${S.ttd}">${fmtNum2(u.weight)}%</td><td style="${S.ttd}"></td><td style="${S.ttd}">${esc(`The best ${u.keep} of ${u.count} count, ${fmtNum2(u.weight / Math.max(1, u.keep))}% each.`)}</td></tr>`);
-      u.members.forEach(m => rows.push(`<tr class="cpb-srow"><td style="${S.tmem}">${esc(m.name)}</td><td style="${S.tmemd}"></td><td style="${S.tmemd}">${esc(whenText(m))}</td><td style="${S.tmemd}">${esc([...(m.notes || []), accomNote(m)].filter(Boolean).join(" "))}${requestHTML(m, true)}</td></tr>`));
-    } else rows.push(`<tr class="cpb-srow"><td style="${S.tdb}">${esc(u.name)}</td><td style="${S.ttd}">${fmtNum2(u.weight)}%</td><td style="${S.ttd}">${esc(whenText(u))}</td><td style="${S.ttd}">${esc([...(u.notes || []), accomNote(u)].filter(Boolean).join(" "))}${requestHTML(u, true)}</td></tr>`);
+      u.members.forEach(m => rows.push(`<tr class="cpb-srow"><td style="${S.tmem}">${esc(m.name)}</td><td style="${S.tmemd}"></td><td style="${S.tmemd}">${esc(whenText(m))}</td><td style="${S.tmemd}">${esc([...(m.notes || []), accomNote(m)].filter(Boolean).join(" "))}</td></tr>`));
+    } else rows.push(`<tr class="cpb-srow"><td style="${S.tdb}">${esc(u.name)}</td><td style="${S.ttd}">${fmtNum2(u.weight)}%</td><td style="${S.ttd}">${esc(whenText(u))}</td><td style="${S.ttd}">${esc([...(u.notes || []), accomNote(u)].filter(Boolean).join(" "))}</td></tr>`);
   });
   return `${note}
       <div style="${S.wide}">
@@ -1121,12 +971,6 @@ const BLANK_PAGE = () => ({
 });
 
 const isContact = x => x.type === "table" && /instructor|contact/i.test(x.title || "");
-function ensureContact(m) {
-  if (m.sections.some(isContact) || (m.removed || []).includes("contact")) return false;
-  const k = m.sections.findIndex(x => x.type === "schedule");
-  m.sections.splice(k + 1, 0, NEW_SECTION.contact());
-  return true;
-}
 // Meeting times and office hours: each a weekly time (day 1 = Monday … 7 = Sunday, 24-hour times), so the
 // course hub's This week can put them on their days.
 const newMeeting = (kind = "lecture") => ({ kind, label: "", day: "1", start: "", end: "", where: "", who: "" });
@@ -1173,7 +1017,7 @@ const GLOBE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
 // The Lectures part's weeks (Lectern hands them over: setLectures), shown instead of the page's own.
 let lecturesPart = null, teamPart = null, annsPart = null, aboutPart = null;   // and the teaching team (setTeam) and announcements (setAnnouncements)
 function hubData() {
-  return { data: HV().fromPage(model, pageYear(model), lecturesPart, { team: teamPart, announcements: annsPart, about: aboutPart }), pages: gh.site ? `${gh.site}${encPath(courseDir())}/` : "" };
+  return { data: HV().fromPage(model, pageYear(model), lecturesPart, { team: teamPart, announcements: annsPart, about: aboutPart }), pages: stored.site && stored.path ? `${stored.site}${encPath(courseDir())}/` : "" };
 }
 // The schedule's weeks, for choosing one: [{ path, label }], and the one that's on now.
 function weekChoices() {
@@ -1231,7 +1075,7 @@ function hubEditor() {
   const sub = [m.term, m.school].filter(x => (x || "").trim()).join(" · ");
   const head = `<header class="hb-head"><div class="hb-head-in"><div class="hb-titles">
       <p class="hb-sub">${esc(sub) || "&nbsp;"}</p><h1 class="hb-title">${esc([m.code, m.title].filter(x => (x || "").trim()).join(": ") || "Course page")}</h1></div>
-      <div class="hb-who"><button type="button" class="c" data-act="preview" title="See the course page as a visitor who isn't signed in sees it">${EYE}Preview</button>${gh.sha && hubData().pages ? `<a class="c" href="${esc(hubData().pages)}" target="_blank" rel="noopener" title="The course page as students see it">Live page ${HICON.out}</a>` : ""}</div></div></header>`;
+      <div class="hb-who"><button type="button" class="c" data-act="preview" title="See the course page as a visitor who isn't signed in sees it">${EYE}Preview</button>${stored.sha && hubData().pages ? `<a class="c" href="${esc(hubData().pages)}" target="_blank" rel="noopener" title="The course page as students see it">Live page ${HICON.out}</a>` : ""}</div></div></header>`;
   return `<nav class="crumbs" aria-label="Where you are"><span class="cur" aria-current="page">${esc(tabTitle(tab))}</span></nav>
     <div class="hb hbe">${head}<nav class="hb-tabs" aria-label="Course page tabs"><div class="hb-tabs-in" role="tablist">${tabs}</div></nav>
     <main class="hb-main">${body}</main></div>`;
@@ -1626,7 +1470,7 @@ function evalRow(w, underRow, gevs = []) {
   if (!ds.length && !gevs.length) return "";
   const cards = gevs.map(e => {
     const live = (model.evalFiles[e.id] || []).filter(f => f.url);
-    return `<div class="cpb-gev" data-ev="${esc(e.id)}" style="${e.type === "test" ? S.gevdk : S.gev}"><p style="${S.gevname}">${esc(e.name)}</p><p style="${S.gevwhen}">${esc(whenText(e, true))}</p>${live.map((f, k) => `<a class="cpb-btn" href="${esc(downloadLink(f.url))}" target="_blank" rel="noopener" style="${k ? S.btn2 : S.btn}">${esc(f.label || "Handout")}</a>`).join(" ")}${requestHTML(e)}</div>`;
+    return `<div class="cpb-gev" data-ev="${esc(e.id)}" style="${e.type === "test" ? S.gevdk : S.gev}"><p style="${S.gevname}">${esc(e.name)}</p><p style="${S.gevwhen}">${esc(whenText(e, true))}</p>${live.map((f, k) => `<a class="cpb-btn" href="${esc(downloadLink(f.url))}" target="_blank" rel="noopener" style="${k ? S.btn2 : S.btn}">${esc(f.label || "Handout")}</a>`).join(" ")}</div>`;
   }).join("");
   return `
         <div class="cpb-erow" style="${underRow ? S.erow : S.erow0}">${gevs.length ? "" : `<span style="${S.ecap}">Evaluations</span>`}${cards}${ds.map(d => `<span class="cpb-ev" style="${isMajor(d) ? S.evdk : S.ev}">${esc(d)}</span>`).join("")}</div>`;
@@ -1832,7 +1676,7 @@ function pickWeek(dates, year, now) {
 }
 // The term's year: from the page's term ("Fall 2026"), else its folder ("f26"), else this year.
 function pageYear(m) {
-  const a = /\b(20\d\d)\b/.exec(m.term || ""), b = /^[wsf](\d\d)$/i.exec((gh.path || gh.last || "").split("/")[1] || "");
+  const a = /\b(20\d\d)\b/.exec(m.term || ""), b = /^[wsf](\d\d)$/i.exec((stored.path || "").split("/")[1] || "");
   return a ? Number(a[1]) : b ? 2000 + Number(b[1]) : new Date().getFullYear();
 }
 let OPEN_WEEK = -1;
@@ -2259,13 +2103,11 @@ function parsePage(html) {
 // State, undo and editing
 // ═════════════════════════════════════════════════════════════════════
 const ui = { mode: "edit", collapsed: new Set(), page: "", tab: "week", week: null, preview: null };
-// GitHub connection and the page currently open from it (path = "csc108/f26/info.html", sha = its version).
-const gh = { repo: "", branch: "main", token: "", path: "", sha: null, last: "" };
+// Where the open page is kept: Lectern's area for it, where published pages are (site), its path
+// ("csc108/f26/course.json") and the version opened (sha).
+const stored = { area: "", site: "", path: "", sha: null };
 let model = BLANK_PAGE();
-let booted = false;   // the first render happens behind the start screen
-let fileName = "";
 let unsaved = false;
-let quietSave = false;   // Lectern's one Save: no dialog and no message of the builder's own
 let undoStack = [], redoStack = [];
 let typingSnap = null, typingTimer = 0;
 
@@ -2354,10 +2196,9 @@ stage.addEventListener("dragend", () => { if (!wdrag) return; wdrag.el.classList
 const statusEl = $("#status");
 
 function updateStatus() {
-  // A page pulled from GitHub shows its path there; "not pushed" until it's pushed back.
-  const where = gh.path ? gh.path : fileName;
+  const where = stored.path;
   statusEl.innerHTML = (where ? `<span class="st-path" title="${esc(where)}">${esc(where)}</span>` : "") +
-    (unsaved ? `<span class="st-pill">${WARN_ICON}${notSaved()}</span>` : "");
+    (unsaved ? `<span class="st-pill">${WARN_ICON}Not saved</span>` : "");
 }
 function markChanged() { unsaved = true; updateStatus(); }
 
@@ -2368,7 +2209,6 @@ function placeCaretEnd(el) {
 function render(focusPath) {
   fitAll(model); fitTables(model);
   if (!model.evalFiles) model.evalFiles = {};
-  if (typeof leaveHome === "function" && view === "home" && booted) leaveHome();
   const y = window.scrollY;
   if (ui.page && !getP(model, ui.page)) ui.page = parentPage(ui.page);
   if (ui.page && !getP(model, ui.page)) ui.page = "";
@@ -2614,8 +2454,7 @@ function act(d) {
     }
     case "ann-save": {   // save the course page (in Lectern: everything with changes), then back to the week
       flushTyping(); dropEmptyAnn();
-      if (window.Lectern && window.Lectern.hosting && window.Lectern.saveAll) window.Lectern.saveAll();
-      else saveDialog();
+      if (window.Lectern && window.Lectern.saveAll) window.Lectern.saveAll();
       goPage(parentPage(path));
       break;
     }
@@ -2653,7 +2492,7 @@ function act(d) {
 }
 
 // ═════════════════════════════════════════════════════════════════════
-// Tool bar: open, new, mode, undo, download, copy
+// Keys: undo and redo, Escape closes a window
 // ═════════════════════════════════════════════════════════════════════
 document.addEventListener("keydown", e => {
   const inField = e.target.closest && e.target.closest("[contenteditable], input, textarea");
@@ -2661,138 +2500,11 @@ document.addEventListener("keydown", e => {
   if (e.key === "Escape" && !($(".modal") && $(".modal").dataset.keep)) closeModal();
 });
 
-const exportHTML = () => renderPage(model, false);
-function slug(s) { return (s || "course-page").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60) || "course-page"; }
-
-function loadPage(html, name) {
-  let page;
-  try { page = parsePage(html); }
-  catch (_) {
-    toast("This page wasn't made with the Course Page Builder, so it can't be opened for editing.");
-    return false;
-  }
-  flushTyping();
-  if (unsaved) { undoStack.push(JSON.stringify(model)); }   // opening over unsaved work can be undone
-  // A file from the computer isn't tied to a GitHub page; Save asks where it goes
-  // (starting from the course and term that were open, if any).
-  if (gh.path) gh.last = gh.path;
-  gh.path = ""; gh.sha = null;
-  model = page; fileName = name || ""; unsaved = false; ui.collapsed.clear(); ui.page = "";
-  render();
-  toast(`Opened ${name}`);
-  return true;
-}
-
-// ── Open ─────────────────────────────────────────────────────────────
-const fileInput = $("#file");
-fileInput.addEventListener("change", () => { const f = fileInput.files[0]; if (f) readFile(f); fileInput.value = ""; });
-function readFile(f) {
-  const r = new FileReader();
-  r.onload = () => { if (loadPage(String(r.result), f.name)) closeModal(); };
-  r.onerror = () => toast("Couldn't read that file. Try choosing it again.");
-  r.readAsText(f);
-}
-// Drop a page file anywhere to open it.
-document.addEventListener("dragover", e => { if ([...(e.dataTransfer?.types || [])].includes("Files")) e.preventDefault(); });
-document.addEventListener("drop", e => { const f = e.dataTransfer?.files?.[0]; if (f) { e.preventDefault(); readFile(f); } });
-
-// ── Download & copy ──────────────────────────────────────────────────
-// The full document, as downloaded and as pushed to GitHub (info.html).
-const exportDoc = () => `<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${esc(model.title || "Course page")}</title>
-<style>
-/* Phones: a week's lectures stack, full width. (Canvas drops this block; there the row scrolls instead.) */
-@media (max-width: 640px) {
-  .cpb-ltrack { width: auto !important; white-space: normal !important; }
-  .cpb-slot { display: block !important; width: auto !important; padding-right: 0 !important; }
-  .cpb-free, .cpb-lfade { display: none !important; }
-}
-
-a.cpb-btn:hover { background-color: var(--accent-bg, #fdf8e8) !important; border-color: var(--accent, #f7c548) !important; }
-a.cpb-req:hover { background-color: #fdf8e8 !important; border-style: solid !important; }
-/* ── Buttons: three kinds, the same in every part of Lectern ──────────
-   Primary (black): the one main action where you are, e.g. Save, Done.
-   Secondary (white with a grey outline, light yellow on hover): every other button, e.g. Edit, Duplicate, Build, Upload marks.
-   Add (dashed yellow outline, fills yellow on hover): making something new, e.g. + Add week, + New makeup.
-   Delete buttons are secondary with a red hover, and ask for a second click. */
-button.btn:not(.main):not(.primary), button.c:not(.add):not(.primary):not(.x), button.ec-btn2, span.ec-btn, button.dd-btn, button.when-btn, button.e-eye, button.e-datesbtn, button.ic:not(.trash):not(.x) {
-  background: var(--field) !important; border: 1px solid var(--line) !important; color: var(--ink) !important; transition: background .12s, border-color .12s, color .12s; }
-button.ic:not(.trash):not(.x) { border-color: transparent !important; background: transparent !important; }
-button.btn:not(.main):not(.primary):hover:not(:disabled), button.c:not(.add):not(.primary):not(.x):hover:not(:disabled), button.ec-btn2:hover:not(:disabled), .erow:hover span.ec-btn, span.ec-btn:hover, button.dd-btn:hover, button.when-btn:hover, button.e-eye:hover, button.e-datesbtn:hover, button.ic:not(.trash):not(.x):hover:not(:disabled) {
-  background: var(--accent-bg) !important; border-color: var(--accent) !important; color: var(--ink) !important; }
-button.btn.main, button.btn.primary, button.c.primary, .tb button.primary {
-  background: var(--ink) !important; border: 1px solid var(--ink) !important; color: var(--bar) !important; }
-button.btn.main:hover:not(:disabled), button.btn.primary:hover:not(:disabled), button.c.primary:hover:not(:disabled), .tb button.primary:hover:not(:disabled) { opacity: .88; }
-button.c.add, button.add-mk, button.e-addlec, button.e-addcard {
-  background: transparent !important; border: 1.5px dashed var(--accent) !important; color: var(--accent) !important; }
-button.c.add:hover, button.add-mk:hover, button.e-addlec:hover, button.e-addcard:hover { background: var(--accent-bg) !important; border-style: solid !important; }
-button.ic.trash:hover:not(:disabled), button.ic.x:hover:not(:disabled), button.c.x:hover:not(:disabled) { background: var(--accent-bg) !important; border-color: var(--accent) !important; color: var(--ink) !important; }
-</style>
-</head>
-<body style="margin: 0;">
-${exportHTML()}<script>
-/* Opens this week (the latest one that has started) and folds the others. */
-(function () {
-  var pickWeek = ${pickWeek.toString()};
-  document.querySelectorAll(".cpb-sec").forEach(function (sec) {
-    var weeks = sec.querySelectorAll("details.cpb-week");
-    var dates = Array.prototype.map.call(weeks, function (w) { var d = w.querySelector(".cpb-wdates"); return w.getAttribute("data-start") || (d ? d.textContent : ""); });
-    var open = pickWeek(dates, ${pageYear(model)}, new Date());
-    if (open >= 0) weeks.forEach(function (w, k) { w.open = k === open; });
-  });
-  document.querySelectorAll(".cpb-lrow").forEach(function (row) {
-    var sc = row.querySelector(".cpb-lscroll"), fade = row.querySelector(".cpb-lfade");
-    if (!sc || !fade) return;
-    var upd = function () { fade.style.display = sc.scrollLeft + sc.clientWidth >= sc.scrollWidth - 4 ? "none" : ""; };
-    sc.addEventListener("scroll", upd); window.addEventListener("resize", upd); upd();
-  });
-  /* Request Accommodation: once its deadline has passed, say so instead. */
-  document.querySelectorAll("a.cpb-req[data-by]").forEach(function (a) {
-    var by = a.getAttribute("data-by"), d = by ? new Date(by) : null;
-    if (!d || isNaN(d) || d > new Date()) return;
-    var note = document.createElement("span");
-    note.className = "cpb-req-off"; note.setAttribute("style", "${S.reqoff}");
-    note.textContent = "The deadline for accommodation requests has passed.";
-    var hint = a.nextElementSibling;
-    if (hint && hint.classList.contains("cpb-req-by")) hint.remove();
-    a.replaceWith(note);
-  });
-})();
-<\/script>
-</body>
-</html>
-`;
-function downloadPage() {
-  flushTyping();
-  const name = fileName || (gh.path ? gh.path.split("/").slice(0, -1).join("-") + "-info.html" : `${slug(model.title)}.html`);
-  const doc = exportDoc();
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(new Blob([doc], { type: "text/html" }));
-  a.download = name;
-  document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-  if (!gh.path) { fileName = name; unsaved = false; updateStatus(); }   // a GitHub page stays "not saved to GitHub" until saved there
-  toast(`Saved ${name} to your Downloads`);
-}
-
-async function copyText(text) { try { await navigator.clipboard.writeText(text); return true; } catch (_) { return false; } }
-if ($("#copy")) $("#copy").addEventListener("click", async () => {
-  flushTyping();
-  const html = exportHTML();
-  if (await copyText(html)) { if (!gh.path) { unsaved = false; updateStatus(); } toast("Copied. In Canvas, open the page's HTML editor (</>) and paste."); }
-  else showCode(html);
-});
-
 // ═════════════════════════════════════════════════════════════════════
-// GitHub: Pull a course page (<course>/<term>/info.html) from a repo,
-// edit it here, and Push it back as a commit. GitHub Pages then
-// republishes the site on its own.
+// Your files on Lectern's server: the page is <course>/<term>/course.json in
+// the public area Lectern hands over (connect), its files beside it. A save
+// is one version of the page and its new files.
 // ═════════════════════════════════════════════════════════════════════
-const GH_KEY = "course-page-builder.github";
 // The course page is its data: Lectern's course hub is built from course.json. Older pages are an
 // info.html (the page as HTML, for Quercus), which opens (read back into data) and saves as course.json.
 const PAGE_FILE = "course.json", OLD_FILE = "info.html";
@@ -2800,403 +2512,64 @@ const isPageFile = n => n === PAGE_FILE || n === OLD_FILE;
 const oldPath = path => path.replace(/[^/]*$/, OLD_FILE);
 const pageData = () => JSON.stringify({ format: "lectern-course/1", page: model }, null, 1) + "\n";
 
-function ghLoad() {
-  let saved = null;
-  try { saved = JSON.parse(localStorage.getItem(GH_KEY) || sessionStorage.getItem(GH_KEY) || "null"); } catch (_) {}
-  if (saved) Object.assign(gh, { repo: saved.repo || "", branch: saved.branch || "main", token: saved.token || "" });
-}
-function ghSave(remember) {
-  const v = JSON.stringify({ repo: gh.repo, branch: gh.branch, token: gh.token });
-  try { localStorage.removeItem(GH_KEY); sessionStorage.removeItem(GH_KEY); } catch (_) {}
-  try { (remember ? localStorage : sessionStorage).setItem(GH_KEY, v); } catch (_) {}
-}
-const ghReady = () => !!(gh.repo && gh.token);
-
-// Accepts "owner/repo", "github.com/owner/repo" or a full URL.
-function parseRepo(s) {
-  const m = String(s || "").trim().replace(/\.git$/, "").match(/(?:github\.com[/:])?([\w.-]+)\/([\w.-]+)\/?$/);
-  return m ? `${m[1]}/${m[2]}` : "";
-}
 const encPath = p => p.split("/").map(encodeURIComponent).join("/");
-
-// UTF-8-safe base64, which the GitHub contents API uses for file bodies.
-function b64encode(str) {
-  const bytes = new TextEncoder().encode(str);
-  let bin = "";
-  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
-  return btoa(bin);
-}
 const b64decode = b => new TextDecoder().decode(Uint8Array.from(atob(String(b).replace(/\s/g, "")), c => c.charCodeAt(0)));
 
-class GhError extends Error { constructor(status, msg) { super(msg); this.status = status; } }
-async function ghApi(path, opts = {}) {
+class StoreError extends Error { constructor(status, msg) { super(msg); this.status = status; } }
+async function storeApi(path, opts = {}) {
   let res;
   try {
-    res = await fetch(`https://api.github.com${path}`, {
-      cache: "no-store",   // always the latest: GitHub lets browsers reuse answers for 60s, which made a save right after another one see the old branch
+    res = await fetch(`/api/store/${stored.area}${path}`, {
+      cache: "no-store",
       ...opts,
-      headers: { Accept: "application/vnd.github+json", Authorization: `Bearer ${gh.token}`, "X-GitHub-Api-Version": "2022-11-28", ...(opts.body ? { "Content-Type": "application/json" } : {}) },
+      headers: { Accept: "application/json", ...(opts.body ? { "Content-Type": "application/json" } : {}) },
     });
-  } catch (_) { throw new GhError(0, "Couldn't reach GitHub. Check your internet connection."); }
+  } catch (_) { throw new StoreError(0, "Couldn't reach Lectern. Check your internet connection."); }
   if (res.ok) return res.status === 204 ? null : res.json();
   let detail = ""; try { detail = (await res.json()).message || ""; } catch (_) {}
-  const msg = {
-    401: "GitHub didn't accept the token. It may have expired: make a new one in GitHub settings.",
-    403: /rate limit/i.test(detail) ? "GitHub's rate limit was reached. Wait a few minutes and try again." : "The token doesn't have permission for this. It needs Contents: Read and write on this repository.",
-    404: "Not found. Check the repository name and branch, and that the token has access to this repository.",
-  }[res.status] || `GitHub said: ${detail || res.status}`;
-  throw new GhError(res.status, msg);
+  throw new StoreError(res.status, detail || `Lectern couldn't do that (${res.status}).`);
 }
 
-// The live address of a file on the repo's GitHub Pages site.
-function pagesURL(path) {
-  if (gh.site) return gh.site + encPath(path);   // hosted by Lectern: its own address for published pages
-  const [owner, repo] = gh.repo.split("/");
-  const host = `${owner.toLowerCase()}.github.io`;
-  return repo.toLowerCase() === host ? `https://${host}/${encPath(path)}` : `https://${host}/${repo}/${encPath(path)}`;
-}
-
-
-// ═════════════════════════════════════════════════════════════════════
-// Where pages live: a local folder (usually the git clone of the course
-// repository) or the GitHub repository itself. Everything that lists,
-// reads or saves pages goes through these few functions.
-// ═════════════════════════════════════════════════════════════════════
-const SRC_KEY = "course-page-builder.source";
-const canFolder = typeof window.showDirectoryPicker === "function";   // Chrome and Edge
-// dir = the folder in use; waiting = a remembered folder the browser must be asked about again;
-// site = the GitHub Pages address the folder publishes to (from its git remote), for links.
-const src = { mode: "github", dir: null, waiting: null, name: "", site: "" };
-const srcReady = () => src.mode === "local" ? !!src.dir : ghReady();
-const srcLabel = () => src.mode === "local" ? src.name : gh.repo;
-let GH_NAME = "GitHub";   // hosted by Lectern (its server): "Lectern"
-const notSaved = () => src.mode === "local" || !gh.path ? "Unsaved" : `Not saved to ${GH_NAME}`;
-
-// The folder survives a restart in the browser's IndexedDB (a handle, not the files).
-function idb(op, val) {
-  return new Promise(res => {
-    try {
-      const r = indexedDB.open("course-page-builder", 1);
-      r.onupgradeneeded = () => r.result.createObjectStore("kv");
-      r.onerror = () => res(null);
-      r.onsuccess = () => {
-        try {
-          const st = r.result.transaction("kv", op === "get" ? "readonly" : "readwrite").objectStore("kv");
-          const q = op === "put" ? st.put(val, "dir") : op === "del" ? st.delete("dir") : st.get("dir");
-          q.onsuccess = () => res(q.result || null); q.onerror = () => res(null);
-        } catch (_) { res(null); }
-      };
-    } catch (_) { res(null); }
-  });
-}
-function siteFor(repo) {
-  const [owner, name] = repo.split("/"), host = `${owner.toLowerCase()}.github.io`;
-  return name.toLowerCase() === host ? `https://${host}/` : `https://${host}/${name}/`;
-}
-async function useFolder(h) {
-  Object.assign(src, { dir: h, waiting: null, name: h.name, site: "" });
-  try {   // .git/config → remote "origin" → its GitHub Pages address
-    const cfg = await (await (await (await h.getDirectoryHandle(".git")).getFileHandle("config")).getFile()).text();
-    const m = /\[remote "origin"\][^[]*?url\s*=\s*(\S+)/.exec(cfg), repo = m ? parseRepo(m[1]) : "";
-    if (repo) src.site = siteFor(repo);
-  } catch (_) {}
-  idb("put", h);
-}
-async function chooseFolder() {
-  try { await useFolder(await window.showDirectoryPicker({ id: "course-pages", mode: "readwrite" })); return true; }
-  catch (e) { if (e && e.name !== "AbortError") toast("Couldn't open that folder. Try choosing it again."); return false; }
-}
-async function reconnectFolder() {
-  const h = src.waiting;
-  try { if (h && (await h.requestPermission({ mode: "readwrite" })) === "granted") { await useFolder(h); return true; } } catch (_) {}
-  toast("The browser didn't allow access to that folder."); return false;
-}
-async function srcLoad() {
-  try { src.mode = localStorage.getItem(SRC_KEY) || (canFolder ? "local" : "github"); } catch (_) {}
-  if (src.mode === "local" && !canFolder) src.mode = "github";
-  if (src.mode !== "local") return;
-  const h = await idb("get");
-  if (!h) return;
-  src.name = h.name;
-  try { if ((await h.queryPermission({ mode: "readwrite" })) === "granted") return useFolder(h); } catch (_) {}
-  src.waiting = h;
-}
-function setSource(mode) {
-  if (mode === src.mode) return;
-  src.mode = mode;
-  try { localStorage.setItem(SRC_KEY, mode); } catch (_) {}
-  if (gh.path) { gh.last = gh.path; gh.path = ""; gh.sha = null; updateStatus(); }   // the open page isn't tied to the other place
-}
-
-// Local files, by repo-style path ("csc108/f26/info.html").
-async function dirAt(parts, create) { let d = src.dir; for (const p of parts) d = await d.getDirectoryHandle(p, { create: !!create }); return d; }
-async function fileAt(path, create) { const parts = path.split("/"), name = parts.pop(); return (await dirAt(parts, create)).getFileHandle(name, { create: !!create }); }
-async function readLocal(path) { const f = await (await fileAt(path)).getFile(); return { text: await f.text(), version: String(f.lastModified), modified: f.lastModified }; }
-async function writeLocal(path, data) { const w = await (await fileAt(path, true)).createWritable(); await w.write(data); await w.close(); }
-async function* walkDir(d, prefix, depth) {
-  for await (const [n, h] of d.entries()) {
-    if (n.startsWith(".")) continue;
-    const p = `${prefix}/${n}`;
-    if (h.kind === "file") yield { path: p, handle: h };
-    else if (depth > 0) yield* walkDir(h, p, depth - 1);
-  }
-}
-
-// The address a card's button links to: the published page on GitHub Pages.
-// A folder with no GitHub remote gets a link relative to info.html instead.
-function liveURL(path) { return src.mode === "github" ? pagesURL(path) : src.site ? src.site + encPath(path) : ""; }
+// A file's address on the published course page.
 function linkFor(path) {
-  const live = liveURL(path); if (live) return live;
+  if (stored.site) return stored.site + encPath(path);
   const dir = courseDir() + "/";
   return encPath(path.startsWith(dir) ? path.slice(dir.length) : path);
 }
-// When a page was last saved, for the start screen's cards.
-async function savedAt(path) {
-  if (src.mode === "local") return new Date((await readLocal(path)).modified).toISOString();
-  const c = await ghApi(`/repos/${gh.repo}/commits?path=${encodeURIComponent(path)}&sha=${encodeURIComponent(gh.branch)}&per_page=1`);
-  return c[0] ? c[0].commit.committer.date : "";
-}
 // Every file under a course folder, for the file picker.
 async function listFiles(dir) {
-  if (src.mode === "local") {
-    const out = [];
-    let d; try { d = await dirAt(dir.split("/")); } catch (_) { return out; }
-    for await (const f of walkDir(d, dir, 4)) if (f.path !== gh.path) out.push({ path: f.path, size: (await f.handle.getFile()).size });
-    return out;
-  }
-  const tree = await ghApi(`/repos/${gh.repo}/git/trees/${encodeURIComponent(gh.branch)}?recursive=1`);
-  return tree.tree.filter(t => t.type === "blob" && t.path.startsWith(dir + "/") && t.path !== gh.path).map(t => ({ path: t.path, size: t.size }));
+  const tree = await storeApi("/git/trees/main?recursive=1");
+  return tree.tree.filter(t => t.type === "blob" && t.path.startsWith(dir + "/") && t.path !== stored.path).map(t => ({ path: t.path, size: t.size }));
 }
-// Check a GitHub repository + token and remember them.
-async function connectGitHub(repoText, branchText, tokenText, remember) {
-  const repo = parseRepo(repoText), branch = String(branchText || "").trim() || "main", token = String(tokenText || "").trim();
-  if (!repo) throw new GhError(0, "Enter the repository as owner/repo.");
-  if (!token) throw new GhError(0, "Paste a personal access token.");
-  const prev = { ...gh };
-  Object.assign(gh, { repo, branch, token });
-  try { await ghApi(`/repos/${repo}/branches/${encodeURIComponent(branch)}`); }
-  catch (e) { Object.assign(gh, prev); throw e; }
-  if (prev.repo !== repo || prev.branch !== branch) { if (gh.path) gh.last = gh.path; gh.path = ""; gh.sha = null; updateStatus(); }
-  ghSave(remember);
-}
-
-// ── Listing ──────────────────────────────────────────────────────────
-// Every <course>/<term> folder, and whether it has a page yet.
-async function listPages() {
-  const folders = new Map();
-  if (src.mode === "local") {
-    for await (const [c, ch] of src.dir.entries()) {
-      if (ch.kind !== "directory" || c.startsWith(".") || c.startsWith("_")) continue;
-      for await (const [t, th] of ch.entries()) {
-        if (th.kind !== "directory" || t.startsWith(".")) continue;
-        let has = false; for (const n of [PAGE_FILE, OLD_FILE]) { try { await th.getFileHandle(n); has = true; break; } catch (_) {} }
-        folders.set(`${c}/${t}`, has);
-      }
-    }
-  } else {
-    const tree = await ghApi(`/repos/${gh.repo}/git/trees/${encodeURIComponent(gh.branch)}?recursive=1`);
-    tree.tree.forEach(t => {
-      const parts = t.path.split("/");
-      if (parts.some(x => x.startsWith("."))) return;
-      if (t.type === "tree" && parts.length === 2) folders.set(t.path, folders.get(t.path) || false);
-      if (t.type === "blob" && parts.length === 3 && isPageFile(parts[2])) folders.set(parts.slice(0, 2).join("/"), true);
-    });
-  }
-  const courses = {};
-  [...folders].sort().forEach(([f, has]) => { const [c, term] = f.split("/"); (courses[c] = courses[c] || []).push({ term, has }); });
-  return courses;
-}
-
-// Newest term first: f26 > s26 > w26 > f25 … (anything else sorts after, by name).
-function termOrder(a, b) {
-  const k = t => { const m = /^([wsf])(\d{2})$/i.exec(t); return m ? Number(m[2]) * 10 + { w: 1, s: 2, f: 3 }[m[1].toLowerCase()] : -1; };
-  return k(b) - k(a) || a.localeCompare(b);
-}
-const slugOK = s => /^[\w.-]+$/.test(s);
-
-const GH_SVG = '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>';
-
-// Pull window. Top: the GitHub connection (a one-line summary with "Change",
-// or the form to connect). Below: course and term, once connected.
-// One window for Open and Save. Top: the GitHub connection (a one-line
-// summary with "Change", or the form to connect). Below, once connected:
-// course and term. Open adds "Start from" for a new page; Save adds the
-// change description and any waiting uploads. The footer link handles the
-// local-file version of each (open a file / save to this computer).
-const NEW = "__new";
-function repoDialog(mode) {
-  const save = mode === "save";
-  flushTyping();
-  const saveWord = src.mode === "local" ? "Save to folder" : "Save to GitHub";
-  const m = modal(`<h2>${save ? "Save course page" : "New course page"}</h2><div id="pl-gh"></div><div id="pl-body"></div>
-    <p class="err" id="pl-err"></p>
-    <div class="row"><span class="spacer"></span><button type="button" id="pl-close">Cancel</button><button type="button" class="primary" id="pl-ok" disabled>${save ? saveWord : "Create page"}</button></div>`);
-  $("#pl-close", m).onclick = closeModal;
-  const ok = $("#pl-ok", m), body = $("#pl-body", m), err = $("#pl-err", m);
-
-  // Where the page goes: the folder or repository chosen on the start screen (changed there).
-  const showSourceBar = () => {
-    $("#pl-gh", m).innerHTML = src.mode === "local"
-      ? `<div class="gh-bar">${FOLDER_SVG}<code>${esc(src.name)}</code><span class="gh-branch">local folder</span></div>`
-      : `<div class="gh-bar">${GH_SVG}<code>${esc(gh.repo)}</code><span class="gh-branch">${esc(gh.branch)}</span></div>`;
-  };
-
-  // A page from GitHub saves back to its own repo, course and term: no choice to make.
-  const showFixedSave = () => {
-    err.textContent = ""; ok.hidden = false; ok.disabled = false;
-    const [c, t] = gh.path.split("/"), ups = usedUploads();
-    body.innerHTML = `
-      <div class="pl-dest" style="margin-top: 16px;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>
-        <div><code>${esc(gh.path)}</code><span>${src.mode === "local" ? (gh.sha ? "Updates this page in your folder. Commit and push with git to publish it." : "Creates this page in your folder. Commit and push with git to publish it.") : gh.sha ? "Updates this page. The live page refreshes a minute or two after saving." : "Creates this page. It goes live a minute or two after saving."}</span></div></div>
-      <label class="pl-field"><span>Describe the change</span><input type="text" class="nin plain" id="pl-msg" value="${esc(`${gh.sha ? "Update" : "Add"} ${c} ${t} course page`)}" autocomplete="off"></label>${ups.length ? `
-      <div class="pl-field"><span>Also uploads ${ups.length === 1 ? "1 file" : `${ups.length} files`} (${fmtSize(ups.reduce((n, [, f]) => n + f.size, 0))})</span><ul class="ps-files">${ups.map(([p]) => `<li>${esc(p)}</li>`).join("")}</ul></div>` : ""}`;
-    const msg = $("#pl-msg", m); msg.focus(); msg.select();
-    msg.addEventListener("keydown", e => { if (e.key === "Enter") ok.click(); });
-    ok.onclick = () => doSave(m, gh.path, msg.value.trim() || `Update ${c} ${t} course page`, false);
-  };
-  const next = () => (save && gh.path ? showFixedSave() : loadCourses());
-
-  const loadCourses = async () => {
-    err.textContent = ""; ok.disabled = true; ok.hidden = false;
-    body.innerHTML = `<p class="muted pl-wait">Reading ${esc(srcLabel())}…</p>`;
-    let courses;
-    try { courses = await listPages(); }
-    catch (e) { body.innerHTML = ""; err.textContent = e.message; return; }
-    Object.values(courses).forEach(ts => ts.sort((a, b) => termOrder(a.term, b.term)));
-    const names = Object.keys(courses).sort();
-    const [curC, curT] = (gh.path || gh.last || "").split("/");
-    const ups = save ? usedUploads() : [];
-
-    body.innerHTML = `${!save && unsaved ? notice(`<b>${gh.path ? "Your changes aren't saved to GitHub yet." : "Your changes aren't saved."}</b> Starting a new page replaces them. Undo brings them back.`, "top") : ""}
-      <div class="pl-grid">
-        <label class="pl-field"><span>Course</span>
-          <select class="nsel" id="pl-c">${names.map(c => `<option value="${esc(c)}"${c === curC ? " selected" : ""}>${esc(c)}</option>`).join("")}<option value="${NEW}"${names.length ? "" : " selected"}>New course…</option></select>
-          <input type="text" class="nin" id="pl-cn" placeholder="Course folder, e.g. csc209" spellcheck="false" autocomplete="off" hidden></label>
-        <label class="pl-field"><span>Term</span>
-          <select class="nsel" id="pl-t"></select>
-          <input type="text" class="nin" id="pl-tn" placeholder="Term folder, e.g. w27" spellcheck="false" autocomplete="off" hidden></label>
-      </div>${save ? `
-      <label class="pl-field"><span>Describe the change</span><input type="text" class="nin plain" id="pl-msg" autocomplete="off"></label>${ups.length ? `
-      <div class="pl-field"><span>Also uploads ${ups.length === 1 ? "1 file" : `${ups.length} files`} (${fmtSize(ups.reduce((n, [, f]) => n + f.size, 0))})</span><ul class="ps-files">${ups.map(([p]) => `<li>${esc(p)}</li>`).join("")}</ul></div>` : ""}` : `
-      <label class="pl-field" id="pl-froms" hidden><span>Start from</span><select class="nsel" id="pl-from"></select></label>`}
-      <div id="pl-dest"></div>`;
-    const selC = $("#pl-c", m), selT = $("#pl-t", m), inC = $("#pl-cn", m), inT = $("#pl-tn", m), selF = $("#pl-from", m), msg = $("#pl-msg", m);
-    let fromTouched = false, msgTouched = false;
-
-    const pick = () => {
-      const c = selC.value === NEW ? inC.value.trim().toLowerCase() : selC.value;
-      const t = selT.value === NEW ? inT.value.trim().toLowerCase() : selT.value;
-      return { c, t, has: !!(courses[c] || []).find(x => x.term === t && x.has) };
-    };
-    // Terms of the chosen course, newest first, then "New term…". A new course has only "New term…".
-    const fillTerms = keep => {
-      const ts = (selC.value === NEW ? [] : courses[selC.value] || []).filter(x => save || !x.has);
-      selT.innerHTML = ts.map(({ term, has }) => `<option value="${esc(term)}"${term === keep ? " selected" : ""}>${esc(term)}${has ? "" : " (no page yet)"}</option>`).join("") +
-        `<option value="${NEW}"${ts.length ? "" : " selected"}>New term…</option>`;
-      selT.disabled = !ts.length;
-    };
-    const DOC = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>`;
-    const update = () => {
-      inC.hidden = selC.value !== NEW; inT.hidden = selT.value !== NEW;
-      const { c, t, has } = pick(), valid = slugOK(c) && slugOK(t), path = `${c}/${t}/${PAGE_FILE}`;
-      if (!save) {
-        $("#pl-froms", m).hidden = has || !valid;
-        if (!has && valid) {
-          const sources = [];
-          names.forEach(n => courses[n].forEach(x => { if (x.has) sources.push(`${n}/${x.term}`); }));
-          sources.sort((a, b) => (a.split("/")[0] === c ? 0 : 1) - (b.split("/")[0] === c ? 0 : 1) || termOrder(a.split("/")[1], b.split("/")[1]));
-          const keep = fromTouched ? selF.value : (sources.find(s => s.startsWith(c + "/")) || "");
-          selF.innerHTML = `<option value="">A blank page</option>` + sources.map(s => `<option value="${esc(s)}"${s === keep ? " selected" : ""}>A copy of ${esc(s)}</option>`).join("");
-        }
-      } else if (!msgTouched) msg.value = valid ? `${has ? "Update" : "Add"} ${c} ${t} course page` : "";
-      ok.disabled = !valid;
-      if (!save) ok.textContent = "Create page";
-      const replacing = save && has && path !== gh.path;
-      const where = src.mode === "local" ? "in your folder" : "on GitHub";
-      const line = !save ? `A new page, created ${where} when you save.`
-        : path === gh.path && has ? `Updates the page you opened ${where}.`
-        : has ? "" : `Creates a new page ${where}.`;
-      $("#pl-dest", m).innerHTML = !valid
-        ? `<div class="pl-dest"><span class="muted">${selC.value === NEW && !c ? "Type the new course's folder name." : selT.value === NEW && !t ? "Type the new term's folder name." : "Folder names use letters, numbers, - or _."}</span></div>`
-        : replacing
-          ? notice(`<b>${esc(c)}/${esc(t)} already has a page.</b> Saving here replaces it with this one.`, "dest")
-          : `<div class="pl-dest">${DOC}<div><code>${esc(path)}</code><span>${line}</span></div></div>`;
-    };
-    selC.onchange = () => {
-      fromTouched = false;
-      fillTerms((courses[selC.value] || [])[0]?.term);
-      update();
-      (selC.value === NEW ? inC : selT.value === NEW ? inT : selT).focus();
-    };
-    selT.onchange = () => { fromTouched = false; update(); if (selT.value === NEW) inT.focus(); };
-    if (selF) selF.onchange = () => { fromTouched = true; update(); };
-    if (msg) msg.oninput = () => { msgTouched = true; };
-    inC.oninput = inT.oninput = update;
-    body.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.classList.contains("nin") && !ok.disabled) ok.click(); });
-
-    fillTerms(curC && courses[curC] && courses[curC].some(x => x.term === curT) ? curT : (courses[selC.value] || [])[0]?.term);
-    update();
-    (selC.value === NEW ? inC : save && msg ? msg : selC).focus();
-    ok.onclick = () => {
-      const { c, t, has } = pick();
-      if (!save) return pullPage(`${c}/${t}`, has, m, has ? "" : selF.value);
-      const path = `${c}/${t}/${PAGE_FILE}`;
-      // Saving over a different page was already confirmed in the window, so no version check there.
-      doSave(m, path, msg.value.trim() || `Update ${c} ${t} course page`, path !== gh.path);
-    };
-  };
-
-  if (srcReady()) { showSourceBar(); next(); }
-  else { body.innerHTML = notice(`<b>${src.mode === "local" ? "No folder chosen yet." : "Not connected to GitHub yet."}</b> Choose where your pages are on the start screen first.`, "top"); ok.hidden = true; }
-}
-const pullDialog = () => repoDialog("open");
-const saveDialog = () => repoDialog("save");
 
 // Read a course page (<course>/<term>/course.json) into editable data; an older page (info.html only)
 // is read back from its HTML, and then saving makes its course.json (sha null: it's new).
 async function readText(path) {
-  if (src.mode === "local") { const { text, version } = await readLocal(path); return { text, sha: version }; }
-  const f = await ghApi(`/repos/${gh.repo}/contents/${encPath(path)}?ref=${encodeURIComponent(gh.branch)}`);
+  const f = await storeApi(`/contents/${encPath(path)}?ref=main`);
   return { text: b64decode(f.content), sha: f.sha };
 }
-const missing = e => (e && (e.status === 404 || e.name === "NotFoundError" || e.name === "TypeError"));
+const missing = e => (e && e.status === 404);
 async function fetchPage(path) {
   let got = null;
   try { got = await readText(path); } catch (e) { if (!missing(e)) throw e; }
   if (got) {
     let d = null; try { d = JSON.parse(got.text); } catch (_) {}
-    if (!d || !d.page || !Array.isArray(d.page.sections)) throw new GhError(0, `${path} isn't a course page this builder can open.`);
+    if (!d || !d.page || !Array.isArray(d.page.sections)) throw new StoreError(0, `${path} isn't a course page this builder can open.`);
     fitAll(d.page);
     return { page: d.page, sha: got.sha };
   }
   const old = await readText(oldPath(path));
   try { return { page: parsePage(old.text), sha: null }; }
-  catch (_) { throw new GhError(0, `${oldPath(path)} wasn't made with this builder, so it can't be opened for editing.`); }
+  catch (_) { throw new StoreError(0, `${oldPath(path)} wasn't made with this builder, so it can't be opened for editing.`); }
 }
 
-async function pullPage(folder, has, m, copyFrom) {
-  const path = `${folder}/${PAGE_FILE}`;
-  const ok = $("#pl-ok", m); ok.disabled = true;
-  try {
-    let page, sha = null;
-    if (has) ({ page, sha } = await fetchPage(path));
-    else if (copyFrom) {   // a new term starts from an old one, minus its announcements
-      page = (await fetchPage(`${copyFrom}/${PAGE_FILE}`)).page;
-      page.sections.forEach(sec => (sec.weeks || []).forEach(w => { if (w.announcements) w.announcements = []; }));
-    }
-    else page = BLANK_PAGE();
-    if (unsaved) undoStack.push(JSON.stringify(model));
-    model = page; gh.path = path; gh.sha = sha; fileName = ""; unsaved = ensureContact(model) || !has || !sha; ui.collapsed.clear();
-    closeModal(); render();
-    toast(has ? `Opened ${path}` : copyFrom ? `Started ${path} from a copy of ${copyFrom}. Update it, then Save.` : `Started a blank page for ${path}. Save to create it.`);
-  } catch (e) { ok.disabled = false; $("#pl-err", m).textContent = e.message; }
-}
-
-// ── Course files: choose one already in the repo, or upload a new one ──
-// Uploads wait here (repo path → File) and go up with the next Push.
+// ── Course files: choose one already there, or upload a new one ─────
+// Uploads wait here (path → File) and go up with the next save.
 const pending = new Map();
-// The open page's course folder (or, for a page opened from a file, the last one used).
-const courseDir = () => (gh.path || gh.last).split("/").slice(0, 2).join("/");
+// The open page's course folder.
+const courseDir = () => stored.path.split("/").slice(0, 2).join("/");
+// The largest file Lectern takes in one save (its 64 MB limit, less what sending it as text adds).
+const MAX_FILE = 45e6;
 const fmtSize = n => n >= 1e6 ? `${(n / 1e6).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1e3))} KB`;
 // The name of a waiting upload that this link points to, if any.
 function pendingFor(url) {
@@ -3204,10 +2577,10 @@ function pendingFor(url) {
   for (const [path, file] of pending) if (linkFor(path) === url) return file.name;
   return "";
 }
-// Only uploads the page still links to are pushed.
+// Only uploads the page still links to are sent.
 const usedUploads = () => { const s = JSON.stringify(model); return [...pending].filter(([path]) => s.includes(JSON.stringify(linkFor(path)).slice(1, -1))); };
 
-// Fill a card's file row (filePath = "sections.0.weeks.3.cards.1.files.0") with a repo file.
+// Fill a card's file row (filePath = "sections.0.weeks.3.cards.1.files.0") with a course file.
 function setFile(filePath, repoPath) {
   const f = getP(model, filePath);
   const folder = repoPath.split("/").slice(2, -1).join("/").toLowerCase();
@@ -3218,18 +2591,18 @@ function setFile(filePath, repoPath) {
 }
 
 async function filePicker(filePath) {
-  if (!srcReady() || !(gh.path || gh.last)) { toast("Save this page first, so the builder knows which course folder it belongs to."); return srcReady() ? saveDialog() : showHome(); }
+  if (!stored.path) { toast("Open the course page first, so the builder knows which course folder it belongs to."); return; }
   flushTyping();
   const dir = courseDir();
   const m = modal(`<h2>Choose a file</h2>
-    <p class="muted" id="fp-load">Reading ${esc(dir)} in ${esc(srcLabel())}…</p><div id="fp-body"></div>
+    <p class="muted" id="fp-load">Reading ${esc(dir)}…</p><div id="fp-body"></div>
     <div class="fp-up"><h3>Upload from your computer</h3>
       <div class="two">
         <label>Into folder<select id="fp-folder"></select></label>
         <label id="fp-newl" hidden>New folder name<input type="text" id="fp-new" placeholder="e.g. worksheets" spellcheck="false"></label>
       </div>
       <div class="row" style="justify-content: flex-start;"><button type="button" class="primary" id="fp-choose">Choose file…</button><input type="file" id="fp-file" hidden></div>
-      <p class="muted" style="margin: 6px 0 0;">${src.mode === "local" ? "The file is copied into your folder when you save." : "The file is uploaded when you save."} GitHub doesn't accept files over 100 MB.</p>
+      <p class="muted" style="margin: 6px 0 0;">The file is uploaded when you save. Lectern takes files up to ${fmtSize(MAX_FILE)}.</p>
     </div>
     <p class="err" id="fp-err"></p>
     <div class="row"><button type="button" id="fp-close">Cancel</button></div>`);
@@ -3269,7 +2642,7 @@ async function filePicker(filePath) {
   };
   $("#fp-file", m).onchange = () => {
     const file = $("#fp-file", m).files[0]; if (!file) return;
-    if (file.size > 100e6) { $("#fp-err", m).textContent = `${file.name} is ${fmtSize(file.size)}. GitHub doesn't accept files over 100 MB; host it elsewhere (OneDrive, YouTube) and paste the link instead.`; return; }
+    if (file.size > MAX_FILE) { $("#fp-err", m).textContent = `${file.name} is ${fmtSize(file.size)}. Lectern takes files up to ${fmtSize(MAX_FILE)}: put it somewhere else (OneDrive, YouTube) and paste the link instead.`; return; }
     const folder = sel.value === "__new" ? $("#fp-new", m).value.trim() : sel.value === "__top" ? "" : sel.value;
     const path = [dir, folder, file.name].filter(Boolean).join("/");
     pending.set(path, file);
@@ -3278,94 +2651,46 @@ async function filePicker(filePath) {
   };
 }
 
-// ── Save to GitHub ───────────────────────────────────────────────────
-// A File's contents as base64, for the GitHub blob API.
+// ── Save ─────────────────────────────────────────────────────────────
+// A File's contents as base64, to upload it.
 const fileB64 = file => new Promise((res, rej) => {
   const r = new FileReader();
   r.onload = () => res(String(r.result).split(",")[1] || "");
-  r.onerror = () => rej(new GhError(0, `Couldn't read ${file.name} from your computer. Choose it again.`));
+  r.onerror = () => rej(new StoreError(0, `Couldn't read ${file.name} from your computer. Choose it again.`));
   r.readAsDataURL(file);
 });
 
-// One commit with the page and every waiting upload (git data API:
-// blobs → tree → commit → move the branch). Saving back to the page that
-// was opened checks it hasn't changed on GitHub in the meantime.
-async function doSave(m, path, message, overwrite) {
-  const ok = $("#pl-ok", m), err = $("#pl-err", m);
-  const step = t => { ok.textContent = t; };
-  ok.disabled = true; step("Saving…"); err.className = "err"; err.textContent = "";
-  const R = `/repos/${gh.repo}`;
-  if (src.mode === "local") return saveLocal(m, path, overwrite);
+// One save with the page and every waiting upload (blobs → tree → commit → move the branch).
+// Refused if the page was saved somewhere else since it was opened, unless overwrite.
+// → { ok } or { conflict } or { error }
+async function doSave(path, message, overwrite) {
   try {
-    const head = (await ghApi(`${R}/git/ref/heads/${encodeURIComponent(gh.branch)}`)).object.sha;
-    const baseTree = (await ghApi(`${R}/git/commits/${head}`)).tree.sha;
+    const head = (await storeApi("/git/ref/heads/main")).object.sha;
+    const baseTree = (await storeApi(`/git/commits/${head}`)).tree.sha;
     if (!overwrite) {
       let current = null;
-      try { current = (await ghApi(`${R}/contents/${encPath(path)}?ref=${head}`)).sha; }
+      try { current = (await storeApi(`/contents/${encPath(path)}?ref=${head}`)).sha; }
       catch (e) { if (e.status !== 404) throw e; }
-      if (current !== gh.sha) throw new GhError(409, "conflict");
+      if (current !== stored.sha) return { conflict: true };
     }
-    const ups = usedUploads(), entries = [];
-    for (let k = 0; k < ups.length; k++) {
-      const [p, file] = ups[k];
-      step(`Uploading ${k + 1} of ${ups.length}…`);
-      const blob = await ghApi(`${R}/git/blobs`, { method: "POST", body: JSON.stringify({ content: await fileB64(file), encoding: "base64" }) });
+    const entries = [];
+    for (const [p, file] of usedUploads()) {
+      const blob = await storeApi("/git/blobs", { method: "POST", body: JSON.stringify({ content: await fileB64(file), encoding: "base64" }) });
       entries.push({ path: p, mode: "100644", type: "blob", sha: blob.sha });
     }
-    step("Saving…");
-    const page = await ghApi(`${R}/git/blobs`, { method: "POST", body: JSON.stringify({ content: pageData(), encoding: "utf-8" }) });
+    const page = await storeApi("/git/blobs", { method: "POST", body: JSON.stringify({ content: pageData(), encoding: "utf-8" }) });
     entries.push({ path, mode: "100644", type: "blob", sha: page.sha });
-    const tree = await ghApi(`${R}/git/trees`, { method: "POST", body: JSON.stringify({ base_tree: baseTree, tree: entries }) });
-    const commit = await ghApi(`${R}/git/commits`, { method: "POST", body: JSON.stringify({ message, tree: tree.sha, parents: [head] }) });
-    try { await ghApi(`${R}/git/refs/heads/${encodeURIComponent(gh.branch)}`, { method: "PATCH", body: JSON.stringify({ sha: commit.sha }) }); }
-    catch (e) { if (e.status === 422) throw new GhError(0, `Something else was saved to ${GH_NAME} at the same moment. Press Save again.`); throw e; }
+    const tree = await storeApi("/git/trees", { method: "POST", body: JSON.stringify({ base_tree: baseTree, tree: entries }) });
+    const commit = await storeApi("/git/commits", { method: "POST", body: JSON.stringify({ message, tree: tree.sha, parents: [head] }) });
+    try { await storeApi("/git/refs/heads/main", { method: "PATCH", body: JSON.stringify({ sha: commit.sha }) }); }
+    catch (e) { if (e.status === 422) return { error: "Something else was saved at the same moment. Press Save again." }; throw e; }
 
-    gh.path = path; gh.sha = page.sha; fileName = ""; unsaved = false;
+    stored.path = path; stored.sha = page.sha; unsaved = false;
     pending.clear();   // sent, or no longer linked from the page
     render();
-    const url = pagesURL(path);
-    m.innerHTML = `<h2>Saved</h2>
-      <p><code>${esc(path)}</code> is saved on ${GH_NAME}. ${GH_NAME === "GitHub" ? "The live page updates in a minute or two" : "The live page is up to date"}:</p>
-      <p><a href="${esc(url)}" target="_blank" rel="noopener">${esc(url)}</a></p>
-      <div class="row"><button type="button" class="primary" id="ps-done">Done</button></div>`;
-    $("#ps-done", m).onclick = closeModal; $("#ps-done", m).focus();
-  } catch (e) {
-    ok.disabled = false; ok.textContent = "Save to GitHub";
-    if (e.status === 409) {   // the page changed on GitHub since it was opened
-      err.className = ""; err.innerHTML = notice(`<b>This page changed on ${GH_NAME} since you opened it.</b> <a href="#" id="ps-over">Replace ${GH_NAME}'s version with yours</a>, or cancel and open it again to see the other changes. Undo brings yours back.`);
-      $("#ps-over", m).onclick = ev => { ev.preventDefault(); doSave(m, path, message, true); };
-    } else err.textContent = e.message;
-  }
+    return { ok: true };
+  } catch (e) { return { error: e.message || "Couldn't save." }; }
 }
-// The same for a local folder: write the uploads, then the page, straight into it.
-async function saveLocal(m, path, overwrite) {
-  const ok = $("#pl-ok", m), err = $("#pl-err", m);
-  try {
-    if (!overwrite && gh.sha) {   // changed in the folder since it was opened?
-      let cur = null; try { cur = (await readLocal(path)).version; } catch (_) {}
-      if (cur !== gh.sha) throw new GhError(409, "conflict");
-    }
-    const ups = usedUploads();
-    for (let k = 0; k < ups.length; k++) { ok.textContent = `Copying ${k + 1} of ${ups.length}…`; await writeLocal(ups[k][0], ups[k][1]); }
-    ok.textContent = "Saving…";
-    await writeLocal(path, pageData());
-    gh.path = path; gh.sha = (await readLocal(path)).version; fileName = ""; unsaved = false;
-    pending.clear();
-    render();
-    const live = liveURL(path);
-    m.innerHTML = `<h2>Saved</h2>
-      <p><code>${esc(path)}</code> is saved in <b>${esc(src.name)}</b>${ups.length ? `, with ${ups.length === 1 ? "1 new file" : `${ups.length} new files`}` : ""}. Commit and push with git to publish it${live ? ` to <a href="${esc(live)}" target="_blank" rel="noopener">the live page</a>` : ""}.</p>
-      <div class="row"><button type="button" class="primary" id="ps-done">Done</button></div>`;
-    $("#ps-done", m).onclick = closeModal; $("#ps-done", m).focus();
-  } catch (e) {
-    ok.disabled = false; ok.textContent = "Save to folder";
-    if (e.status === 409) {
-      err.className = ""; err.innerHTML = notice(`<b>This page changed in the folder since you opened it.</b> <a href="#" id="ps-over">Replace that version with yours</a>, or cancel and open it again to see the other changes. Undo brings yours back.`);
-      $("#ps-over", m).onclick = ev => { ev.preventDefault(); doSave(m, path, "", true); };
-    } else err.textContent = e && e.name === "NotAllowedError" ? "The browser didn't allow writing to this folder. Reconnect it on the start screen." : (e.message || "Couldn't write to the folder.");
-  }
-}
-$("#save").addEventListener("click", saveDialog);
 
 const WARN_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5 2.5 20h19z"/><path d="M12 10v4.5"/><path d="M12 17.5h.01"/></svg>';
 const notice = (html, cls = "") => `<div class="notice ${cls}" role="note">${WARN_ICON}<div>${html}</div></div>`;
@@ -3386,256 +2711,28 @@ function modal(html) {
   return $(".modal");
 }
 function closeModal() { $("#modal-root").innerHTML = ""; }
-function showCode(html) {
-  const m = modal(`<h2>HTML for Canvas</h2>
-    <p>Your browser blocked automatic copying. The code is selected below: press Ctrl+C (⌘C on a Mac) to copy it.</p>
-    <textarea id="code-ta" readonly>${esc(html)}</textarea>
-    <div class="row"><button type="button" id="code-close">Done</button></div>`);
-  const ta = $("#code-ta", m); ta.focus(); ta.select();
-  $("#code-close", m).onclick = () => { closeModal(); if (!gh.path) { unsaved = false; updateStatus(); } };
-}
 
 window.addEventListener("beforeunload", e => { if (unsaved) { e.preventDefault(); e.returnValue = ""; } });
 
-// ═════════════════════════════════════════════════════════════════════
-// Start screen: the course pages in the repo as cards, plus New / Open.
-// Shown when the builder opens and from the Home button; any page that
-// gets opened (from a card, GitHub or a file) switches to the editor.
-// ═════════════════════════════════════════════════════════════════════
+// The icon on the course page's link to its published page.
 const HICON = {
-  plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
-  folder: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H9l2 2.5h7.5A2.5 2.5 0 0 1 21 10v7.5a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z"/></svg>',
-  file: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>',
   out: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-9 9M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/></svg>',
-  home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11 12 4l8 7"/><path d="M6 9.5V20h12V9.5"/></svg>',
 };
-// Decorative icons for the home cards; each page keeps the same one (picked from its path).
-const CARD_ICONS = [
-  { h: 210, svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/><path d="M8 7h8"/></svg>' },
-  { h: 160, svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m8 8-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14"/></svg>' },
-  { h: 265, svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="m7 9 3 3-3 3M12.5 15H17"/></svg>' },
-  { h: 35, svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.7.5 1.1 1.3 1.1 2.2h5c0-.9.4-1.7 1.1-2.2A6 6 0 0 0 12 3z"/></svg>' },
-  { h: 190, svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6M10 3v6L4.8 18.2A2 2 0 0 0 6.5 21h11a2 2 0 0 0 1.7-2.8L14 9V3"/><path d="M7.5 15h9"/></svg>' },
-  { h: 330, svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="1.5"/><ellipse cx="12" cy="12" rx="9.5" ry="4"/><ellipse cx="12" cy="12" rx="9.5" ry="4" transform="rotate(60 12 12)"/><ellipse cx="12" cy="12" rx="9.5" ry="4" transform="rotate(120 12 12)"/></svg>' },
-  { h: 12, svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9.5 12 5l10 4.5L12 14z"/><path d="M6 11.5V16c0 1.5 2.7 3 6 3s6-1.5 6-3v-4.5M22 9.5V15"/></svg>' },
-  { h: 140, svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg>' },
-  { h: 230, svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></svg>' },
-  { h: 45, svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V4M4 20h16"/><path d="m8 15 3.5-4 3 2.5L20 7"/></svg>' },
-  { h: 295, svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg>' },
-  { h: 175, svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4a2 2 0 1 1 4 0v2h4v4h-2a2 2 0 1 0 0 4h2v4h-4v-2a2 2 0 1 0-4 0v2H6v-4h2a2 2 0 1 0 0-4H6V6h4z"/></svg>' }
-];
-const cardIcon = key => { let n = 0; for (const ch of String(key)) n = (n * 31 + ch.charCodeAt(0)) >>> 0; return CARD_ICONS[n % CARD_ICONS.length]; };
-let view = "editor";
-const homeEl = $("#home");
-const fmtDay = iso => { const d = new Date(iso); return isNaN(d) ? "" : d.toLocaleDateString("en-CA", { month: "short", day: "numeric", year: d.getFullYear() === new Date().getFullYear() ? undefined : "numeric" }); };
-
-function showHome() {
-  flushTyping();
-  view = "home";
-  $(".tb").hidden = true; $(".stage-wrap").hidden = true; homeEl.hidden = false;
-  drawHome();
-}
-function leaveHome() {
-  if (view !== "home") return;
-  view = "editor";
-  homeEl.hidden = true; $(".tb").hidden = false; $(".stage-wrap").hidden = false;
-}
-
-// What a parsed page holds, for the card's chips.
-function pageStats(page) {
-  const weeks = page.sections.filter(s => s.type === "schedule").flatMap(s => s.weeks.filter(w => !w.isBreak));
-  const cards = weeks.reduce((n, w) => n + (w.cards || []).length, 0);
-  const anns = weeks.reduce((n, w) => n + (w.announcements || []).length, 0);
-  const cur = pickWeek(weeks.map(w => w.start || w.dates), pageYear(page), new Date());
-  return { weeks: weeks.length, cards, anns, current: cur >= 0 && weeks.length ? weeks.at(cur).label : "" };
-}
-
-let homeSeq = 0, ghEditing = false;
-const FOLDER_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H9l2 2.5h7.5A2.5 2.5 0 0 1 21 10v7.5a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z"/></svg>';
-
-// The panel under the switch: the folder in use, or the GitHub connection.
-function drawSource() {
-  const box = $("#h-src");
-  if (src.mode === "local") {
-    if (!canFolder) { box.innerHTML = notice("<b>This browser can't open folders.</b> Use Chrome or Edge for a local folder, or switch to GitHub repository."); return; }
-    if (src.dir) {
-      box.innerHTML = `<div class="src-bar">${FOLDER_SVG}<div><b>${esc(src.name)}</b><span>${src.site ? `Links point to <code>${esc(src.site)}</code>` : "No GitHub remote found in this folder: links will be relative"}</span></div><button type="button" class="home-btn" id="h-folder">Change folder</button></div>`;
-    } else if (src.waiting) {
-      box.innerHTML = `<div class="src-bar">${FOLDER_SVG}<div><b>${esc(src.name)}</b><span>The browser needs your OK to open this folder again.</span></div><button type="button" class="home-btn" id="h-folder">Choose another</button><button type="button" class="home-btn primary" id="h-reconnect">Reconnect</button></div>`;
-      $("#h-reconnect").onclick = async () => { if (await reconnectFolder()) drawHome(); };
-    } else {
-      box.innerHTML = `<div class="src-bar">${FOLDER_SVG}<div><b>Choose your course folder</b><span>The folder with a sub-folder per course and term, like <code>csc108/f26</code>: usually your git clone of the course repository.</span></div><button type="button" class="home-btn primary" id="h-folder">Choose folder</button></div>`;
-    }
-    $("#h-folder").onclick = async () => { if (await chooseFolder()) drawHome(); };
-    return;
-  }
-  if (ghReady() && !ghEditing) {
-    box.innerHTML = `<div class="src-bar">${GH_SVG}<div><b><code>${esc(gh.repo)}</code></b><span>Branch <code>${esc(gh.branch)}</code> · pages publish to <code>${esc(siteFor(gh.repo))}</code></span></div><button type="button" class="home-btn" id="h-ghchange">Change</button></div>`;
-    $("#h-ghchange").onclick = () => { ghEditing = true; drawSource(); };
-    return;
-  }
-  const remembered = (() => { try { return !!localStorage.getItem(GH_KEY); } catch (_) { return false; } })();
-  box.innerHTML = `<div class="src-form">
-    <div class="form">
-      <div class="two">
-        <label>Repository<input type="text" id="h-r" value="${esc(gh.repo)}" placeholder="owner/repo" spellcheck="false" autocomplete="off"></label>
-        <label>Branch<input type="text" id="h-b" value="${esc(gh.branch || "main")}" spellcheck="false" autocomplete="off"></label>
-      </div>
-      <label>Personal access token<input type="password" id="h-t" value="${esc(gh.token)}" placeholder="github_pat_…" spellcheck="false" autocomplete="off"></label>
-    </div>
-    <p class="err" id="h-err"></p>
-    <div class="gh-actions"><label class="check"><input type="checkbox" id="h-rem"${remembered || !gh.token ? " checked" : ""}> Remember on this computer</label><span class="spacer"></span>${gh.token ? '<button type="button" class="home-btn" id="h-forget">Disconnect</button>' : ""}${ghReady() ? '<button type="button" class="home-btn" id="h-keep">Cancel</button>' : ""}<button type="button" class="home-btn primary" id="h-go">Connect</button></div>
-  </div>`;
-  const keep = $("#h-keep"); if (keep) keep.onclick = () => { ghEditing = false; drawSource(); };
-  const forget = $("#h-forget");
-  if (forget) forget.onclick = () => {
-    gh.token = ""; try { localStorage.removeItem(GH_KEY); sessionStorage.removeItem(GH_KEY); } catch (_) {}
-    ghEditing = false; toast("Disconnected. The token was removed from this computer."); drawHome();
-  };
-  box.querySelectorAll(".src-form input").forEach(i => i.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); $("#h-go").click(); } }));
-  $("#h-go").onclick = async () => {
-    const go = $("#h-go"), err = $("#h-err");
-    go.disabled = true; go.textContent = "Checking…"; err.textContent = "";
-    try { await connectGitHub($("#h-r").value, $("#h-b").value, $("#h-t").value, $("#h-rem").checked); ghEditing = false; drawHome(); }
-    catch (e) { err.textContent = e.message; go.disabled = false; go.textContent = "Connect"; }
-  };
-  (gh.repo ? $("#h-t") : $("#h-r")).focus();
-}
-
-async function drawHome() {
-  const seq = ++homeSeq;
-  const open = gh.path || fileName;
-  homeEl.innerHTML = `<div class="home-in">
-    <p class="home-kicker">Course Page Builder</p>
-    <h1>Your course pages</h1>
-    <p class="home-lede">Plan each week, link slides and recordings, post announcements, then publish to GitHub Pages or paste into Quercus.</p>
-    <div class="src-box">
-      <div class="src-seg" role="radiogroup" aria-label="Where your course pages are">
-        <button type="button" role="radio" data-src="local" aria-checked="${src.mode === "local"}">${FOLDER_SVG}Local folder</button>
-        <button type="button" role="radio" data-src="github" aria-checked="${src.mode === "github"}">${GH_SVG}GitHub repository</button>
-      </div>
-      <div id="h-src"></div>
-    </div>${open ? `
-    <div class="home-continue"><span>${HICON.file.replace("<svg", '<svg width="18" height="18"')}</span><div><b>Continue editing</b><br><code>${esc(open)}</code>${unsaved ? ` <span class="st-pill" style="margin-left: 6px;">${WARN_ICON}${notSaved()}</span>` : ""}</div><span class="spacer"></span><button type="button" class="home-btn" id="h-cont">Back to the editor</button></div>` : ""}
-    <div class="home-sec"><h2>Course pages</h2><span id="h-meta"></span></div>
-    <div id="h-list"></div>
-  </div>`;
-  homeEl.querySelectorAll("[data-src]").forEach(b => b.onclick = () => { setSource(b.dataset.src); ghEditing = false; drawHome(); });
-  const cont = $("#h-cont"); if (cont) cont.onclick = () => { leaveHome(); render(); };
-  drawSource();
-  const list = $("#h-list");
-  const newCard = `<button type="button" class="pcard new" id="h-new">${HICON.plus}<span>New course page</span><small>A new term of a course, or a new course</small></button>`;
-  const wire = () => { const n = $("#h-new"); if (n) n.onclick = () => newPageFlow(); };
-
-  if (!srcReady()) {
-    list.innerHTML = `<p class="home-hint">${src.mode === "local" ? "Choose a folder above to see its course pages." : "Connect a repository above to see its course pages."}</p>`;
-    return;
-  }
-  list.innerHTML = `<div class="home-grid">${'<div class="pcard ghost"><div class="pcard-strip">&nbsp;</div><div style="padding-top: 22px;"><div class="ghost-bar" style="width: 45%; height: 22px;"></div><div class="ghost-bar" style="width: 70%;"></div><div class="ghost-bar" style="width: 55%;"></div></div></div>'.repeat(3)}</div>`;
-  let courses;
-  try { courses = await listPages(); }
-  catch (e) { if (seq === homeSeq) list.innerHTML = notice(`<b>Couldn't read ${esc(srcLabel())}.</b> ${esc(e.message)}`); return; }
-  const pages = [];
-  Object.entries(courses).forEach(([c, ts]) => ts.forEach(t => { if (t.has) pages.push({ c, t: t.term, path: `${c}/${t.term}/${PAGE_FILE}` }); }));
-  pages.sort((a, b) => termOrder(a.t, b.t) || a.c.localeCompare(b.c));
-  const info = await Promise.all(pages.slice(0, 24).map(async p => {
-    const [pg, sv] = await Promise.allSettled([fetchPage(p.path), savedAt(p.path)]);
-    return { ...p, page: pg.status === "fulfilled" ? pg.value.page : null, saved: sv.status === "fulfilled" ? sv.value : "" };
-  }));
-  if (seq !== homeSeq || view !== "home") return;
-  $("#h-meta").textContent = `${pages.length} page${pages.length === 1 ? "" : "s"} in ${srcLabel()}`;
-  list.innerHTML = `<div class="home-grid">${info.map((p, k) => {
-    const st = p.page ? pageStats(p.page) : null;
-    const title = p.page && p.page.title || p.c;
-    const sub = p.page ? (p.page.term || "") : "Couldn't be read by the builder";
-    const live = liveURL(p.path);
-    const ico = cardIcon(p.path || p.c + p.t);
-    return `<div class="pcard" role="button" tabindex="0" data-k="${k}" aria-label="Open ${esc(p.c)} ${esc(p.t)}">
-      <div class="pcard-strip"><span>${esc(p.c)}/${esc(p.t)}</span></div>
-      <div class="pcard-body">
-        <span class="pcard-ico" aria-hidden="true">${ico.svg}</span>
-        <h3 class="pcard-title">${esc(title)}</h3>
-        <p class="pcard-sub">${esc(sub)}</p>
-      </div>
-      <div class="pcard-foot"><span>${p.saved ? `Saved ${esc(fmtDay(p.saved))}` : ""}</span>${live ? `<a href="${esc(live)}" target="_blank" rel="noopener" data-live="1">Live page ${HICON.out}</a>` : ""}</div>
-    </div>`;
-  }).join("")}${newCard}</div>`;
-  wire();
-  list.querySelectorAll(".pcard[data-k]").forEach(el => {
-    const go = e => { if (e.target.closest("[data-live]")) return; openFromHome(info.at(Number(el.dataset.k))); };
-    el.addEventListener("click", go);
-    el.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(e); } });
-  });
-}
-
-// Open a page straight from its card (already fetched for the card, so no wait).
-function openFromHome(p) {
-  if (!p.page) return toast(`${p.path} wasn't made with this builder, so it can't be opened for editing.`);
-  if (unsaved) undoStack.push(JSON.stringify(model));
-  fetchPage(p.path).then(({ page, sha }) => {
-    model = page; gh.path = p.path; gh.sha = sha; fileName = ""; unsaved = false; ui.collapsed.clear();
-    render(); toast(`Opened ${p.path}`);
-  }).catch(e => toast(e.message));
-}
-// New page: a new term of an existing course, or a new course.
-function newPageFlow() { pullDialog(); }
-$("#home-btn").addEventListener("click", () => { dropEmptyAnn(); ui.page = ""; showHome(); });
 function dropEmptyAnn() {   // an announcement left with no title and no message isn't kept
   const m = /^(.*\.announcements)\.(\d+)$/.exec(ui.page || ""); if (!m) return;
   const a = getP(model, ui.page); if (a && !String(a.title || "").trim() && !String(a.body || "").trim()) getP(model, m[1]).splice(Number(m[2]), 1);
 }
 
 // ═════════════════════════════════════════════════════════════════════
-// The path strip under the top bar (the same in all three builders):
-// Home › the open file's folder › the builder's own path (the page's
-// .crumbs, or the view it's on). Inside Lectern, Lectern draws its own.
-// ═════════════════════════════════════════════════════════════════════
-if (!(window.Lectern && window.Lectern.hosting)) (() => {
-  const nav = $("#pathbar"); if (!nav) return;
-  let raf = 0, steps = [];
-  function drawPath() {
-    const tb = $(".tb"), home = !$("#home").hidden;
-    document.documentElement.style.setProperty("--tb0", `${tb && !tb.hidden ? tb.offsetHeight : 0}px`);
-    steps = [{ label: "Home", go: home ? null : () => $("#home-btn").click() }];
-    if (!home) {
-      steps.push({ label: gh.path ? gh.path.split("/").slice(0, -1).join(" / ") : fileName || "Untitled" });
-      const cr = [...document.querySelectorAll("#stage .crumbs")].find(n => !n.closest("[hidden]"));
-      const seg = document.querySelector("#tb-view .seg button[aria-pressed='true']");
-      if (cr) [...cr.children].forEach(n => { if (n.matches("button")) steps.push({ label: n.textContent.trim(), go: () => n.click() }); else if (n.matches(".cur")) steps.push({ label: n.textContent.trim() }); });
-      else if (seg) steps.push({ label: seg.textContent.trim() });
-    }
-    nav.classList.toggle("on-home", home);
-    nav.innerHTML = steps.map((s, k) => {
-      const last = k === steps.length - 1, t = esc(s.label);
-      return (!last && s.go ? `<button type="button" class="pb-s" data-k="${k}" title="${t}">${t}</button>` : `<span class="pb-s${last ? " cur" : ""}"${last ? ' aria-current="page"' : ""} title="${t}">${t}</span>`) + (last ? "" : '<span class="pb-sep" aria-hidden="true">›</span>');
-    }).join("");
-    nav.scrollLeft = nav.scrollWidth;   // on a narrow screen, the end of the path is what shows
-  }
-  nav.addEventListener("click", e => { const b = e.target.closest("button[data-k]"); if (b && steps[Number(b.dataset.k)].go) steps[Number(b.dataset.k)].go(); });
-  new MutationObserver(recs => {
-    if (recs.every(r => nav.contains(r.target))) return;
-    cancelAnimationFrame(raf); raf = requestAnimationFrame(drawPath);
-  }).observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["hidden", "aria-pressed"] });
-  addEventListener("resize", drawPath);
-  drawPath();
-})();
-
-// ═════════════════════════════════════════════════════════════════════
-// Lectern: when Lectern hosts this builder, it hands over the connection
-// (a GitHub sign-in or a local folder) and opens files itself, so the
-// builder's own start screen and saved token aren't used. Opened on its
-// own, the builder starts exactly as before.
+// Lectern: the builder only runs inside Lectern, which hands over where its
+// files are (connect), opens them, and has the one Save.
 // ═════════════════════════════════════════════════════════════════════
 const lectern = window.Lectern && window.Lectern.hosting ? window.Lectern : null;
 if (lectern) {
   render();
-  booted = true;
   lectern.register("course", {
-    // c: { mode: "github", repo, branch, token } or { mode: "local", dir (the public repo's folder), site }
-    connect(c) {
-      if (c.mode === "local") Object.assign(src, { mode: "local", dir: c.dir, waiting: null, name: c.dir.name, site: c.site || "" });
-      else { src.mode = "github"; Object.assign(gh, { repo: c.repo, branch: c.branch || "main", token: c.token, site: c.site || "" }); GH_NAME = c.token === "session" ? "Lectern" : "GitHub"; }
-    },
+    // c: { area (on Lectern's server), site (where its pages are published) }
+    connect(c) { stored.area = c.area; stored.site = c.site || ""; },
     // Open <course>/<term>/info.html; a new one starts blank or from another term's page (minus announcements).
     async open(folder, has, copyFrom) {
       const path = `${folder}/${PAGE_FILE}`;
@@ -3647,21 +2744,15 @@ if (lectern) {
       }
       else page = BLANK_PAGE();
       if (unsaved) undoStack.push(JSON.stringify(model));
-      model = page; gh.path = path; gh.sha = sha; fileName = ""; unsaved = !sha; ui.collapsed.clear(); ui.page = ""; ui.tab = "week"; ui.week = null; ui.preview = null;   // no sha: new, or an older page (info.html) that saves as course.json
-      leaveHome(); render();
+      model = page; stored.path = path; stored.sha = sha; unsaved = !sha; ui.collapsed.clear(); ui.page = ""; ui.tab = "week"; ui.week = null; ui.preview = null;   // no sha: new, or an older page (info.html) that saves as course.json
+      render();
     },
-    // Lectern's one Save: save to where it is, without the dialog. → { ok } or { conflict } or { error }
+    // Lectern's one Save. → { ok } or { conflict } or { error }
     async save(message, overwrite = false) {
-      if (!gh.path || !unsaved) return { ok: true };
-      const m = document.createElement("div");
-      m.innerHTML = `<button id="pl-ok"></button><p id="pl-err"></p>`;
-      quietSave = true;
-      try { await doSave(m, gh.path, message, overwrite); } finally { quietSave = false; }
-      if (!unsaved) return { ok: true };
-      if ($("#ps-over", m)) return { conflict: true };
-      return { error: $("#pl-err", m).textContent || "Couldn't save." };
+      if (!stored.path || !unsaved) return { ok: true };
+      return doSave(stored.path, message, overwrite);
     },
-    state: () => ({ path: gh.path, unsaved }),
+    state: () => ({ path: stored.path, unsaved }),
     setLectures(l) { lecturesPart = l; if (!ui.page) render(); },
     setTeam(list) { teamPart = list; if (!ui.page) render(); },
     setAnnouncements(items) { annsPart = items; if (!ui.page) render(); },
@@ -3694,11 +2785,6 @@ if (lectern) {
       });
     },
   });
-} else {
-  ghLoad();
-  render();
-  booted = true;
-  srcLoad().finally(showHome);
 }
 })();
 </script>

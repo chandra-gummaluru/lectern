@@ -1,4 +1,4 @@
-"""Each account's files: the builders' GitHub-style calls, answered from the server, and published pages.
+"""Each account's files: the builders' git-style save calls, answered from the server, and published pages.
 
 Run with:  python -m pytest
 """

@@ -42,7 +42,7 @@ def builder_js():
         while end < len(lines) and not re.match(r"^(const|let|function|async function|//|[A-Za-z_$][\w$]*\.)", lines[end]):
             end += 1
         out.append("\n".join(lines[start:end]))
-    return 'let model, PG_MARKS = false; const gh = { path: "csc258/f26/midterm/exam.json" };\n' + "\n".join(out) + """
+    return 'let model, PG_MARKS = false; const stored = { path: "csc258/f26/midterm/exam.json" };\n' + "\n".join(out) + """
 let inp = ""; process.stdin.on("data", d => inp += d).on("end", () => {
   const { exam, version } = JSON.parse(inp); model = exam; process.stdout.write(genTex(version));
 });"""

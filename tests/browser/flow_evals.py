@@ -28,8 +28,6 @@ def main():
         page.on("pageerror", lambda e: errors.append(f"pageerror: {e}"))
         shot = lambda n: page.screenshot(path=f"{OUT}/{n}.png", full_page=True)
         page.goto(BASE)
-        page.evaluate("""() => { sessionStorage.setItem('lectern.github', JSON.stringify({access_token:'tok', refresh_token:'r', expires_at: Date.now()+8*3600e3}));
-                                 localStorage.setItem('lectern.repos', JSON.stringify({priv:'chandra-gummaluru/courses-private', pub:'chandra-gummaluru/courses'})); }""")
         page.goto(BASE + "#/csc258/f26/gradebook"); page.reload(); page.wait_for_timeout(2500)
         G = "[data-lt-tool='grades'] "
         page.evaluate(r"location.hash = location.hash.replace(/\/(grades|gradebook)$/, '/evaluations')"); page.wait_for_timeout(1200); page.wait_for_timeout(400); shot("60-evals-list")

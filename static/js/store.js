@@ -1,15 +1,13 @@
-/* Your files on Lectern's server: the few calls the shell makes itself (the builders make their own,
-   GitHub-style, which scope.js sends to the same place). Two areas, as there were two repositories:
-   "pub" (course pages and their files, published) and "priv" (grades, exams, accommodation requests). */
+/* Your files on Lectern's server: the few calls the shell makes itself (the builders make their own, to the
+   same place). Two areas: "pub" (course pages and their files, published) and "priv" (grades, exams,
+   accommodation requests). */
 import { api } from "./auth.js";
 
 export const PUB = "pub", PRIV = "priv";
-/** The names the builders know them by: "lectern/pub" and "lectern/priv" (scope.js routes these here). */
-export const repoName = r => `lectern/${r}`;
 
 const call = (repo, rest, body, method) => api(`/api/store/${repo}${rest}`, body, { method });
 
-/** Every file and folder (GitHub's tree entries). */
+/** Every file and folder. */
 export async function tree(repo) { return (await call(repo, "/git/trees/main?recursive=1")).tree; }
 
 /** A file's text (UTF-8), or null when it isn't there. */

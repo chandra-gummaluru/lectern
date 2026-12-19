@@ -1,19 +1,18 @@
 """Each account's files, kept on this server, and its published course pages.
 
-An account has two areas, as it had two repositories on GitHub:
+An account has two areas:
 
   pub    course pages and their files: published at /p/<handle>/<course>/<term>/info.html
   priv   grades, exams and accommodation requests: only ever seen by the account (and, for
          accommodation requests, by the server on the students' behalf)
 
-The three builders already save with a handful of GitHub's REST calls (list the files, read one,
-then blobs → tree → commit → move the branch), so the server answers those same calls, at
+The builders and Lectern's own pages read and save them with a handful of git-style calls (list the
+files, read one, then blobs → tree → commit → move the branch), at
 
-  /api/store/<pub|priv>/…     (scope.js sends the builders' calls for "lectern/pub" and "lectern/priv" here)
+  /api/store/<pub|priv>/…     ("<handle>.pub|priv" for an offering on someone's teaching team)
 
-with the signed-in account's own files. Saving works like GitHub's: a save names the version it
-started from, and if something else was saved in between it's refused (422), so two tabs can't
-quietly overwrite each other. Every version a save replaces or deletes is kept under
+with the signed-in account's own files. A save names the version it started from, and if something
+else was saved in between it's refused (422), so two tabs can't quietly overwrite each other. Every version a save replaces or deletes is kept under
 <data dir>/history/, so nothing saved is ever lost.
 
 Files are at <data dir>/files/<account id>/<pub|priv>/<path>. A save's files are written while it
@@ -135,7 +134,7 @@ class Repo:
         return s
 
     def walk(self):
-        """Every folder and file: GitHub's tree entries."""
+        """Every folder and file, as tree entries."""
         out = []
         if not os.path.isdir(self.root):
             return out
@@ -291,8 +290,8 @@ class Repo:
             raise
 
 
-# ── The builders' GitHub calls ───────────────────────────────────────
-def _gh(status, message):
+# ── The calls ──────────────────────────────────────────────────────────
+def _error(status, message):
     return jsonify(message=message), status
 
 
@@ -330,9 +329,9 @@ def api(name, rest):
         repo, acc = open_area(name)
         return _dispatch(repo, acc, request.method, rest.strip("/"))
     except StoreError as e:
-        return _gh(e.status, str(e))
+        return _error(e.status, str(e))
     except Refusal as e:
-        return _gh(e.status, str(e))
+        return _error(e.status, str(e))
 
 
 def _member_rate():

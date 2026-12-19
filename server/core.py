@@ -203,8 +203,7 @@ def _headers(resp):
 
 # Lectern's own pages: scripts only from here (and the one library the Exam Builder loads, KaTeX, from
 # its exact folder on the CDN), so an injected <script> or onclick= won't run; nothing framed; calls only
-# to here (and GitHub, for a builder opened on its own at /tools/<name>.html, which tools.py allows its
-# own inline script by hash).
+# to here.
 KATEX = "https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/"
 
 
@@ -213,16 +212,16 @@ KATEX = "https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/"
 EMBED_FROM = os.environ.get("LECTERN_EMBED_FROM", "https://q.utoronto.ca https://utoronto.instructure.com")
 
 
-def csp(extra_scripts="", frame_ancestors=""):
+def csp(frame_ancestors=""):
     return "; ".join([
         "default-src 'self'",
         # Only Lectern's own code: /static/ and /tools/ (not /p/, where people's published files are).
         # 'wasm-unsafe-eval': WebAssembly from /static/vendor/ (Attendance's card reader); it can't run a string as code.
-        f"script-src {request.host_url}static/ {request.host_url}tools/ {KATEX} 'wasm-unsafe-eval'{(' ' + extra_scripts) if extra_scripts else ''}",
+        f"script-src {request.host_url}static/ {request.host_url}tools/ {KATEX} 'wasm-unsafe-eval'",
         f"style-src 'self' 'unsafe-inline' https://fonts.googleapis.com {KATEX}",
         f"font-src 'self' data: https://fonts.gstatic.com {KATEX}",
         "img-src 'self' data: blob: https:",
-        "connect-src 'self' https://api.github.com",
+        "connect-src 'self'",
         "frame-src 'none'", f"frame-ancestors 'self' {frame_ancestors}" if frame_ancestors else "frame-ancestors 'none'", "object-src 'none'", "base-uri 'self'", "form-action 'self'",
     ])
 

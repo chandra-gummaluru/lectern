@@ -202,9 +202,9 @@ server/                 the Flask server (one module per area; each starts with 
   auth.py               Lectern accounts: sign-in, two-factor, invitations, resets, /api/auth/…
   admin.py              Lectern settings' API, for admins (users.is_admin): invitations, accounts, admins, email settings
   cli.py, wizard.py     python app.py admin | setup (the questions, .env, the first admin, the checks)
-  store.py              each account's files (/api/store/…, the builders' GitHub-style calls) and /p/…
+  store.py              each account's files (/api/store/…, the builders' git-style save calls) and /p/…
   pages.py              /: the splash and the app (one page); /api/config
-  tools.py, scope_css.py  the builders, split to share one page: /tools/<name>.css|.json|.js|.html
+  tools.py, scope_css.py  the builders, split to share one page: /tools/<name>.css|.json|.js
   teams.py              teaching teams: members, roles, invitations
   hub.py                the course page (/c/<handle>/<course>/<term>/) and its API (/api/hub/…)
   students.py           each offering's class list, and students signing in to its course page
@@ -239,7 +239,7 @@ sample-data/            made-up courses and a class list, for trying Lectern and
 tests/                  python -m pytest (the server); tests/browser/ (Playwright walkthroughs: see its README)
 ```
 
-**One page, each builder in its own scope.** The builders stay single files in `tools/`. The server splits each into its markup, its CSS (every rule prefixed with `[data-lt-tool="<name>"]`) and its script, wrapped so that inside it `document` and `window` are stand-ins: `getElementById` and `querySelector` look only in the builder's element, `document.body` is that element, and its key and click listeners only hear events while it's the one showing. So all three can keep their own `#stage`, `#home`, `#save`, menus and windows on one page, and a builder's unsaved work stays open while you look at another. Each builder's file ends with a short **Lectern** section: when Lectern hosts it, Lectern hands it the connection and opens files; opened on its own, it starts exactly as before (and still talks to GitHub or a folder itself). Hosted, a builder's GitHub-style calls for `lectern/pub` and `lectern/priv` go to your files on the server instead (`scope.js`), with your session.
+**One page, each builder in its own scope.** The builders stay single files in `tools/`. The server splits each into its markup, its CSS (every rule prefixed with `[data-lt-tool="<name>"]`) and its script, wrapped so that inside it `document` and `window` are stand-ins: `getElementById` and `querySelector` look only in the builder's element, `document.body` is that element, and its key and click listeners only hear events while it's the one showing. So all three can keep their own `#stage`, `#home`, `#save`, menus and windows on one page, and a builder's unsaved work stays open while you look at another. Each builder's file ends with a short **Lectern** section: Lectern hands it where its files are (`connect`: an area, `pub`, `priv` or a team owner's `<handle>.priv`, and where pages are published), opens files and has the one Save. A builder reads and saves at `/api/store/<area>/…` (`scope.js` adds Lectern's header and signs you in again if the session ended). The builders only run inside Lectern: `/tools/<name>.html` goes to Lectern.
 
 **The top bar and path.** On Lectern's pages the bar is Home · Back/Forward · path · status · account (Save, Your account, Accounts, Sign out). Inside a builder, the builder's own bar is the top bar (its Home button goes to Lectern's Home), and the path strip sits directly under it, pinned, e.g. `Home › csc258 / f26 › Grades › Students › Castillo, Maya`. The builders' in-page paths are folded into the strip.
 

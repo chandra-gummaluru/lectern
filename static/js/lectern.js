@@ -1608,7 +1608,7 @@ async function syncScheme(c, t, o) {
   const f = await Store.readFile(repo, path); if (!f) return;
   const d = JSON.parse(f.text), g = Lectern.tools.grades;
   if (!d || !d.page || !g || !g.api) return;
-  const sc = schemeOf(g.api.book(), `${c}/${t}/grades.json`, S.user ? { url: `${await lecternURL()}request`, repo: o || S.user.handle, offering: `${c}/${t}` } : null);
+  const sc = schemeOf(g.api.book(), `${c}/${t}/grades.json`);
   if (JSON.stringify(d.page.scheme) === JSON.stringify(sc)) return;
   d.page.scheme = sc;
   await Store.writeText(repo, path, JSON.stringify(d, null, 1) + "\n", `Update ${c} ${t} marking scheme`, f.sha);
@@ -1620,7 +1620,7 @@ const whereOf_ = o => (String(o.where || "").trim() ? { where: String(o.where).t
 const secDates = e => (Array.isArray(e.dates) ? e.dates : []).filter(o => o && (o.groups || []).length && o.date).map(o => ({ groups: o.groups.map(String), date: String(o.date), time: String(o.time || ""), ...(o.release ? { release: String(o.release), releaseTime: String(o.releaseTime || "") } : {}), ...whereOf_(o) }));
 // What the course page shows from a gradebook: each evaluation and group with its weight, date and rules.
 // Never students or marks: only this goes to the public page.
-function schemeOf(b, from, requests = null) {
+function schemeOf(b, from) {
   const evals = (b.evals || []).filter(e => !e.makeupFor), groups = b.groups || [];
   const byId = id => evals.find(e => e.id === id);
   const makeups = e => (b.evals || []).filter(x => x.makeupFor === e.id);
@@ -1685,7 +1685,7 @@ function schemeOf(b, from, requests = null) {
   if (num(R.step) > 0) policies.push({ id: "round", kind: "round", title: "Rounding", show: !!SH.round, text: R.dir === "up" ? `Course grades are rounded up to ${num(R.step) === 1 ? "a whole percent" : `a multiple of ${pc(R.step)}`}.` : R.dir === "down" ? `Course grades are rounded down to ${num(R.step) === 1 ? "a whole percent" : `a multiple of ${pc(R.step)}`}.` : `Course grades are rounded to the nearest ${num(R.step) === 1 ? "whole percent" : pc(R.step)}.` });
   (P.buckets || []).forEach(x => policies.push({ id: `range:${x.id}`, kind: "range", title: "Grade Adjustments", show: !!SH.ranges, text: `A course grade from ${pc(x.from)} to ${pc(x.to)} becomes ${pc(x.value)}.` }));
   // Every evaluation by its date for the course page, makeups too (each says what it's a makeup for).
-  return { from, units, evals: (b.evals || []).map(e => ({ ...brief(e), ...(e.makeupFor ? { makeupFor: e.makeupFor } : {}) })), policies, ...(requests ? { requests } : {}) };
+  return { from, units, evals: (b.evals || []).map(e => ({ ...brief(e), ...(e.makeupFor ? { makeupFor: e.makeupFor } : {}) })), policies };
 }
 
 // An evaluation's file, uploaded from Evaluations: into the offering's public files (<course>/<term>/evaluations/),
@@ -1810,13 +1810,6 @@ async function teamFor(c, t) {
   });
 }
 
-// Where the course page's Request Accommodation buttons go: Lectern's request form, for this course
-// offering, by your handle (the server finds your gradebook from it).
-const lecternURL = () => getCfg().then(c => c.app_url || `${location.origin}/`);
-async function requestsFor(c, t) {
-  return S.user ? { url: `${await lecternURL()}request`, repo: curOwner() || S.user.handle, offering: `${c}/${t}` } : null;
-}
-
 // What kind of document an exam.json is: "exam" (a test), "assignment" or "handout". Before exam-builder/3 a
 // "handout" was what's now an assignment.
 const docKind = d => (d.layout === "handout" && d.format !== "exam-builder/3" ? "assignment" : d.layout === "assignment" || d.layout === "handout" ? d.layout : "exam");
@@ -1857,7 +1850,7 @@ async function crossLink(tool, r, t, opts) {
   try {
     if (tool === "course") {
       const b = await getBook(r.c, r.t).catch(() => null);
-      t.api.setScheme(b ? schemeOf(b, `${r.c}/${r.t}/grades.json`, await requestsFor(r.c, r.t)) : null, { edit: v => go({ page: "tool", tool: "grades", part: v === "settings" ? "settings" : "evals", c: r.c, t: r.t }) });
+      t.api.setScheme(b ? schemeOf(b, `${r.c}/${r.t}/grades.json`) : null, { edit: v => go({ page: "tool", tool: "grades", part: v === "settings" ? "settings" : "evals", c: r.c, t: r.t }) });
       if (t.api.setTeam) t.api.setTeam(await teamFor(r.c, r.t).catch(() => null));
       if (t.api.setAbout) { aboutCache.delete(`${curOwner()}/${r.c}/${r.t}`); const a = await readAbout(r.c, r.t).catch(() => null); t.api.setAbout({ ...(a ? a.data : {}), code: r.c.toUpperCase(), term: termName(r.t), school: INSTITUTION() }); }
       if (t.api.setAnnouncements) { let a = null; try { a = JSON.parse(await readPriv(`${r.c}/${r.t}/announcements.json`) || "null"); } catch (_) {} t.api.setAnnouncements(a && Array.isArray(a.items) ? a.items : null); }
@@ -1868,10 +1861,10 @@ async function crossLink(tool, r, t, opts) {
 }
 
 // ── The builders ─────────────────────────────────────────────────────
-// Each builder talks GitHub's REST API to "lectern/pub" or "lectern/priv"; scope.js sends those calls to
-// your files on Lectern's server, with your session (the token here is only a placeholder).
+// Each builder keeps its files in one area of yours on Lectern's server ("pub" or "priv", or a team owner's
+// "<handle>.priv"), at /api/store/<area>/…; site is where the published pages are.
 function connection(tool, o = curOwner()) {
-  return { mode: "github", repo: Store.repoName(area(TOOLS[tool].repo === "pub" ? Store.PUB : Store.PRIV, o)), branch: "main", token: "session", site: siteURL(o) };
+  return { area: area(TOOLS[tool].repo === "pub" ? Store.PUB : Store.PRIV, o), site: siteURL(o) };
 }
 function connectAll() {
   Object.entries(Lectern.tools).forEach(([name, t]) => {

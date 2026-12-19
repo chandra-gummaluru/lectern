@@ -97,7 +97,7 @@ body { background: var(--bg); color: var(--ink); font-family: var(--font-ui); }
 .hint { padding: 10px 16px 0; font-size: 13.5px; color: var(--ink-3); max-width: 1240px; margin: 0 auto; }
 .hint code { font-family: var(--font-mono); font-size: 12px; color: var(--ink-2); }
 
-/* ── GitHub: connect, open, save ───────────────────────────── */
+/* ── Forms and notices ── */
 .form { display: grid; gap: 12px; margin: 6px 0 4px; }
 .form label { display: grid; gap: 5px; font-size: 13px; font-weight: 600; color: var(--ink); }
 .form label small { font-weight: 400; color: var(--ink-3); line-height: 1.45; }
@@ -153,48 +153,7 @@ body { background: var(--bg); color: var(--ink); font-family: var(--font-ui); }
 .ae-preview:empty::before { content: "Preview"; color: #a3a7ae; font-size: 13px; }
 @media (max-width: 680px) { .ae-panes, .ae-top { grid-template-columns: 1fr; } .ae-preview { border-left: 0; border-top: 1px solid var(--line); } }
 .modal button:disabled { opacity: .45; cursor: default; }
-/* Pull window: GitHub connection on top */
-.gh-bar { display: flex; align-items: center; gap: 8px; margin: 2px 0 0; padding: 9px 12px; border: 1px solid var(--line); border-radius: 9px; background: var(--bg); font-size: 13px; }
-.gh-bar svg, .gh-form-head svg { width: 16px; height: 16px; flex: none; color: var(--ink); }
-.gh-bar code { font-size: 12.5px; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.gh-branch { font: 12px var(--font-mono); color: var(--ink-3); padding: 2px 7px; border-radius: 5px; background: var(--field); border: 1px solid var(--line); }
-.modal .gh-link { height: auto; padding: 2px 4px; border: 0; background: none; color: var(--accent); font-weight: 600; font-size: 13px; }
-.modal .gh-link:hover { text-decoration: underline; }
-.gh-form { margin: 2px 0 0; padding: 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); }
-.gh-form-head { display: flex; align-items: center; gap: 8px; font-size: 14px; margin: 0 0 4px; }
-.gh-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
-.gh-actions .check { display: flex; gap: 7px; align-items: center; font-size: 13px; color: var(--ink-2); }
-.pl-wait { margin: 16px 0 0; }
-.nin.plain { border: 1px solid var(--line); font: 14px var(--font-ui); }
-.nin.plain:focus { border-color: var(--accent); outline: 2px solid var(--accent); outline-offset: 0; }
-.notice.dest { margin: 20px 0 0; }
-.pl-field .ps-files { margin: 0; }
-.modal .pl-file { padding: 0; font-weight: 500; }
-
-/* Pull window: course and term dropdowns, with a text box for a new one */
-.pl-repo code { font-size: 12.5px; }
-.pl-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: start; margin-top: 16px; }
-.pl-field { display: grid; gap: 7px; margin-top: 16px; }
-.pl-grid .pl-field { margin-top: 0; }
-.pl-field > span { font: 600 11.5px/1 var(--font-ui); letter-spacing: .07em; text-transform: uppercase; color: var(--ink-3); }
-.modal select.nsel {
-  appearance: none; -webkit-appearance: none; width: 100%; height: 42px; padding: 0 40px 0 14px; border-radius: 9px;
-  border: 1px solid var(--line); background-color: var(--field); color: var(--ink); font: 600 14.5px var(--font-ui); cursor: pointer;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237a7f87' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
-  background-repeat: no-repeat; background-position: right 12px center; background-size: 16px;
-  box-shadow: 0 1px 2px rgb(0 0 0 / .04); transition: border-color .12s;
-}
-.modal select.nsel:hover:not(:disabled) { border-color: var(--ink-3); }
-.modal select.nsel:focus { outline: 2px solid var(--accent); outline-offset: 1px; border-color: var(--accent); }
-.modal select.nsel:disabled { cursor: default; color: var(--ink-2); background-color: var(--bg); opacity: 1; }
-.nin { height: 42px; padding: 0 14px; border-radius: 9px; border: 1.5px solid var(--accent); background: var(--field); color: var(--ink);
-  font: 600 14px var(--font-mono); box-sizing: border-box; width: 100%; outline: none; }
-.nin::placeholder { color: var(--ink-3); font: 400 13.5px var(--font-ui); }
-@media (max-width: 520px) { .pl-grid { grid-template-columns: 1fr; } }
-.pl-dest { display: flex; gap: 10px; align-items: flex-start; margin: 20px 0 0; padding: 12px 14px; border-radius: 9px; background: var(--bg); border: 1px solid var(--line); min-height: 20px; }
-.pl-dest svg { width: 18px; height: 18px; flex: none; color: var(--ink-3); margin-top: 1px; }
-.pl-dest code { display: block; font-size: 13px; color: var(--ink); }
-.pl-dest span { display: block; font-size: 12.5px; color: var(--ink-3); margin-top: 2px; }
+/* File lists in windows */
 .fp-search { font: 14px var(--font-ui); height: 36px; padding: 0 10px; border-radius: 7px; border: 1px solid var(--line); background: var(--field); color: var(--ink); box-sizing: border-box; width: 100%; margin: 4px 0 10px; }
 .fp-list { max-height: 46vh; overflow: auto; border: 1px solid var(--line); border-radius: 8px; }
 .fp-group h3 { position: sticky; top: 0; margin: 0; padding: 7px 12px; background: var(--bg); font: 600 11.5px/1.2 var(--font-mono); color: var(--ink-2); border-bottom: 1px solid var(--line); }
@@ -206,7 +165,6 @@ body { background: var(--bg); color: var(--ink); font-family: var(--font-ui); }
 .fp-up .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: end; }
 .fp-up select, .fp-up input[type=text] { font: 14px var(--font-ui); height: 36px; padding: 0 10px; border-radius: 7px; border: 1px solid var(--line); background: var(--field); color: var(--ink); box-sizing: border-box; width: 100%; }
 .fp-up label { display: grid; gap: 5px; font-size: 13px; font-weight: 600; }
-.ps-files { margin: 0 0 12px; padding-left: 18px; font: 12.5px/1.6 var(--font-mono); color: var(--ink-2); }
 
 /* ── Toast & modal ─────────────────────────────────────────── */
 .toast {
@@ -321,7 +279,6 @@ body { background: var(--bg); color: var(--ink); font-family: var(--font-ui); }
 .pill { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; border-radius: 6px; background: var(--bg); color: var(--ink-2); font-weight: 600; font-size: 12px; border: 1px solid var(--line); white-space: nowrap; }
 .addbar { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 14px auto 0; max-width: 21.59cm; }
 .addbar .btn.main { background: var(--ink); color: var(--bar); border-color: var(--ink); }
-
 
 /* Side panel: points and checks */
 .side { position: sticky; top: 68px; display: grid; gap: 12px; }
@@ -456,7 +413,6 @@ body { background: var(--bg); color: var(--ink); font-family: var(--font-ui); }
 .ip-fold .sum { min-width: 0; }
 .ip-part .ip-fold > summary { gap: 8px; }
 
-
 /* ── Checkboxes: gold when ticked, like everything you can change ── */
 :root { --on-accent: #ffffff; --box-line: #c3c5c9; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --on-accent: #1b1d21; --box-line: #4a4f58; } }
@@ -505,7 +461,6 @@ body { background: var(--bg); color: var(--ink); font-family: var(--font-ui); }
 .ins { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
 .ins-b { height: auto; flex-direction: column; gap: 2px; padding: 6px 2px 5px; font-size: 11px; justify-content: center; }
 .ins-b svg { width: 19px; height: 19px; }
-
 
 /* ══ Editing on the page ═════════════════════════════════════════ */
 .ed-col { min-width: 0; }
@@ -1041,96 +996,8 @@ body.on-settings, body.on-settings #stage { background: #fdfcfa; }
   --home-ink: #1f2329; --home-ink-2: #4a4f57; --home-ink-3: #80848b; --home-ok: #2f8f5b; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --home-bg: #17191d; --home-card: #1f2226; --home-strip: #25282d; --home-line: #2f3339; --home-line-2: #3d424a; --home-ink: #eceef1; --home-ink-2: #c3c7ce; --home-ink-3: #8d939c; --home-ok: #5cc28a; } }
 :root[data-theme="dark"] { --home-bg: #17191d; --home-card: #1f2226; --home-strip: #25282d; --home-line: #2f3339; --home-line-2: #3d424a; --home-ink: #eceef1; --home-ink-2: #c3c7ce; --home-ink-3: #8d939c; --home-ok: #5cc28a; }
-/* ── Start screen (same design as the Course Page Builder's) ── */
-.home { min-height: 100vh; background: var(--home-bg); color: var(--home-ink); }
-.home-in { max-width: 1080px; margin: 0 auto; padding: 56px 24px 72px; box-sizing: border-box; }
-.home-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 24px; flex-wrap: wrap; }
-.home-kicker { font: 600 11.5px/1 var(--font-ui); letter-spacing: .12em; text-transform: uppercase; color: var(--home-ink-3); margin: 0 0 14px; }
-.home h1 { font: 500 clamp(36px, 5vw, 52px)/1.04 "EB Garamond", Garamond, Georgia, serif; letter-spacing: -0.02em; margin: 0 0 12px; color: var(--home-ink); }
-.home-lede { margin: 0; max-width: 560px; font-size: 15.5px; line-height: 1.6; color: var(--home-ink-2); }
-.home-conn { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 14px; border: 1px solid var(--home-line); border-radius: 999px; background: var(--home-card); color: var(--home-ink); font: 500 13px var(--font-ui); cursor: pointer; white-space: nowrap; }
-.home-conn:hover { border-color: var(--home-ink-3); }
-.home-conn svg { width: 16px; height: 16px; flex: none; }
-.home-conn code { font: 12.5px var(--font-mono); }
-.home-conn .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--home-ok); }
-.home-actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 34px 0 0; }
-.home-btn { display: inline-flex; align-items: center; gap: 8px; height: 42px; padding: 0 18px; border-radius: 9px; border: 1px solid var(--home-line); background: var(--home-card); color: var(--home-ink); font: 600 14px var(--font-ui); cursor: pointer; }
-.home-btn:hover { border-color: var(--home-ink-3); }
-.home-btn.primary { background: var(--home-ink); color: var(--home-bg); border-color: var(--home-ink); }
-.home-btn.primary:hover { opacity: .92; }
-.home-btn svg { width: 16px; height: 16px; }
-.home-btn:focus-visible, .home-conn:focus-visible, .pcard:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.home-rule { height: 1px; background: var(--home-line); margin: 44px 0 26px; border: 0; }
-.home-sec { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0 0 16px; }
-.home-sec h2 { margin: 0; font: 600 11.5px/1 var(--font-ui); letter-spacing: .1em; text-transform: uppercase; color: var(--home-ink-3); }
-.home-sec span { font-size: 12.5px; color: var(--home-ink-3); }
-.home-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 16px; }
-.pcard { position: relative; display: flex; flex-direction: column; text-align: left; padding: 0; border: 1px solid var(--home-line-2); border-radius: 12px; background: var(--home-card); color: inherit; font: inherit; cursor: pointer; overflow: hidden; transition: transform .15s, box-shadow .15s, border-color .15s; }
-.pcard:hover { transform: translateY(-2px); box-shadow: 0 14px 30px -16px rgb(0 0 0 / .28); border-color: var(--home-ink-3); }
-.pcard-strip { display: flex; align-items: center; gap: 8px; padding: 9px 16px; background: var(--home-strip); border-bottom: 1px solid var(--home-line); font: 12px/1.2 var(--font-mono); color: var(--home-ink-3); }
-.pcard-strip .cur { margin-left: auto; font: 600 12px/1.2 var(--font-ui); color: var(--home-ink-2); }
-.pcard-body { padding: 18px 18px 14px; flex: 1; }
-.pcard-title { font: 500 28px/1.08 "EB Garamond", Garamond, Georgia, serif; letter-spacing: -0.01em; margin: 0 0 4px; color: var(--home-ink); }
-.pcard-sub { margin: 0 0 16px; font-size: 13.5px; line-height: 1.45; color: var(--home-ink-2); }
-.pcard-stats { display: flex; flex-wrap: wrap; gap: 6px; }
-.pcard-stats span { padding: 3px 9px; border-radius: 999px; background: var(--home-strip); border: 1px solid var(--home-line); font-size: 12px; font-weight: 600; color: var(--home-ink-2); }
-.pcard-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 11px 18px; border-top: 1px solid var(--home-line); font-size: 12.5px; color: var(--home-ink-3); }
-.pcard-foot a { color: var(--home-ink-2); font-weight: 600; text-decoration: none; display: inline-flex; align-items: center; gap: 4px; }
-.pcard-foot a:hover { color: var(--home-ink); text-decoration: underline; }
-.pcard-foot a svg { width: 13px; height: 13px; }
-.pcard.new { align-items: center; justify-content: center; min-height: 196px; border-style: dashed; background: transparent; color: var(--home-ink-2); font-weight: 600; gap: 10px; }
-.pcard.new:hover { background: var(--home-card); }
-.pcard.new svg { width: 22px; height: 22px; }
-.pcard.ghost { cursor: default; min-height: 196px; }
-.pcard.ghost:hover { transform: none; box-shadow: none; border-color: var(--home-line-2); }
-.ghost-bar { height: 12px; border-radius: 6px; background: var(--home-strip); margin: 0 18px 10px; }
-.home-continue { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin: 30px 0 0; padding: 14px 16px; border: 1px solid var(--home-line-2); border-radius: 12px; background: var(--home-card); }
-.home-continue b { font-weight: 600; }
-.home-continue code { font: 12.5px var(--font-mono); color: var(--home-ink-2); }
-.home-continue .spacer { flex: 1; }
-.home-empty { padding: 28px; border: 1px solid var(--home-line-2); border-radius: 12px; background: var(--home-card); display: flex; gap: 18px; align-items: center; flex-wrap: wrap; }
-.home-empty svg { width: 34px; height: 34px; flex: none; }
-.home-empty div { flex: 1; min-width: 220px; }
-.home-empty h3 { margin: 0 0 4px; font: 500 22px "EB Garamond", Garamond, Georgia, serif; }
-.home-empty p { margin: 0; color: var(--home-ink-2); font-size: 14px; line-height: 1.5; }
-.home-foot { margin-top: 48px; font-size: 12.5px; color: var(--home-ink-3); }
-/* Start screen: where the pages are */
-.src-box { margin: 32px 0 0; padding: 18px; border: 1px solid var(--home-line-2); border-radius: 14px; background: var(--home-card); }
-.src-seg { display: inline-flex; padding: 3px; gap: 2px; border-radius: 10px; background: var(--home-strip); border: 1px solid var(--home-line); margin: 0 0 16px; }
-.src-seg button { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 16px; border: 0; border-radius: 8px; background: transparent; color: var(--home-ink-2); font: 600 13.5px var(--font-ui); cursor: pointer; }
-.src-seg button svg { width: 16px; height: 16px; }
-.src-seg button[aria-checked="true"] { background: var(--home-card); color: var(--home-ink); box-shadow: 0 1px 2px rgb(0 0 0 / .1), 0 0 0 1px var(--home-line); }
-.src-seg button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-.src-bar { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
-.src-bar > svg { width: 26px; height: 26px; flex: none; color: var(--home-ink-2); }
-.src-bar > div { flex: 1; min-width: 220px; }
-.src-bar b { display: block; font-size: 15px; font-weight: 600; color: var(--home-ink); }
-.src-bar b code { font: 600 14px var(--font-mono); }
-.src-bar span { display: block; margin-top: 2px; font-size: 13px; line-height: 1.45; color: var(--home-ink-3); }
-.src-bar span code { font: 12px var(--font-mono); color: var(--home-ink-2); }
-.src-form .form label { color: var(--home-ink); }
-.home-sec { margin-top: 40px; }
-.home-hint { margin: 0; padding: 28px; border: 1px dashed var(--home-line-2); border-radius: 12px; text-align: center; color: var(--home-ink-3); font-size: 14px; }
-.home-link { border: 0; background: none; padding: 0; font: inherit; color: var(--home-ink-2); text-decoration: underline; cursor: pointer; }
-.pcard.new { flex-direction: column; }
-.pcard.new small { font-weight: 400; font-size: 12.5px; color: var(--home-ink-3); }
 .tb .home-icon { width: 36px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
 .tb .home-icon svg { width: 17px; height: 17px; }
-@media (prefers-reduced-motion: reduce) { .pcard { transition: none; } .pcard:hover { transform: none; } }
-.home .err { display: flex; gap: 10px; align-items: flex-start; margin: 12px 0 0; padding: 10px 12px; border-radius: 8px; background: var(--danger-bg); border: 1px solid var(--danger-line); font-size: 13.5px; line-height: 1.45; color: var(--ink); }
-.home .err::before { content: "!"; flex: none; display: grid; place-items: center; width: 16px; height: 16px; margin-top: 1px; border-radius: 50%; background: var(--danger); color: var(--bar); font: 700 11px/1 var(--font-ui); }
-.home .err:empty { display: none; }
-.home label.check { display: flex; gap: 9px; align-items: center; cursor: pointer; font-weight: 500; font-size: 13.5px; color: var(--ink-2); }
-.home input[type=checkbox] { appearance: none; -webkit-appearance: none; flex: none; position: relative; display: inline-grid; place-content: center; width: 18px; height: 18px; margin: 0; cursor: pointer; border-radius: 5px; border: 1.5px solid var(--box-line); background: var(--field); transition: border-color .15s, background-color .15s; }
-.home input[type=checkbox]::after { content: ""; width: 12px; height: 12px; background: var(--on-accent);
-  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / contain no-repeat;
-          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / contain no-repeat;
-  transform: scale(.4); opacity: 0; transition: transform .18s cubic-bezier(.3, 1.6, .5, 1), opacity .12s; }
-.home input[type=checkbox]:hover { border-color: var(--accent); }
-.home input[type=checkbox]:checked { background: var(--accent); border-color: var(--accent); }
-.home input[type=checkbox]:checked::after { transform: scale(1); opacity: 1; }
-.home .src-box .notice { margin-top: 14px; }
-.pcard-strip .cur { margin-left: auto; }
 
 /* Paragraphs on the page: justified, a blank line between them (each line in the editor is a paragraph, as in the PDF) */
 #sheet .ed.rich { text-align: justify; hyphens: auto; }
@@ -1226,8 +1093,8 @@ input[type=checkbox]:not(.raw):focus-visible { outline: 2px solid var(--accent);
 .fpop { border-radius: var(--pop-r); }
 .fpop .menu-list button, .fpop .dd-list button { height: auto; min-height: 0; }
 
-/* Page headings and section titles: the start screen's serif */
-.pg-head h1, .home h1 { font-family: var(--font-serif); font-weight: 500; }
+/* Page headings and section titles: the serif */
+.pg-head h1 { font-family: var(--font-serif); font-weight: 500; }
 .scard h3, .set-card h2, .set-sub, .st-sel { font-family: var(--font-serif); font-weight: 500; }
 
 /* Cards on a page */
@@ -1243,21 +1110,8 @@ span.arrow { color: var(--ink-3); }
 .crumbs .sep { color: #b4b6ba; font-size: 17px; line-height: 1; }
 .crumbs .cur { color: #1f2329; font-weight: 600; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .crumbs button:hover { background: var(--bg); color: var(--ink); } :root:not([data-theme="light"]) .crumbs .cur { color: var(--ink); } }
-/* The path, in its own strip under the top bar and outside the page's box, pinned while the page scrolls.
-   Always there (just "Home" on the start screen); it never wraps, so clicking it never moves it.
-   It replaces the in-page paths (.crumbs), which stay in the page only for the path to read. */
-.pathbar { position: sticky; top: var(--tb0, 57px); z-index: 19; display: flex; align-items: center; gap: 6px; box-sizing: border-box; height: 42px; padding: 0 20px;
-  background: var(--bg); font: 500 15px/1 var(--font-ui); color: #7a7f87; white-space: nowrap; overflow: hidden; }
-.pathbar.on-home { background: var(--home-bg, var(--bg)); }
-.pathbar .pb-s { flex: 0 1 auto; min-width: 0; max-width: 32ch; overflow: hidden; text-overflow: ellipsis; padding: 3px 5px; margin: 0 -1px; border: 0; border-radius: 5px; background: none; color: #7a7f87; font: inherit; height: auto; cursor: default; }
-.pathbar button.pb-s { cursor: pointer; }
-.pathbar button.pb-s:hover { color: #1f2329; background: #f0eee8; text-decoration: underline; text-underline-offset: 3px; }
-.pathbar button.pb-s:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; }
-.pathbar .pb-s.cur { color: #1f2329; font-weight: 600; }
-.pathbar .pb-sep { flex: none; color: #b4b6ba; font-size: 17px; line-height: 1; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .pathbar .pb-s.cur, :root:not([data-theme="light"]) .pathbar button.pb-s:hover { color: var(--ink); } :root:not([data-theme="light"]) .pathbar button.pb-s:hover { background: var(--bar); } }
+/* The in-page paths (.crumbs) aren't shown: Lectern's path strip reads them. */
 #stage .crumbs { display: none; }
-@media (max-width: 640px) { .pathbar { padding: 0 12px; font-size: 14px; overflow-x: auto; scrollbar-width: none; } .pathbar::-webkit-scrollbar { display: none; } .pathbar .pb-s, .pathbar .pb-sep { flex-shrink: 0; } }
 /* ═══ end of Suite ═══ */
 
 /* ── Buttons: three kinds, the same in every part of Lectern ──────────
@@ -1375,6 +1229,9 @@ button.ic.trash:hover:not(:disabled), button.ic.x:hover:not(:disabled), button.c
 .sd-cm { display: inline-flex; align-items: center; gap: 5px; color: var(--ink-3); }
 .sd-body .sd-cm input { width: 64px; }
 .sd-two select { width: 100% !important; }
+.sd-up { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--field); color: var(--ink); font: 600 13.5px var(--font-ui); cursor: pointer; }
+.sd-up:hover { border-color: var(--ink-3); }
+.sd-up svg { width: 16px; height: 16px; }
 .sd-help { margin: 2px 0 6px; font-size: 12.5px; line-height: 1.45; color: var(--ink-3); }
 .ol-row { display: flex; align-items: center; gap: 8px; width: 100%; padding: 7px 8px; border: 0; border-radius: 7px; background: transparent; color: var(--ink); font: 13px var(--font-ui); text-align: left; cursor: pointer; }
 .ol-row:hover { background: var(--bg); }
@@ -1504,17 +1361,13 @@ button.ic.trash:hover:not(:disabled), button.ic.x:hover:not(:disabled), button.c
 <body>
 <header class="tb" role="toolbar" aria-label="Builder">
   <button type="button" class="home-icon" id="home-btn" title="Home: all exams" aria-label="Home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11 12 4l8 7"/><path d="M6 9.5V20h12V9.5"/></svg></button>
-  <input type="file" id="file" accept=".json,application/json" hidden>
   <span class="tb-view" id="tb-view"></span>
   <span class="status" id="status"></span>
   <span class="spacer"></span>
   <span class="tb-right" id="tb-right"></span>
-  <button type="button" class="primary" id="save" title="Save to GitHub or to this computer">Save</button>
 </header>
-<nav class="pathbar" id="pathbar" aria-label="Where you are"></nav>
 <div class="ctx empty" id="ctx" role="toolbar" aria-label="Edit"></div>
 <div class="float" id="float"><div class="float-in" id="float-in"></div></div>
-<section class="home" id="home" hidden aria-label="Start"></section>
 <main id="stage"></main>
 <div id="toast-root"></div>
 <div id="modal-root"></div>
@@ -1538,6 +1391,7 @@ const LET = i => "ABCDEF"[i] || "?";
 const partLetter = j => String.fromCharCode(97 + j);
 
 const ICON = {
+  upload: '<path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/>',
   up: '<path d="m6 15 6-6 6 6"/>',
   down: '<path d="m6 9 6 6 6-6"/>',
   right: '<path d="m9 6 6 6-6 6"/>',
@@ -1892,7 +1746,7 @@ const ptsTex = n => `${fmtNum(n)}~${num(n) === 1 ? "mark" : "marks"}`;
 const cm = v => { const s = String(v || "").trim(); return /^\d+(\.\d+)?$/.test(s) ? `${s}cm` : s || "4cm"; };
 
 function examSlug() {
-  if (gh.path) return gh.path.split("/").slice(-2, -1)[0];
+  if (stored.path) return stored.path.split("/").slice(-2, -1)[0];
   return (model.settings.title || "exam").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "exam";
 }
 function texFiles(slug = examSlug()) {
@@ -2644,19 +2498,16 @@ function richToTex(el) {
 // sel: the selected block: an item's id, "cover", or null. path: the
 // sub-question within a question ("parts.0"), "" for the question itself.
 const ui = { version: 0, output: "edit", sel: null, path: "" };
-let GH_W = "GitHub", GH_ON = "on GitHub", GH_TO = "to GitHub";   // hosted by Lectern: "Lectern" (its server), or your folder
-const gh = { repo: "", branch: "main", token: "", path: "", sha: null, last: "", copyFrom: "" };
+const stored = { area: "", path: "", sha: null, copyFrom: "" };   // where the open exam is kept (Lectern's area, its path), the version opened, the exam it was copied from
 let model = BLANK_EXAM();
-let fileName = "";
 let unsaved = false;
-let quietSave = false;   // Lectern's one Save: no dialog and no message of the builder's own
 let undoStack = [], redoStack = [];
 const stage = $("#stage");
 const statusEl = $("#status");
 
 function updateStatus() {
-  const where = gh.path ? `<span class="st-path">${esc(gh.path.replace(/\/exam\.json$/, ""))}</span>` : fileName ? `<span class="st-path">${esc(fileName)}</span>` : "";
-  const pill = unsaved ? `<span class="st-pill">${svg("warn")}${gh.path ? `Not saved ${GH_TO}` : "Unsaved"}</span>` : "";
+  const where = stored.path ? `<span class="st-path">${esc(stored.path.replace(/\/exam\.json$/, ""))}</span>` : "";
+  const pill = unsaved ? `<span class="st-pill">${svg("warn")}Not saved</span>` : "";
   statusEl.innerHTML = where + pill;
   document.title = `${model.settings.title || "Untitled exam"} · Exam Builder`;
 }
@@ -2765,11 +2616,13 @@ function settingsHTML() {
     ${lay === "handout" ? "" : tick(`data-act="cover-toggle"`, model.cover.on, "Cover page")}
     ${tick(`id="set-pnum"`, S.pageNumbers, "Page numbers")}
     <label class="sd-row"><span>Blank space at the top of each page</span><span class="sd-cm"><input type="number" min="0" max="5" step="0.5" data-set="topSpace" value="${esc(num(S.topSpace))}"> cm</span></label>
-    ${lay === "handout" ? "" : window.Lectern && window.Lectern.hosting ? `<p class="sd-help">Marking from scans: on the evaluation's page, in Scripts and Scans.</p>`
-      : tick(`id="set-scan"`, S.scan, "Marking from scans", "A black square in each corner and a QR code at the top left of every page of the student copy, so scanned copies can be marked automatically")}
+    ${lay === "handout" ? "" : `<p class="sd-help">Marking from scans: on the evaluation's page, in Scripts and Scans.</p>`}
     <h3 class="sd-h">LaTeX</h3>
     <label class="sd-f"><span class="sd-l">Extra preamble</span><textarea class="sp-code" rows="2" spellcheck="false" data-set="preamble" placeholder="e.g. \\usepackage{circuitikz}">${esc(S.preamble)}</textarea></label>
-    <label class="sd-f"><span class="sd-l">Macros</span><textarea class="sp-code" rows="3" spellcheck="false" data-set="macros" placeholder="\\newcommand lines, also used on the page">${esc(S.macros)}</textarea></label>`;
+    <label class="sd-f"><span class="sd-l">Macros</span><textarea class="sp-code" rows="3" spellcheck="false" data-set="macros" placeholder="\\newcommand lines, also used on the page">${esc(S.macros)}</textarea></label>
+    <h3 class="sd-h">The File</h3>
+    <p class="sd-help">Replace this script with an exam.json from your computer. Save to keep it; Undo brings back what was here.</p>
+    <button type="button" class="sd-up" data-act="up-json">${svg("upload")}Upload JSON</button><input type="file" id="sd-json" accept=".json,application/json" hidden>`;
 }
 function drawSide() {
   const el = $("#side"); if (!el) return;
@@ -3805,10 +3658,34 @@ stage.addEventListener("click", e => {
   if (e.target.closest("#sheet") || e.target.closest(".shell")) select(null);
 });
 stage.addEventListener("change", e => {
+  if (e.target.id === "sd-json") { const f = e.target.files[0]; e.target.value = ""; if (f) uploadJSON(f); return; }
   const c = e.target.dataset && e.target.dataset.cover;
   if (c) change(() => { model.cover[c] = e.target.checked; });
 
 });
+
+// Exam Settings › Upload JSON: an exam.json replaces the open script (still this evaluation's). Anything else
+// changes nothing: it only says so.
+function uploadJSON(file) {
+  const bad = () => toast(`Couldn't use ${file.name}: it isn't an exam.json made with the Exam Builder. Nothing was changed.`);
+  const r = new FileReader();
+  r.onload = () => {
+    let data = null, exam = null;
+    try { data = JSON.parse(String(r.result)); } catch (_) { return bad(); }
+    if (!data || typeof data !== "object" || Array.isArray(data) || !/^exam-builder\/[123]$/.test(data.format || "")
+      || (data.items != null && !Array.isArray(data.items)) || (data.settings != null && typeof data.settings !== "object")) return bad();
+    const keep = model;
+    try { exam = normalize(clone(data)); model = exam; genTex(0); } catch (_) { return bad(); } finally { model = keep; }
+    const link = model.settings.link;
+    pushUndo();
+    model = exam; model.settings.link = link || "";
+    ui.sel = null; ui.path = ""; ui.version = 0;
+    unsaved = true; render();
+    toast(`Uploaded ${file.name}. Save to keep it.`, true);
+  };
+  r.onerror = () => toast(`Couldn't read ${file.name}. Nothing was changed.`);
+  r.readAsText(file);
+}
 
 $(".tb").addEventListener("click", e => { const b = e.target.closest("[data-act]"); if (b) act(b, e); });
 $(".tb").addEventListener("change", e => { if (e.target.id === "ver-sel") { ui.version = +e.target.value; render(); } });
@@ -3837,6 +3714,7 @@ function act(b, e) {
       if (ui.output !== "edit") { ui.output = "edit"; render(); }
       select(b.dataset.v, ""); const el = selEl(); if (el) el.scrollIntoView({ block: "center", behavior: "smooth" }); return;
     }
+    case "up-json": { const i = $("#sd-json"); if (i) i.click(); return; }
     case "cover-toggle": if (model.cover.on) { ui.sel = ui.sel === "cover" ? null : ui.sel; return change(() => { model.cover.on = false; }); } ui.sel = "cover"; return change(() => { model.cover.on = true; });
     case "gear": if (ui.output === "settings") ui.output = ui.lastOut || "edit"; else { ui.lastOut = ui.output; ui.output = "settings"; } window.scrollTo(0, 0); return render();
     case "zoom": return zoomStep(b.dataset.v);
@@ -4025,7 +3903,6 @@ stage.addEventListener("dragend", () => { dragFrom = -1; clearDrop(); });
 
 document.addEventListener("keydown", e => {
   const top = topModal();
-  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") { e.preventDefault(); if (!top) saveDialog(); return; }
   if (e.key === "Escape") {
     if (top && !top.dataset.keep) return closeModal();
     if ($(".fpop")) return closePops();
@@ -4060,258 +3937,45 @@ function closeModal() { const r = $("#modal-root"); if (r.lastElementChild) r.la
 const topModal = () => { const r = $("#modal-root").lastElementChild; return r ? r.firstChild : null; };
 
 
-function download(name, text, type = "application/json") {
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(new Blob([text], { type }));
-  a.download = name; document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-}
 
 
-// ── GitHub ───────────────────────────────────────────────────────────
-// Same connection, token handling and Open/Save window as the Course Page
-// Builder, pointed at the private exams repo: <course>/<term>/<exam>/exam.json.
-const GH_KEY = "exam-builder.github";
+// ── Your files on Lectern's server ───────────────────────────────────
+// The exam is <course>/<term>/<exam>/exam.json in the private area Lectern hands over (connect), with
+// its .tex files and figures/ beside it. A save is one version of all of them, refused if exam.json was
+// saved somewhere else since it was opened.
 const EXAM_FILE = "exam.json";
-
-function ghLoad() {
-  let saved = null;
-  try { saved = JSON.parse(localStorage.getItem(GH_KEY) || sessionStorage.getItem(GH_KEY) || "null"); } catch (_) {}
-  if (saved) Object.assign(gh, { repo: saved.repo || "", branch: saved.branch || "main", token: saved.token || "" });
-}
-function ghSave(remember) {
-  const v = JSON.stringify({ repo: gh.repo, branch: gh.branch, token: gh.token });
-  try { localStorage.removeItem(GH_KEY); sessionStorage.removeItem(GH_KEY); } catch (_) {}
-  try { (remember ? localStorage : sessionStorage).setItem(GH_KEY, v); } catch (_) {}
-}
-const ghReady = () => !!(gh.repo && gh.token);
-function parseRepo(s) {
-  const m = String(s || "").trim().replace(/\.git$/, "").match(/(?:github\.com[/:])?([\w.-]+)\/([\w.-]+)\/?$/);
-  return m ? `${m[1]}/${m[2]}` : "";
-}
 const encPath = p => p.split("/").map(encodeURIComponent).join("/");
 const b64decode = b => new TextDecoder().decode(Uint8Array.from(atob(String(b).replace(/\s/g, "")), c => c.charCodeAt(0)));
 
-class GhError extends Error { constructor(status, msg) { super(msg); this.status = status; } }
-async function ghApi(path, opts = {}) {
+class StoreError extends Error { constructor(status, msg) { super(msg); this.status = status; } }
+async function storeApi(path, opts = {}) {
   let res;
   try {
-    res = await fetch(`https://api.github.com${path}`, {
-      cache: "no-store",   // always the latest: GitHub lets browsers reuse answers for 60s, which made a save right after another one see the old branch
+    res = await fetch(`/api/store/${stored.area}${path}`, {
+      cache: "no-store",
       ...opts,
-      headers: { Accept: "application/vnd.github+json", Authorization: `Bearer ${gh.token}`, "X-GitHub-Api-Version": "2022-11-28", ...(opts.body ? { "Content-Type": "application/json" } : {}) },
+      headers: { Accept: "application/json", ...(opts.body ? { "Content-Type": "application/json" } : {}) },
     });
-  } catch (_) { throw new GhError(0, "Couldn't reach GitHub. Check your internet connection."); }
+  } catch (_) { throw new StoreError(0, "Couldn't reach Lectern. Check your internet connection."); }
   if (res.ok) return res.status === 204 ? null : res.json();
   let detail = ""; try { detail = (await res.json()).message || ""; } catch (_) {}
-  const msg = {
-    401: "GitHub didn't accept the token. It may have expired: make a new one in GitHub settings.",
-    403: /rate limit/i.test(detail) ? "GitHub's rate limit was reached. Wait a few minutes and try again." : "The token doesn't have permission for this. It needs Contents: Read and write on this repository.",
-    404: "Not found. Check the repository name and branch, and that the token has access to this repository.",
-  }[res.status] || `GitHub said: ${detail || res.status}`;
-  throw new GhError(res.status, msg);
+  throw new StoreError(res.status, detail || `Lectern couldn't do that (${res.status}).`);
 }
-const repoTree = () => ghApi(`/repos/${gh.repo}/git/trees/${encodeURIComponent(gh.branch)}?recursive=1`);
-
-// Every <course>/<term>/<exam> folder, and whether it has an exam.json.
-// Folders starting with "_" or "." are skipped.
-async function listExams() {
-  const tree = await repoTree(), C = {};
-  const term = (c, t) => ((C[c] = C[c] || {})[t] = C[c][t] || {});
-  tree.tree.forEach(x => {
-    const p = x.path.split("/");
-    if (p.some(s => s.startsWith(".") || s.startsWith("_"))) return;
-    if (x.type === "tree" && p.length === 2) term(p[0], p[1]);
-    if (x.type === "tree" && p.length === 3 && p[2] !== "figures") { const t = term(p[0], p[1]); t[p[2]] = t[p[2]] || false; }
-    if (x.type === "blob" && p.length === 4 && p[3] === EXAM_FILE) term(p[0], p[1])[p[2]] = true;
-  });
-  return C;
-}
-function termOrder(a, b) {
-  const k = t => { const m = /^([wsf])(\d{2})$/i.exec(t); return m ? Number(m[2]) * 10 + { w: 1, s: 2, f: 3 }[m[1].toLowerCase()] : -1; };
-  return k(b) - k(a) || a.localeCompare(b);
-}
-const slugOK = s => /^[\w.-]+$/.test(s) && !/^[._]/.test(s);
-const GH_SVG = '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>';
-const DOC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>';
-const NEW = "__new";
-
-// One window for Open and Save: the GitHub connection on top, then course,
-// term and exam. Open adds "Start from" for a new exam; Save adds the change
-// description and any waiting uploads.
-function repoDialog(mode, fresh) {   // fresh: from the New exam card, so start on a new exam
-  const save = mode === "save";
-  const m = modal(`<h2>${save ? "Save exam" : fresh ? "New exam" : "Open an exam"}</h2><div id="pl-gh"></div><div id="pl-body"></div>
-    <p class="err" id="pl-err"></p>
-    <div class="row"><button type="button" class="gh-link pl-file" id="pl-file">${save ? "Download a copy instead…" : "Open a file from your computer…"}</button><span class="spacer"></span><button type="button" id="pl-close">Cancel</button><button type="button" class="primary" id="pl-ok" disabled>${save ? `Save ${GH_TO}` : "Open"}</button></div>`);
-  $("#pl-close", m).onclick = closeModal;
-  $("#pl-file", m).onclick = save ? () => { closeModal(); saveLocal(); } : () => fileInput.click();
-  const ok = $("#pl-ok", m), body = $("#pl-body", m), err = $("#pl-err", m);
-  if (!ghReady()) { body.innerHTML = notice("<b>Connect your exams repository first,</b> from the start screen."); ok.hidden = true; return; }   // as in the other tools: connecting happens on the start screen
-
-  const showConnected = () => {
-    $("#pl-gh", m).innerHTML = `<div class="gh-bar">${GH_SVG}<code>${esc(gh.repo)}</code><span class="gh-branch">${esc(gh.branch)}</span><span class="spacer"></span><button type="button" class="gh-link" id="gh-change">Change</button></div>`;
-    $("#gh-change", m).onclick = () => showForm(true);
-  };
-  const showForm = connected => {
-    const remembered = (() => { try { return !!localStorage.getItem(GH_KEY); } catch (_) { return false; } })();
-    $("#pl-gh", m).innerHTML = `<div class="gh-form">
-      <div class="gh-form-head">${GH_SVG}<b>Connect to GitHub</b></div>
-      <div class="form">
-        <div class="two">
-          <label>Repository<input type="text" id="gh-r" value="${esc(gh.repo)}" placeholder="owner/exams-repo" spellcheck="false" autocomplete="off"></label>
-          <label>Branch<input type="text" id="gh-b" value="${esc(gh.branch || "main")}" spellcheck="false" autocomplete="off"></label>
-        </div>
-        <label>Personal access token<input type="password" id="gh-t" value="${esc(gh.token)}" placeholder="github_pat_…" spellcheck="false" autocomplete="off"></label>
-      </div>
-      <p class="err" id="gh-err"></p>
-      <div class="gh-actions"><label class="check"><input type="checkbox" id="gh-rem"${remembered ? " checked" : ""}> Remember on this computer</label><span class="spacer"></span>${gh.token ? '<button type="button" class="danger" id="gh-forget">Disconnect</button>' : ""}${connected ? '<button type="button" id="gh-keep">Cancel</button>' : ""}<button type="button" class="primary" id="gh-ok">Connect</button></div>
-      <p class="muted" style="margin:10px 0 0">This repo holds exams, so only tick Remember on your own computer. Otherwise the token is forgotten when you close the tab.</p>
-    </div>`;
-    if (!connected) { body.innerHTML = ""; ok.hidden = true; }
-    const r = $("#gh-r", m); (r.value ? $("#gh-t", m) : r).focus();
-    const keep = $("#gh-keep", m); if (keep) keep.onclick = showConnected;
-    const forget = $("#gh-forget", m);
-    if (forget) forget.onclick = () => {
-      gh.token = ""; try { localStorage.removeItem(GH_KEY); sessionStorage.removeItem(GH_KEY); } catch (_) {}
-      toast("Disconnected. The token was removed from this computer.");
-      showForm(false);
-    };
-    $$(".gh-form input", m).forEach(i => i.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); $("#gh-ok", m).click(); } }));
-    $("#gh-ok", m).onclick = async () => {
-      const gerr = $("#gh-err", m), go = $("#gh-ok", m);
-      const repo = parseRepo($("#gh-r", m).value), branch = $("#gh-b", m).value.trim() || "main", token = $("#gh-t", m).value.trim();
-      if (!repo) { gerr.textContent = "Enter the repository as owner/repo."; return; }
-      if (!token) { gerr.textContent = "Paste a personal access token."; return; }
-      const prev = { ...gh };
-      Object.assign(gh, { repo, branch, token });
-      go.disabled = true; go.textContent = "Checking…"; gerr.textContent = "";
-      try {
-        const info = await ghApi(`/repos/${repo}`);
-        await ghApi(`/repos/${repo}/branches/${encodeURIComponent(branch)}`);
-        if (prev.repo !== repo || prev.branch !== branch) { gh.path = ""; gh.sha = null; updateStatus(); }
-        ghSave($("#gh-rem", m).checked);
-        showConnected();
-        if (info && info.private === false) $("#pl-gh", m).insertAdjacentHTML("beforeend", notice(`<b>${esc(repo)} is public.</b> Anyone can read exams saved there. Use a private repo for exams.`));
-        loadExams();
-      } catch (e) {
-        Object.assign(gh, prev);
-        gerr.textContent = e.message; go.disabled = false; go.textContent = "Connect";
-      }
-    };
-  };
-
-  const loadExams = async () => {
-    err.textContent = ""; ok.disabled = true; ok.hidden = false;
-    body.innerHTML = `<p class="muted pl-wait">Reading ${esc(gh.repo)}…</p>`;
-    let C;
-    try { C = await listExams(); } catch (e) { body.innerHTML = ""; err.textContent = e.message; return; }
-    const courses = Object.keys(C).sort();
-    const [curC, curT, curE0] = (gh.path || gh.last || "").split("/"), curE = fresh ? "" : curE0;
-    const ups = save ? usedUploads() : [];
-    const sel = (id, label, ph) => `<label class="pl-field"><span>${label}</span><select class="nsel" id="${id}"></select><input type="text" class="nin" id="${id}n" placeholder="${ph}" spellcheck="false" autocomplete="off" hidden></label>`;
-    body.innerHTML = `${!save && unsaved ? notice(`<b>${gh.path ? `Your changes aren't saved ${GH_TO} yet.` : "Your changes aren't saved."}</b> Opening another exam replaces them. Undo brings them back.`, "top") : ""}
-      <div class="pl-grid" style="grid-template-columns:1fr 1fr 1fr">${sel("pl-c", "Course", "e.g. csc258")}${sel("pl-t", "Term", "e.g. f26")}${sel("pl-e", "Exam", "e.g. midterm")}</div>
-      ${save ? `<label class="pl-field"><span>Describe the change</span><input type="text" class="nin plain" id="pl-msg" autocomplete="off"></label>${ups.length ? `
-      <div class="pl-field"><span>Also uploads ${ups.length === 1 ? "1 file" : `${ups.length} files`}</span><ul class="ps-files">${ups.map(([p]) => `<li>${esc(p)}</li>`).join("")}</ul></div>` : ""}`
-      : `<label class="pl-field" id="pl-froms" hidden><span>Start from</span><select class="nsel" id="pl-from"></select></label>`}
-      <div id="pl-dest"></div>`;
-    const sC = $("#pl-c", m), sT = $("#pl-t", m), sE = $("#pl-e", m), iC = $("#pl-cn", m), iT = $("#pl-tn", m), iE = $("#pl-en", m), selF = $("#pl-from", m), msg = $("#pl-msg", m);
-    let fromTouched = false, msgTouched = false;
-    const v = (s, i) => (s.value === NEW ? i.value.trim().toLowerCase() : s.value);
-    const pick = () => { const c = v(sC, iC), t = v(sT, iT), e = v(sE, iE); return { c, t, e, has: !!((C[c] || {})[t] || {})[e] }; };
-    // A folder that isn't on GitHub yet (a new exam not saved) shows as "New …" with its name filled in.
-    const prefer = (s, i, keep) => { if (keep && ![...s.options].some(o => o.value === keep)) { s.value = NEW; i.value = keep; } };
-    sC.innerHTML = courses.map(c => `<option value="${esc(c)}"${c === curC ? " selected" : ""}>${esc(c)}</option>`).join("") + `<option value="${NEW}"${courses.length ? "" : " selected"}>New course…</option>`;
-    prefer(sC, iC, curC);
-    const fillTerms = keep => {
-      const ts = sC.value === NEW ? [] : Object.keys(C[sC.value] || {}).sort(termOrder);
-      sT.innerHTML = ts.map(t => `<option value="${esc(t)}"${t === keep ? " selected" : ""}>${esc(t)}</option>`).join("") + `<option value="${NEW}"${ts.length ? "" : " selected"}>New term…</option>`;
-      sT.disabled = !ts.length;
-      prefer(sT, iT, keep);
-    };
-    const fillExams = keep => {
-      const es = sC.value === NEW || sT.value === NEW ? {} : (C[sC.value] || {})[sT.value] || {};
-      const names = Object.keys(es).sort();
-      sE.innerHTML = names.map(e => `<option value="${esc(e)}"${e === keep ? " selected" : ""}>${esc(e)}${es[e] ? "" : " (no exam yet)"}</option>`).join("") + `<option value="${NEW}"${names.length ? "" : " selected"}>New exam…</option>`;
-      sE.disabled = !names.length;
-      prefer(sE, iE, keep);
-    };
-    const update = () => {
-      iC.hidden = sC.value !== NEW; iT.hidden = sT.value !== NEW; iE.hidden = sE.value !== NEW;
-      const { c, t, e, has } = pick(), valid = slugOK(c) && slugOK(t) && slugOK(e), path = `${c}/${t}/${e}/${EXAM_FILE}`;
-      if (!save) {
-        $("#pl-froms", m).hidden = has || !valid;
-        if (!has && valid) {
-          const sources = [];
-          Object.keys(C).forEach(cc => Object.keys(C[cc]).forEach(tt => Object.keys(C[cc][tt]).forEach(ee => { if (C[cc][tt][ee]) sources.push(`${cc}/${tt}/${ee}`); })));
-          sources.sort((a, b) => (a.split("/")[0] === c ? 0 : 1) - (b.split("/")[0] === c ? 0 : 1) || termOrder(a.split("/")[1], b.split("/")[1]) || a.localeCompare(b));
-          const keep = fromTouched ? selF.value : "";
-          selF.innerHTML = `<option value="">A blank exam</option>` + sources.map(s => `<option value="${esc(s)}"${s === keep ? " selected" : ""}>A copy of ${esc(s)}</option>`).join("");
-        }
-        ok.textContent = has ? "Open" : "Start exam";
-      } else if (!msgTouched) msg.value = valid ? `${has ? "Update" : "Add"} ${c} ${t} ${e} exam` : "";
-      ok.disabled = !valid;
-      const replacing = save && has && path !== gh.path;
-      const line = !save ? (has ? `Opens the exam ${GH_ON}.` : `New exam: created ${GH_ON} when you save.`)
-        : path === gh.path && has ? "Updates the exam you opened, with its LaTeX files." : has ? "" : "Creates the exam folder with exam.json and its LaTeX files.";
-      const blank = [[sC, c, "course"], [sT, t, "term"], [sE, e, "exam"]].find(([s, x]) => s.value === NEW && !x);
-      $("#pl-dest", m).innerHTML = !valid
-        ? `<div class="pl-dest"><span class="muted">${blank ? `Type the new ${blank[2]}'s folder name.` : "Folder names use letters, numbers, - or _, and can't start with _ or a dot."}</span></div>`
-        : replacing ? notice(`<b>${esc(`${c}/${t}/${e}`)} already has an exam.</b> Saving here replaces it with this one.`, "dest")
-        : `<div class="pl-dest">${DOC}<div><code>${esc(path)}</code><span>${line}</span></div></div>`;
-    };
-    sC.onchange = () => { fromTouched = false; fillTerms(Object.keys(C[sC.value] || {}).sort(termOrder)[0]); fillExams(); update(); (sC.value === NEW ? iC : sT.value === NEW ? iT : sE).focus(); };
-    sT.onchange = () => { fromTouched = false; fillExams(); update(); (sT.value === NEW ? iT : sE.value === NEW ? iE : sE).focus(); };
-    sE.onchange = () => { fromTouched = false; update(); if (sE.value === NEW) iE.focus(); };
-    if (selF) selF.onchange = () => { fromTouched = true; update(); };
-    if (msg) msg.oninput = () => { msgTouched = true; };
-    iC.oninput = iT.oninput = iE.oninput = update;
-    body.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.classList.contains("nin") && !ok.disabled) ok.click(); });
-    fillTerms(curT || Object.keys(C[sC.value] || {}).sort(termOrder)[0]);
-    fillExams(curE);
-    if (fresh) { sE.value = NEW; iE.value = ""; }
-    update();
-    (sC.value === NEW ? iC : save && msg ? msg : sE.value === NEW ? iE : sE).focus();
-    ok.onclick = () => {
-      const { c, t, e, has } = pick(), path = `${c}/${t}/${e}/${EXAM_FILE}`;
-      if (!save) return openExam(path, has, m, has ? "" : selF.value);
-      doSave(m, path, msg.value.trim() || `Update ${c} ${t} ${e} exam`, path !== gh.path);
-    };
-  };
-  if (ghReady()) { showConnected(); loadExams(); } else showForm(false);
-}
-const openDialog = () => repoDialog("open");
-const saveDialog = () => repoDialog("save");
-$("#save").addEventListener("click", saveDialog);
+const storeTree = () => storeApi("/git/trees/main?recursive=1");
 
 async function fetchExam(path) {
-  const f = await ghApi(`/repos/${gh.repo}/contents/${encPath(path)}?ref=${encodeURIComponent(gh.branch)}`);
+  const f = await storeApi(`/contents/${encPath(path)}?ref=main`);
   let data;
-  try { data = JSON.parse(b64decode(f.content)); } catch (_) { throw new GhError(0, `${path} isn't a valid exam file.`); }
-  if (!data || !/^exam-builder\//.test(data.format || "")) throw new GhError(0, `${path} wasn't made with the Exam Builder.`);
+  try { data = JSON.parse(b64decode(f.content)); } catch (_) { throw new StoreError(0, `${path} isn't a valid exam file.`); }
+  if (!data || !/^exam-builder\//.test(data.format || "")) throw new StoreError(0, `${path} wasn't made with the Exam Builder.`);
   return { exam: normalize(data), sha: f.sha };
-}
-async function openExam(path, has, m, copyFrom) {
-  const ok = $("#pl-ok", m); ok.disabled = true;
-  try {
-    let exam, sha = null;
-    if (has) ({ exam, sha } = await fetchExam(path));
-    else if (copyFrom) exam = (await fetchExam(`${copyFrom}/${EXAM_FILE}`)).exam;
-    else exam = BLANK_EXAM();
-    if (unsaved) undoStack.push(JSON.stringify(model));
-    model = exam; ui.sel = null; gh.path = path; gh.last = path; gh.sha = sha; gh.copyFrom = has ? "" : copyFrom; fileName = ""; unsaved = !has;
-    pending.clear();
-    closeModal(); leaveHome(); render();
-    toast(has ? `Opened ${path.replace(/\/exam\.json$/, "")}` : copyFrom ? `Started from a copy of ${copyFrom}. Its figures are copied in when you save.` : `Started a blank exam. Save to put it ${GH_ON}.`);
-  } catch (e) { ok.disabled = false; $("#pl-err", m).textContent = e.message; }
 }
 
 // ── Figures: pick one from the exam's figures/ folder, or upload ─────
-// Uploads wait here (repo path → File) and go up with the next save.
+// Uploads wait here (path → File) and go up with the next save.
 const pending = new Map();
 const objectURLs = new Map();
-const examDir = () => (gh.path ? gh.path.slice(0, gh.path.lastIndexOf("/")) : "");
+const examDir = () => (stored.path ? stored.path.slice(0, stored.path.lastIndexOf("/")) : "");
 imageURL = rel => {
   const p = examDir() && `${examDir()}/${rel}`, f = p && pending.get(p);
   if (!f) return "";
@@ -4319,21 +3983,23 @@ imageURL = rel => {
   return objectURLs.get(p);
 };
 const usedUploads = () => { const s = JSON.stringify(model), dir = examDir(); return [...pending].filter(([p]) => p.startsWith(dir + "/") && s.includes(JSON.stringify(p.slice(dir.length + 1)).slice(1, -1))); };
+// The largest file Lectern takes in one save (its 64 MB limit, less what sending it as text adds).
+const MAX_FILE = 45e6;
 const fmtSize = n => (n >= 1e6 ? `${(n / 1e6).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1e3))} KB`);
 
 async function figurePicker(onPick) {
-  if (!ghReady() || !gh.path) { toast(`Open or start the exam ${GH_ON} first, so the builder knows where its figures folder is.`); return; }
+  if (!stored.path) { toast("Open or start the exam first, so the builder knows where its figures folder is."); return; }
   const dir = `${examDir()}/figures`;
   const m = modal(`<h2>Insert an image</h2>
     <p class="muted" id="fp-load">Reading ${esc(dir)}…</p><div id="fp-body"></div>
     <div class="fp-up"><h3>Upload from your computer</h3>
       <div class="row" style="justify-content:flex-start;margin-top:0"><button type="button" class="primary" id="fp-choose">Choose image…</button><input type="file" id="fp-file" accept="image/*,.pdf,.eps" hidden></div>
-      <p class="muted" style="margin:6px 0 0">It goes into <code>figures/</code> and is uploaded when you save ${GH_TO}.</p></div>
+      <p class="muted" style="margin:6px 0 0">It goes into <code>figures/</code> and is uploaded when you save.</p></div>
     <p class="err" id="fp-err"></p>
     <div class="row"><button type="button" id="fp-close">Cancel</button></div>`);
   $("#fp-close", m).onclick = closeModal;
   let files = [];
-  try { files = (await repoTree()).tree.filter(t => t.type === "blob" && t.path.startsWith(dir + "/")).map(t => ({ path: t.path, size: t.size })); }
+  try { files = (await storeTree()).tree.filter(t => t.type === "blob" && t.path.startsWith(dir + "/")).map(t => ({ path: t.path, size: t.size })); }
   catch (e) { if (e.status !== 404) $("#fp-err", m).textContent = e.message; }
   [...pending].forEach(([p, f]) => { if (p.startsWith(dir + "/") && !files.some(x => x.path === p)) files.push({ path: p, size: f.size, waiting: true }); });
   files.sort((a, b) => a.path.localeCompare(b.path, undefined, { numeric: true }));
@@ -4344,58 +4010,52 @@ async function figurePicker(onPick) {
   $("#fp-choose", m).onclick = () => $("#fp-file", m).click();
   $("#fp-file", m).onchange = () => {
     const f = $("#fp-file", m).files[0]; if (!f) return;
-    if (f.size > 100e6) { $("#fp-err", m).textContent = `${f.name} is ${fmtSize(f.size)}. GitHub doesn't accept files over 100 MB.`; return; }
+    if (f.size > MAX_FILE) { $("#fp-err", m).textContent = `${f.name} is ${fmtSize(f.size)}. Lectern takes files up to ${fmtSize(MAX_FILE)}.`; return; }
     const p = `${dir}/${f.name.replace(/\s+/g, "-")}`;
     pending.set(p, f); objectURLs.delete(p);
     pickRel(p);
-    toast(`${f.name} will be uploaded when you save ${GH_TO}.`);
+    toast(`${f.name} will be uploaded when you save.`);
   };
 }
 
-// ── Save to GitHub ───────────────────────────────────────────────────
+// ── Save ─────────────────────────────────────────────────────────────
 const fileB64 = file => new Promise((res, rej) => {
   const r = new FileReader();
   r.onload = () => res(String(r.result).split(",")[1] || "");
-  r.onerror = () => rej(new GhError(0, `Couldn't read ${file.name} from your computer. Choose it again.`));
+  r.onerror = () => rej(new StoreError(0, `Couldn't read ${file.name} from your computer. Choose it again.`));
   r.readAsDataURL(file);
 });
 const examJSON = () => JSON.stringify({ ...model, total: total(0) }, null, 2) + "\n";
 
-// One commit: exam.json, the generated .tex files, waiting uploads, figures
+// One save: exam.json, the generated .tex files, waiting uploads, figures
 // copied from the exam this one started from, and the removal of generated
 // .tex files that are no longer made (e.g. after dropping a version).
-async function doSave(m, path, message, overwrite) {
-  const ok = $("#pl-ok", m), err = $("#pl-err", m);
-  const step = t => { ok.textContent = t; };
-  ok.disabled = true; step("Saving…"); err.className = "err"; err.textContent = "";
-  const R = `/repos/${gh.repo}`, dir = path.slice(0, path.lastIndexOf("/")), slug = dir.split("/").pop();
+async function doSave(path, message, overwrite) {
+  const dir = path.slice(0, path.lastIndexOf("/")), slug = dir.split("/").pop();
   try {
-    const head = (await ghApi(`${R}/git/ref/heads/${encodeURIComponent(gh.branch)}`)).object.sha;
-    const baseTree = (await ghApi(`${R}/git/commits/${head}`)).tree.sha;
+    const head = (await storeApi("/git/ref/heads/main")).object.sha;
+    const baseTree = (await storeApi(`/git/commits/${head}`)).tree.sha;
     if (!overwrite) {
       let current = null;
-      try { current = (await ghApi(`${R}/contents/${encPath(path)}?ref=${head}`)).sha; }
+      try { current = (await storeApi(`/contents/${encPath(path)}?ref=${head}`)).sha; }
       catch (e) { if (e.status !== 404) throw e; }
-      if (current !== gh.sha) throw new GhError(409, "conflict");
+      if (current !== stored.sha) return { conflict: true };
     }
-    const all = (await ghApi(`${R}/git/trees/${baseTree}?recursive=1`)).tree;
+    const all = (await storeApi(`/git/trees/${baseTree}?recursive=1`)).tree;
     const oldDir = examDir();
     const entries = [], texs = texFiles(slug), made = new Set(texs.map(f => `${dir}/${f.name}`));
     const ups = usedUploads().map(([p, f]) => [`${dir}/${p.slice(oldDir.length + 1)}`, f]);
-    for (let k = 0; k < ups.length; k++) {
-      const [p, file] = ups[k];
-      step(`Uploading ${k + 1} of ${ups.length}…`);
-      const blob = await ghApi(`${R}/git/blobs`, { method: "POST", body: JSON.stringify({ content: await fileB64(file), encoding: "base64" }) });
+    for (const [p, file] of ups) {
+      const blob = await storeApi("/git/blobs", { method: "POST", body: JSON.stringify({ content: await fileB64(file), encoding: "base64" }) });
       entries.push({ path: p, mode: "100644", type: "blob", sha: blob.sha });
     }
-    step("Saving…");
-    const from = gh.copyFrom || (oldDir && oldDir !== dir ? oldDir : "");
+    const from = stored.copyFrom || (oldDir && oldDir !== dir ? oldDir : "");
     if (from) all.filter(t => t.type === "blob" && t.path.startsWith(`${from}/figures/`)).forEach(t => {
       const p = `${dir}/${t.path.slice(from.length + 1)}`;
       if (!entries.some(x => x.path === p) && !all.some(x => x.path === p)) entries.push({ path: p, mode: "100644", type: "blob", sha: t.sha });
     });
     // The tool's own copy of the class goes into every exam folder, so each one compiles by itself.
-    const cls = await ghApi(`${R}/git/blobs`, { method: "POST", body: JSON.stringify({ content: COURSE_CLS, encoding: "utf-8" }) });
+    const cls = await storeApi("/git/blobs", { method: "POST", body: JSON.stringify({ content: COURSE_CLS, encoding: "utf-8" }) });
     entries.push({ path: `${dir}/course.cls`, mode: "100644", type: "blob", sha: cls.sha });
     const gen = new RegExp(`^${slug.replace(/[.]/g, "\\.")}(-[A-F])?(-key|-guide)?\\.tex$`);
     all.forEach(t => {
@@ -4403,271 +4063,45 @@ async function doSave(m, path, message, overwrite) {
       const name = t.path.slice(dir.length + 1);
       if (!name.includes("/") && gen.test(name) && !made.has(t.path)) entries.push({ path: t.path, mode: "100644", type: "blob", sha: null });
     });
-    const page = await ghApi(`${R}/git/blobs`, { method: "POST", body: JSON.stringify({ content: examJSON(), encoding: "utf-8" }) });
+    const page = await storeApi("/git/blobs", { method: "POST", body: JSON.stringify({ content: examJSON(), encoding: "utf-8" }) });
     entries.push({ path, mode: "100644", type: "blob", sha: page.sha });
     for (const f of texs) {
-      const b = await ghApi(`${R}/git/blobs`, { method: "POST", body: JSON.stringify({ content: f.text, encoding: "utf-8" }) });
+      const b = await storeApi("/git/blobs", { method: "POST", body: JSON.stringify({ content: f.text, encoding: "utf-8" }) });
       entries.push({ path: `${dir}/${f.name}`, mode: "100644", type: "blob", sha: b.sha });
     }
-    const tree = await ghApi(`${R}/git/trees`, { method: "POST", body: JSON.stringify({ base_tree: baseTree, tree: entries }) });
-    const commit = await ghApi(`${R}/git/commits`, { method: "POST", body: JSON.stringify({ message, tree: tree.sha, parents: [head] }) });
-    try { await ghApi(`${R}/git/refs/heads/${encodeURIComponent(gh.branch)}`, { method: "PATCH", body: JSON.stringify({ sha: commit.sha }) }); }
-    catch (e) { if (e.status === 422) throw new GhError(0, `Something else was saved ${GH_TO} at the same moment. Press Save again.`); throw e; }
+    const tree = await storeApi("/git/trees", { method: "POST", body: JSON.stringify({ base_tree: baseTree, tree: entries }) });
+    const commit = await storeApi("/git/commits", { method: "POST", body: JSON.stringify({ message, tree: tree.sha, parents: [head] }) });
+    try { await storeApi("/git/refs/heads/main", { method: "PATCH", body: JSON.stringify({ sha: commit.sha }) }); }
+    catch (e) { if (e.status === 422) return { error: "Something else was saved at the same moment. Press Save again." }; throw e; }
 
-    gh.path = path; gh.last = path; gh.sha = page.sha; gh.copyFrom = ""; fileName = ""; unsaved = false;
+    stored.path = path; stored.sha = page.sha; stored.copyFrom = ""; unsaved = false;
     pending.clear(); objectURLs.clear();
     render();
-    const written = entries.filter(x => x.sha).map(x => x.path.slice(dir.length + 1)), removed = entries.filter(x => !x.sha).map(x => x.path.slice(dir.length + 1));
-    m.innerHTML = `<h2>Saved</h2>
-      <p><code>${esc(dir)}</code> is saved ${GH_ON}${GH_W === "GitHub" ? " in one commit" : ""}:</p>
-      <ul class="ps-files">${written.map(f => `<li>${esc(f)}</li>`).join("")}${removed.map(f => `<li><s>${esc(f)}</s> removed</li>`).join("")}</ul>
-
-      <div class="row"><button type="button" class="primary" id="ps-done">Done</button></div>`;
-    $("#ps-done", m).onclick = closeModal; $("#ps-done", m).focus();
-  } catch (e) {
-    ok.disabled = false; ok.textContent = `Save ${GH_TO}`;
-    if (e.status === 409) {
-      err.className = ""; err.innerHTML = notice(`<b>This exam changed ${GH_ON} since you opened it.</b> <a href="#" id="ps-over">Replace GitHub's version with yours</a>, or cancel and open it again to see the other changes. Undo brings yours back.`);
-      $("#ps-over", m).onclick = ev => { ev.preventDefault(); doSave(m, path, message, true); };
-    } else err.textContent = e.message;
-  }
+    return { ok: true };
+  } catch (e) { return { error: e.message || "Couldn't save." }; }
 }
-
-// ── Files on this computer ───────────────────────────────────────────
-const fileInput = $("#file");
-function saveLocal() { download(`${examSlug()}.exam.json`, examJSON()); if (!gh.path) { unsaved = false; updateStatus(); } }
-function readFile(f) {
-  const r = new FileReader();
-  r.onload = () => {
-    let data;
-    try { data = JSON.parse(String(r.result)); } catch (_) { return toast(`${f.name} isn't an exam file.`); }
-    if (!data || !/^exam-builder\//.test(data.format || "")) return toast(`${f.name} wasn't made with the Exam Builder.`);
-    if (unsaved) undoStack.push(JSON.stringify(model));
-    model = normalize(data); ui.sel = null;
-    if (gh.path) gh.last = gh.path;
-    gh.path = ""; gh.sha = null; gh.copyFrom = ""; fileName = f.name; unsaved = false; pending.clear();
-    while (topModal()) closeModal();
-    leaveHome(); render(); toast(`Opened ${f.name}. Save asks where it goes ${GH_ON}.`);
-  };
-  r.readAsText(f);
-}
-fileInput.addEventListener("change", () => { if (fileInput.files[0]) readFile(fileInput.files[0]); fileInput.value = ""; });
-document.addEventListener("dragover", e => { if (e.dataTransfer && [...e.dataTransfer.types].includes("Files")) e.preventDefault(); });
-document.addEventListener("drop", e => { const f = e.dataTransfer && e.dataTransfer.files[0]; if (f && /\.json$/i.test(f.name)) { e.preventDefault(); readFile(f); } });
 
 window.addEventListener("beforeunload", e => { if (unsaved) { e.preventDefault(); e.returnValue = ""; } });
 window.addEventListener("load", () => render());   // KaTeX arrives after the first draw
 
 // The sidebar starts under the toolbar, whatever its height.
-const setTb = () => {   // what sticks under the bar starts under the bar and the path strip
-  const tb = $(".tb").offsetHeight, pb = $("#pathbar") ? $("#pathbar").offsetHeight : 0;
-  document.documentElement.style.setProperty("--tbh", `${tb + pb}px`);
+const setTb = () => {   // what sticks under the bar starts under the bar
+  document.documentElement.style.setProperty("--tbh", `${$(".tb").offsetHeight}px`);
 };
 addEventListener("resize", setTb);
 try { document.execCommand("defaultParagraphSeparator", false, "div"); } catch (_) {}
-if (!(window.Lectern && window.Lectern.hosting)) ghLoad();   // inside Lectern, Lectern connects it
 render();
 setTb();
 
 // ═════════════════════════════════════════════════════════════════════
-// Start screen, in the same design as the Course Page Builder's: the
-// exams in the repo as cards, plus New exam. Shown when the builder opens
-// and from the Home button; opening an exam switches to the editor.
-// ═════════════════════════════════════════════════════════════════════
-const HICON = {
-  plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
-  file: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>',
-};
-let view = "editor", homeSeq = 0, ghEditing = false;
-const homeEl = $("#home");
-const fmtDay = iso => { const d = new Date(iso); return isNaN(d) ? "" : d.toLocaleDateString("en-CA", { month: "short", day: "numeric", year: d.getFullYear() === new Date().getFullYear() ? undefined : "numeric" }); };
-
-function showHome() {
-  view = "home"; closePops();
-  $(".tb").hidden = true; $("#ctx").hidden = true; stage.hidden = true; homeEl.hidden = false;
-  window.scrollTo(0, 0);
-  drawHome();
-}
-function leaveHome() {
-  if (view !== "home") return;
-  view = "editor";
-  homeEl.hidden = true; $(".tb").hidden = false; $("#ctx").hidden = false; stage.hidden = false;
-  setTb();
-  if (ui.zoomFit) setZoom(fitZoom(), true);
-}
-
-// What an exam holds, for its card.
-function examStats(e) {
-  const qs = e.items.filter(isQ);
-  const marks = qs.reduce((s, q) => s + nodePoints(q.variants[0]), 0);
-  return { questions: qs.length, marks, versions: e.settings.versions };
-}
-// When the exam was last saved: the date of the last commit that touched it.
-async function savedAt(path) {
-  const c = await ghApi(`/repos/${gh.repo}/commits?path=${encodeURIComponent(path)}&sha=${encodeURIComponent(gh.branch)}&per_page=1`);
-  return c && c[0] ? c[0].commit.committer.date : "";
-}
-
-// The connection, or the form to make one.
-function drawSource() {
-  const box = $("#h-src");
-  if (ghReady() && !ghEditing) {
-    box.innerHTML = `<div class="src-bar">${GH_SVG}<div><b><code>${esc(gh.repo)}</code></b><span>Branch <code>${esc(gh.branch)}</code> · each exam lives in <code>course/term/exam/</code></span></div><button type="button" class="home-btn" id="h-ghchange">Change</button></div>`;
-    $("#h-ghchange").onclick = () => { ghEditing = true; drawSource(); };
-    return;
-  }
-  const remembered = (() => { try { return !!localStorage.getItem(GH_KEY); } catch (_) { return false; } })();
-  box.innerHTML = `<div class="src-bar" style="margin-bottom:14px">${GH_SVG}<div><b>Connect your exams repository</b><span>A private GitHub repository with a folder per course, term and exam, like <code>csc258/f26/midterm</code>.</span></div></div>
-    <div class="src-form">
-    <div class="form">
-      <div class="two">
-        <label>Repository<input type="text" id="h-r" value="${esc(gh.repo)}" placeholder="owner/exams" spellcheck="false" autocomplete="off"></label>
-        <label>Branch<input type="text" id="h-b" value="${esc(gh.branch || "main")}" spellcheck="false" autocomplete="off"></label>
-      </div>
-      <label>Personal access token<input type="password" id="h-t" value="${esc(gh.token)}" placeholder="github_pat_…" spellcheck="false" autocomplete="off"></label>
-    </div>
-    <p class="err" id="h-err"></p>
-    <div class="gh-actions"><label class="check"><input type="checkbox" id="h-rem"${remembered ? " checked" : ""}> Remember on this computer</label><span class="spacer"></span>${gh.token ? '<button type="button" class="home-btn" id="h-forget">Disconnect</button>' : ""}${ghReady() ? '<button type="button" class="home-btn" id="h-keep">Cancel</button>' : ""}<button type="button" class="home-btn primary" id="h-go">Connect</button></div>
-    <p class="ip-help">The repo holds exams and solutions, so only tick Remember on your own computer.</p>
-  </div>`;
-  const keep = $("#h-keep"); if (keep) keep.onclick = () => { ghEditing = false; drawSource(); };
-  const forget = $("#h-forget");
-  if (forget) forget.onclick = () => {
-    gh.token = ""; try { localStorage.removeItem(GH_KEY); sessionStorage.removeItem(GH_KEY); } catch (_) {}
-    ghEditing = false; toast("Disconnected. The token was removed from this computer."); drawHome();
-  };
-  box.querySelectorAll(".src-form input").forEach(i => i.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); $("#h-go").click(); } }));
-  $("#h-go").onclick = async () => {
-    const go = $("#h-go"), err = $("#h-err");
-    const repo = parseRepo($("#h-r").value), branch = $("#h-b").value.trim() || "main", token = $("#h-t").value.trim();
-    if (!repo) { err.textContent = "Enter the repository as owner/repo."; return; }
-    if (!token) { err.textContent = "Paste a personal access token."; return; }
-    const prev = { ...gh };
-    Object.assign(gh, { repo, branch, token });
-    go.disabled = true; go.textContent = "Checking…"; err.textContent = "";
-    try {
-      const info = await ghApi(`/repos/${repo}`);
-      await ghApi(`/repos/${repo}/branches/${encodeURIComponent(branch)}`);
-      if (prev.repo !== repo || prev.branch !== branch) { gh.path = ""; gh.sha = null; updateStatus(); }
-      ghSave($("#h-rem").checked);
-      ghEditing = false; await drawHome();
-      if (info && info.private === false) $("#h-src").insertAdjacentHTML("beforeend", notice(`<b>${esc(repo)} is public.</b> Anyone can read exams saved there. Use a private repo for exams.`));
-    } catch (e) { Object.assign(gh, prev); err.textContent = e.message; go.disabled = false; go.textContent = "Connect"; }
-  };
-  (gh.repo ? $("#h-t") : $("#h-r")).focus();
-}
-
-async function drawHome() {
-  const seq = ++homeSeq;
-  const open = gh.path ? gh.path.replace(/\/exam\.json$/, "") : fileName;
-  homeEl.innerHTML = `<div class="home-in">
-    <p class="home-kicker">Exam Builder</p>
-    <h1>Your exams</h1>
-    <p class="home-lede">Write questions straight onto the page, add solutions and rubric comments, then save the student copy, answer key and marking guide as LaTeX.</p>
-    <div class="src-box"><div id="h-src"></div></div>${open ? `
-    <div class="home-continue"><span>${HICON.file.replace("<svg", '<svg width="18" height="18"')}</span><div><b>Continue editing</b><br><code>${esc(open)}</code>${unsaved ? ` <span class="st-pill" style="margin-left: 6px;">${svg("warn")}${gh.path ? `Not saved ${GH_TO}` : "Unsaved"}</span>` : ""}</div><span class="spacer"></span><button type="button" class="home-btn" id="h-cont">Back to the editor</button></div>` : ""}
-    <div class="home-sec"><h2>Exams</h2><span id="h-meta"><button type="button" class="home-link" id="h-file">Open a file from this computer</button></span></div>
-    <div id="h-list"></div>
-  </div>`;
-  const cont = $("#h-cont"); if (cont) cont.onclick = () => { leaveHome(); render(); };
-  $("#h-file").onclick = () => fileInput.click();
-  drawSource();
-  const list = $("#h-list");
-  const newCard = `<button type="button" class="pcard new" id="h-new">${HICON.plus}<span>New exam</span><small>Blank, or a copy of an earlier one</small></button>`;
-  const wire = () => { const n = $("#h-new"); if (n) n.onclick = () => repoDialog("open", true); };
-  if (!ghReady()) { list.innerHTML = `<p class="home-hint">Connect your exams repository above to see its exams.</p>`; return; }
-  list.innerHTML = `<div class="home-grid">${'<div class="pcard ghost"><div class="pcard-strip">&nbsp;</div><div style="padding-top: 22px;"><div class="ghost-bar" style="width: 45%; height: 22px;"></div><div class="ghost-bar" style="width: 70%;"></div><div class="ghost-bar" style="width: 55%;"></div></div></div>'.repeat(3)}</div>`;
-  let C;
-  try { C = await listExams(); }
-  catch (e) { if (seq === homeSeq) list.innerHTML = notice(`<b>Couldn't read ${esc(gh.repo)}.</b> ${esc(e.message)}`); return; }
-  const exams = [];
-  Object.entries(C).forEach(([c, ts]) => Object.entries(ts).forEach(([t, es]) => Object.entries(es).forEach(([e, has]) => { if (has) exams.push({ c, t, e, path: `${c}/${t}/${e}/${EXAM_FILE}` }); })));
-  exams.sort((a, b) => termOrder(a.t, b.t) || a.c.localeCompare(b.c) || a.e.localeCompare(b.e));
-  const info = await Promise.all(exams.slice(0, 30).map(async x => {
-    const [ex, sv] = await Promise.allSettled([fetchExam(x.path), savedAt(x.path)]);
-    return { ...x, exam: ex.status === "fulfilled" ? ex.value.exam : null, sha: ex.status === "fulfilled" ? ex.value.sha : null, saved: sv.status === "fulfilled" ? sv.value : "" };
-  }));
-  if (seq !== homeSeq || view !== "home") return;
-  $("#h-meta").innerHTML = `${exams.length} exam${exams.length === 1 ? "" : "s"} in ${esc(gh.repo)} · <button type="button" class="home-link" id="h-file">Open a file</button>`;
-  $("#h-file").onclick = () => fileInput.click();
-  list.innerHTML = `<div class="home-grid">${info.map((x, k) => {
-    const st = x.exam ? examStats(x.exam) : null, S = x.exam ? x.exam.settings : {};
-    const title = S.title || x.e;
-    const sub = x.exam ? [S.courseCode, S.term].filter(Boolean).join(" · ") || `${x.c} ${x.t}` : "Couldn't be read by the builder";
-    return `<div class="pcard" role="button" tabindex="0" data-k="${k}" aria-label="Open ${esc(x.c)} ${esc(x.t)} ${esc(x.e)}">
-      <div class="pcard-strip"><span>${esc(x.c)}/${esc(x.t)}/${esc(x.e)}</span>${S.date ? `<span class="cur">${esc(S.date)}</span>` : ""}</div>
-      <div class="pcard-body">
-        <h3 class="pcard-title">${esc(title)}</h3>
-        <p class="pcard-sub">${esc(sub)}</p>
-        ${st ? `<div class="pcard-stats"><span>${st.questions} question${st.questions === 1 ? "" : "s"}</span><span>${fmtPts(st.marks)}</span>${st.versions > 1 ? `<span>${st.versions} versions</span>` : ""}</div>` : ""}
-      </div>
-      <div class="pcard-foot"><span>${x.saved ? `Saved ${esc(fmtDay(x.saved))}` : ""}</span><span>${S.duration ? esc(S.duration) : ""}</span></div>
-    </div>`;
-  }).join("")}${newCard}</div>`;
-  wire();
-  list.querySelectorAll(".pcard[data-k]").forEach(el => {
-    const go = () => openFromHome(info[Number(el.dataset.k)]);
-    el.addEventListener("click", go);
-    el.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } });
-  });
-}
-
-// Open an exam straight from its card (already fetched for the card).
-function openFromHome(x) {
-  if (!x.exam) return toast(`${x.path} wasn't made with the Exam Builder, so it can't be opened.`);
-  if (unsaved) undoStack.push(JSON.stringify(model));
-  model = x.exam; ui.sel = null; ui.path = ""; ui.version = 0;
-  gh.path = x.path; gh.last = x.path; gh.sha = x.sha; gh.copyFrom = ""; fileName = ""; unsaved = false; pending.clear();
-  leaveHome(); render(); toast(`Opened ${x.path.replace(/\/exam\.json$/, "")}`);
-}
-$("#home-btn").addEventListener("click", showHome);
-// ═════════════════════════════════════════════════════════════════════
-// The path strip under the top bar (the same in all three builders):
-// Home › the open file's folder › the builder's own path (the page's
-// .crumbs, or the view it's on). Inside Lectern, Lectern draws its own.
-// ═════════════════════════════════════════════════════════════════════
-if (!(window.Lectern && window.Lectern.hosting)) (() => {
-  const nav = $("#pathbar"); if (!nav) return;
-  let raf = 0, steps = [];
-  function drawPath() {
-    const tb = $(".tb"), home = !$("#home").hidden;
-    document.documentElement.style.setProperty("--tb0", `${tb && !tb.hidden ? tb.offsetHeight : 0}px`);
-    steps = [{ label: "Home", go: home ? null : () => $("#home-btn").click() }];
-    if (!home) {
-      steps.push({ label: gh.path ? gh.path.split("/").slice(0, -1).join(" / ") : fileName || "Untitled" });
-      const cr = [...document.querySelectorAll("#stage .crumbs")].find(n => !n.closest("[hidden]"));
-      const seg = document.querySelector("#tb-view .seg button[aria-pressed='true']");
-      if (cr) [...cr.children].forEach(n => { if (n.matches("button")) steps.push({ label: n.textContent.trim(), go: () => n.click() }); else if (n.matches(".cur")) steps.push({ label: n.textContent.trim() }); });
-      else if (seg) steps.push({ label: seg.textContent.trim() });
-    }
-    nav.classList.toggle("on-home", home);
-    nav.innerHTML = steps.map((s, k) => {
-      const last = k === steps.length - 1, t = esc(s.label);
-      return (!last && s.go ? `<button type="button" class="pb-s" data-k="${k}" title="${t}">${t}</button>` : `<span class="pb-s${last ? " cur" : ""}"${last ? ' aria-current="page"' : ""} title="${t}">${t}</span>`) + (last ? "" : '<span class="pb-sep" aria-hidden="true">›</span>');
-    }).join("");
-    nav.scrollLeft = nav.scrollWidth;   // on a narrow screen, the end of the path is what shows
-  }
-  nav.addEventListener("click", e => { const b = e.target.closest("button[data-k]"); if (b && steps[Number(b.dataset.k)].go) steps[Number(b.dataset.k)].go(); });
-  new MutationObserver(recs => {
-    if (recs.every(r => nav.contains(r.target))) return;
-    cancelAnimationFrame(raf); raf = requestAnimationFrame(drawPath);
-  }).observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["hidden", "aria-pressed"] });
-  addEventListener("resize", drawPath);
-  drawPath();
-})();
-
-// ═════════════════════════════════════════════════════════════════════
-// Lectern: when Lectern hosts this builder, it hands over the connection
-// (a GitHub sign-in or a local folder) and opens files itself, so the
-// builder's own start screen and saved token aren't used. Opened on its
-// own, the builder starts exactly as before.
+// Lectern: the builder only runs inside Lectern, which hands over where its
+// files are (connect), opens them, and has the one Save.
 // ═════════════════════════════════════════════════════════════════════
 const lectern = window.Lectern && window.Lectern.hosting ? window.Lectern : null;
 if (lectern) {
   const termName = t => { const m = /^([wsf])(\d{2})$/i.exec(t); return m ? `${{ w: "Winter", s: "Summer", f: "Fall" }[m[1].toLowerCase()]} 20${m[2]}` : t; };
   lectern.register("exams", {
-    connect(c) {
-      const fold = c.token === "folder", srv = c.token === "session"; GH_W = fold ? "your folder" : srv ? "Lectern" : "GitHub"; GH_ON = fold ? "in your folder" : srv ? "in Lectern" : "on GitHub"; GH_TO = fold ? "to your folder" : srv ? "to Lectern" : "to GitHub"; if (c.mode === "github") Object.assign(gh, { repo: c.repo, branch: c.branch || "main", token: c.token }); },
+    connect(c) { stored.area = c.area; },
     // Open <course>/<term>/<exam>/exam.json; a new one starts blank (named and dated) or from a copy of another exam.
     async open(folder, has, copyFrom, title, extra = {}) {
       const path = `${folder}/${EXAM_FILE}`, [c, t] = folder.split("/");
@@ -4682,34 +4116,26 @@ if (lectern) {
       }
       if (unsaved) undoStack.push(JSON.stringify(model));
       model = exam; ui.sel = null; ui.path = ""; ui.version = 0; ui.output = "edit";
-      gh.path = path; gh.last = path; gh.sha = sha; gh.copyFrom = has ? "" : copyFrom || ""; fileName = ""; unsaved = !has; pending.clear();
+      stored.path = path; stored.sha = sha; stored.copyFrom = has ? "" : copyFrom || ""; unsaved = !has; pending.clear();
       // Saved before it could be marked from scans (its .tex has no \ScanCode line, on or off), or an assignment
       // ticked on its evaluation's page since (it gets answer spaces): it needs saving once more.
       if (has && scanReady()) try {
-        const f = await ghApi(`/repos/${gh.repo}/contents/${encPath(`${folder}/${texFiles()[0].name}`)}?ref=${encodeURIComponent(gh.branch)}`);
+        const f = await storeApi(`/contents/${encPath(`${folder}/${texFiles()[0].name}`)}?ref=main`);
         const tex = b64decode(f.content);
         if (!tex.includes("\\ScanCode{")) unsaved = true;   // (an assignment's has it only when it's marked from scans)
       } catch (_) { unsaved = true; }
-      leaveHome(); render();
+      render();
     },
-    // Lectern's one Save: save to where it is, without the dialog. → { ok } or { conflict } or { error }
+    // Lectern's one Save. → { ok } or { conflict } or { error }
     async save(message, overwrite = false) {
-      if (!gh.path || !unsaved) return { ok: true };
-      const m = document.createElement("div");
-      m.innerHTML = `<button id="pl-ok"></button><p id="pl-err"></p>`;
-      quietSave = true;
-      try { await doSave(m, gh.path, message, overwrite); } finally { quietSave = false; }
-      if (!unsaved) return { ok: true };
-      if ($("#ps-over", m)) return { conflict: true };
-      return { error: $("#pl-err", m).textContent || "Couldn't save." };
+      if (!stored.path || !unsaved) return { ok: true };
+      return doSave(stored.path, message, overwrite);
     },
     // Which of its pages it's on (student copy, marking guide, settings), and going back there.
     where: () => ({ output: ui.output }),
     goto(l) { if (l.output) { ui.output = l.output; render(); } },
-    state: () => ({ path: gh.path, unsaved, title: model.settings.title || "", total: total(0), link: model.settings.link || "", format: model.format, layout: layoutOf(), versions: model.settings.versions || 1 }),
+    state: () => ({ path: stored.path, unsaved, title: model.settings.title || "", total: total(0), link: model.settings.link || "", format: model.format, layout: layoutOf(), versions: model.settings.versions || 1 }),
   });
-} else {
-  showHome();   // the builder opens on the start screen
 }
 })();
 </script>

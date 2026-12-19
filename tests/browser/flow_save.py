@@ -21,8 +21,6 @@ def main():
         page.on("dialog", lambda d: (errors.append(f"dialog: {d.message}"), d.accept()))
         shot = lambda n: page.screenshot(path=f"{OUT}/{n}.png")
         page.goto(BASE)
-        page.evaluate("""() => { sessionStorage.setItem('lectern.github', JSON.stringify({access_token:'tok', refresh_token:'r', expires_at: Date.now()+8*3600e3}));
-                                 localStorage.setItem('lectern.repos', JSON.stringify({priv:'chandra-gummaluru/courses-private', pub:'chandra-gummaluru/courses'})); }""")
         page.goto(BASE + "#/csc108/f26/grades"); page.reload(); page.wait_for_timeout(2500)
         print("1 path:", page.inner_text("#lt-path").replace("\n", " "))
         # Save the new gradebook with Lectern's Save (Ctrl+S; also in the account menu).

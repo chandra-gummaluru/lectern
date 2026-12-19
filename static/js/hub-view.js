@@ -429,8 +429,7 @@ function fromPage(page, year, lectures, extra) {
     about: aboutOf(extra && extra.about, scheme, arr(extra && extra.team), page),
     lectures: { weeks, lists },
     announcements: { items: anns },
-    evaluations: { units: arr(scheme.units), evals: arr(scheme.evals), files: evalFilesOf(scheme, ef),
-      request: scheme.requests && scheme.requests.url ? { url: scheme.requests.url, r: scheme.requests.repo, o: scheme.requests.offering } : null },
+    evaluations: { units: arr(scheme.units), evals: arr(scheme.evals), files: evalFilesOf(scheme, ef) },
     week: { weeks: weeks.map(w => ({ i: w.i, label: w.label, dates: w.dates || "", start: w.start || "", end: w.end || "", isBreak: w.isBreak })) },
     accommodations: {},
   };

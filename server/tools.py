@@ -1,25 +1,22 @@
 """The three builders, served so they can share one page.
 
-Each builder stays a single HTML file in tools/ (it still opens on its own).
-For Lectern, the file is split into three parts, each kept to the tool's own
-scope:
+Each builder stays a single HTML file in tools/. It runs only inside Lectern,
+so the file is split into three parts, each kept to the tool's own scope:
 
   /tools/<name>.css   its styles, every rule scoped to [data-lt-tool="<name>"]
   /tools/<name>.json  its body markup, plus the external stylesheets/scripts it loads
   /tools/<name>.js    its script, wrapped as Lectern.define("<name>", function (document, window, fetch) {…})
                       so `document` and `window` inside it are Lectern's scoped stand-ins
 
-  /tools/<name>.html  the original file, to use the builder on its own
+  /tools/<name>.html  goes to Lectern (the builders no longer open on their own)
 
 The split is cached and redone whenever the file changes.
 """
-import base64
-import hashlib
 import json
 import os
 import re
 
-from flask import Blueprint, Response, abort, send_file
+from flask import Blueprint, Response, abort, redirect
 
 from .paths import TOOLS_DIR
 from .scope_css import scope_css
@@ -119,18 +116,8 @@ def tool_js(name):
     return Response(src, mimetype='application/javascript')
 
 
-_INLINE = re.compile(r'<script(?![^>]*\bsrc=)[^>]*>(.*?)</script>', re.S)
-
-
 @tools_bp.get('/tools/<name>.html')
 def tool_html(name):
-    """A builder on its own. It's one file with its script inline, so its policy allows exactly that script
-    (by its hash) and nothing else inline."""
-    from .core import csp
-    _, path = _tool(name)
-    with open(path, encoding='utf-8') as f:
-        html = f.read()
-    hashes = ["'sha256-%s'" % base64.b64encode(hashlib.sha256(m.group(1).encode('utf-8')).digest()).decode() for m in _INLINE.finditer(html)]
-    resp = send_file(path, mimetype='text/html')
-    resp.headers['Content-Security-Policy'] = csp(" ".join(hashes))
-    return resp
+    """A builder used to open on its own here, saving to GitHub. It only runs inside Lectern now."""
+    _tool(name)
+    return redirect('/', code=301)

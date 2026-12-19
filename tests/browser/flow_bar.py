@@ -21,8 +21,6 @@ def main():
         shot = lambda n: page.screenshot(path=f"{OUT}/{n}.png")
         bar = lambda: page.inner_text("#lt-bar").replace("\n", " ")
         page.goto(BASE)
-        page.evaluate("""() => { sessionStorage.setItem('lectern.github', JSON.stringify({access_token:'tok', refresh_token:'r', expires_at: Date.now()+8*3600e3}));
-                                 localStorage.setItem('lectern.repos', JSON.stringify({priv:'chandra-gummaluru/courses-private', pub:'chandra-gummaluru/courses'})); }""")
         page.reload(); page.wait_for_timeout(1500)
         unsaved = lambda: page.is_visible("#lt-unsaved")
         print("home bar:", bar(), "| not saved:", unsaved())

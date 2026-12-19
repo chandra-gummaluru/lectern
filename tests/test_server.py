@@ -70,7 +70,7 @@ def test_split_selectors():
 def test_each_builder_splits(name):
     with open(os.path.join(TOOLS_DIR, TOOLS[name]["file"]), encoding="utf-8") as f:
         parts = split_tool(f.read(), name)
-    assert 'id="stage"' in parts["markup"] and 'id="save"' in parts["markup"]
+    assert 'id="stage"' in parts["markup"] and 'id="home-btn"' in parts["markup"]
     assert "<style" not in parts["markup"] and "<script" not in parts["markup"]
     assert "lectern.register(" in parts["script"]           # each builder has its Lectern section
     # Every rule is scoped: no selector starts outside the builder's element.
@@ -89,7 +89,8 @@ def test_builder_routes(client, name):
     js = client.get(f"/tools/{name}.js").get_data(as_text=True)
     assert js.startswith(f'Lectern.define("{name}", function (document, window, fetch) {{')
     assert client.get(f"/tools/{name}.css").mimetype == "text/css"
-    assert client.get(f"/tools/{name}.html").status_code == 200
+    r = client.get(f"/tools/{name}.html")   # the builders run only inside Lectern
+    assert r.status_code == 301 and r.headers["Location"].endswith("/")
 
 
 def test_unknown_builder(client):

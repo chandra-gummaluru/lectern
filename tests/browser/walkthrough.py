@@ -84,9 +84,6 @@ class Walkthrough:
         ctx.route("https://fonts.googleapis.com/**", lambda r: r.abort())
         ctx.route("https://fonts.gstatic.com/**", lambda r: r.abort())
 
-    def handle(self, route):
-        raise RuntimeError("Lectern no longer calls GitHub: use gh.attach(ctx) instead of ctx.route(..., gh.handle)")
-
 
 # The walkthroughs' usual files.
 GRADES = {"format": "grade-builder/1", "course": {"code": "CSC258", "term": "Fall 2026"},

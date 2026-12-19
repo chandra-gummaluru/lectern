@@ -1220,14 +1220,20 @@ button.ic.trash:hover:not(:disabled), button.ic.x:hover:not(:disabled), button.c
 .sd-seg button { flex: 1; height: 28px; padding: 0 6px; font-size: 13px; }
 .sd-body input[type=text], .sd-body input[type=number], .sd-body select { height: 34px; box-sizing: border-box; width: 100%; padding: 0 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--field); color: var(--ink); font: 13.5px var(--font-ui); }
 .sd-body input:focus, .sd-body select:focus, .sd-body textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgb(247 197 72 / .14); }
-.sd-body .sp-code { padding: 7px 9px; font-size: 12.5px; }
 .sd-h { margin: 6px 0 8px; padding-top: 12px; border-top: 1px solid var(--line); font: 700 11px var(--font-ui); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); }
-.sd-tick { display: flex; align-items: center; gap: 9px; margin: 0 0 9px; font-size: 13.5px; cursor: pointer; }
-.sd-tick input { width: 15px; height: 15px; margin: 0; accent-color: var(--ink); }
-.sd-row { display: flex; align-items: center; gap: 10px; margin: 0 0 9px; font-size: 13.5px; }
-.sd-row > span:first-child { flex: 1; }
-.sd-cm { display: inline-flex; align-items: center; gap: 5px; color: var(--ink-3); }
-.sd-body .sd-cm input { width: 64px; }
+/* Tick boxes as in the Kit (docs/ui-patterns.md): a bold label and a grey line under it. */
+.sd-tick { display: grid; grid-template-columns: 16px 1fr; gap: 1px 10px; margin: 0 0 12px; cursor: pointer; }
+.sd-tick input { grid-row: span 2; width: 16px; height: 16px; margin: 1px 0 0; accent-color: var(--ink); cursor: pointer; }
+.sd-tick b { font: 600 13.5px/1.35 var(--font-ui); color: var(--ink); }
+.sd-tick small { grid-column: 2; font-size: 12.5px; line-height: 1.4; color: var(--ink-3); }
+/* A number with its unit inside the same box ("0.5 cm"). */
+.sd-unit { display: flex; align-items: center; width: 116px; height: 34px; box-sizing: border-box; border: 1px solid var(--line); border-radius: 8px; background: var(--field); }
+.sd-unit:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px rgb(247 197 72 / .14); }
+.sd-body .sd-unit input { flex: 1; min-width: 0; height: 32px; padding: 0 0 0 9px; border: 0; border-radius: 8px 0 0 8px; background: transparent; box-shadow: none; }
+.sd-unit > span { padding: 0 10px 0 6px; font-size: 13px; color: var(--ink-3); }
+.sd-f .sd-help { margin: 0; }
+/* LaTeX boxes: no resize handle; they grow with what's in them (fitCode), and long lines scroll rather than break. */
+.sd-body .sd-code { min-height: 34px; padding: 7px 9px; font-size: 12.5px; line-height: 1.45; resize: none; overflow-y: hidden; white-space: pre; overflow-x: auto; scrollbar-width: thin; }
 .sd-two select { width: 100% !important; }
 .sd-up { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--field); color: var(--ink); font: 600 13.5px var(--font-ui); cursor: pointer; }
 .sd-up:hover { border-color: var(--ink-3); }
@@ -2607,19 +2613,19 @@ function kindMenu(anchor) {   // like Lectern's account menu: plain rows, an ico
 }
 function settingsHTML() {
   const S = model.settings, lay = layoutOf(), N = S.versions;
-  const tick = (attrs, on, label, title = "") => `<label class="sd-tick"${title ? ` title="${esc(title)}"` : ""}><input type="checkbox" ${attrs}${on ? " checked" : ""}> ${label}</label>`;
+  const tick = (attrs, on, label, line) => `<label class="sd-tick"><input type="checkbox" ${attrs}${on ? " checked" : ""}><b>${label}</b><small>${line}</small></label>`;
   // (The title, date, duration and the rest are edited on the page itself.)
   return `<div class="sd-f"><span class="sd-l">Kind</span><button type="button" class="sd-dd" data-act="m-kind" aria-haspopup="menu">${kindPic(lay)}<span>${KINDS[lay]}</span>${pic("caret")}</button></div>
     ${lay === "handout" ? "" : `<div class="sd-two"><label class="sd-f"><span class="sd-l">Versions</span><select id="set-ver-n">${[1, 2, 3, 4, 5, 6].map(k => `<option value="${k}"${N === k ? " selected" : ""}>${k}</option>`).join("")}</select></label>
       ${N > 1 ? `<label class="sd-f"><span class="sd-l">Showing</span><select id="ver-sel">${Array.from({ length: N }, (_, k) => `<option value="${k}"${k === ui.version ? " selected" : ""}>Version ${LET(k)}</option>`).join("")}</select></label>` : ""}</div>`}
     <h3 class="sd-h">The Pages</h3>
-    ${lay === "handout" ? "" : tick(`data-act="cover-toggle"`, model.cover.on, "Cover page")}
-    ${tick(`id="set-pnum"`, S.pageNumbers, "Page numbers")}
-    <label class="sd-row"><span>Blank space at the top of each page</span><span class="sd-cm"><input type="number" min="0" max="5" step="0.5" data-set="topSpace" value="${esc(num(S.topSpace))}"> cm</span></label>
+    ${lay === "handout" ? "" : tick(`data-act="cover-toggle"`, model.cover.on, "Cover page", "The title, the student's details, the points table and instructions")}
+    ${tick(`id="set-pnum"`, S.pageNumbers, "Page numbers", "“Page 2 of 5” at the foot of each page")}
+    <label class="sd-f"><span class="sd-l">Space at the top of each page</span><span class="sd-unit"><input type="number" min="0" max="5" step="0.5" data-set="topSpace" value="${esc(num(S.topSpace))}" aria-label="Space at the top of each page, in centimetres"><span>cm</span></span><span class="sd-help">Blank, above the header: for stapling, or a scanner's codes</span></label>
     ${lay === "handout" ? "" : `<p class="sd-help">Marking from scans: on the evaluation's page, in Scripts and Scans.</p>`}
     <h3 class="sd-h">LaTeX</h3>
-    <label class="sd-f"><span class="sd-l">Extra preamble</span><textarea class="sp-code" rows="2" spellcheck="false" data-set="preamble" placeholder="e.g. \\usepackage{circuitikz}">${esc(S.preamble)}</textarea></label>
-    <label class="sd-f"><span class="sd-l">Macros</span><textarea class="sp-code" rows="3" spellcheck="false" data-set="macros" placeholder="\\newcommand lines, also used on the page">${esc(S.macros)}</textarea></label>
+    <label class="sd-f"><span class="sd-l">Extra preamble</span><textarea class="sp-code sd-code" rows="1" wrap="off" spellcheck="false" data-set="preamble" placeholder="e.g. \\usepackage{circuitikz}">${esc(S.preamble)}</textarea></label>
+    <label class="sd-f"><span class="sd-l">Macros</span><textarea class="sp-code sd-code" rows="1" wrap="off" spellcheck="false" data-set="macros" placeholder="\\newcommand lines, also used on the page">${esc(S.macros)}</textarea></label>
     <h3 class="sd-h">The File</h3>
     <p class="sd-help">Replace this script with an exam.json from your computer. Save to keep it; Undo brings back what was here.</p>
     <button type="button" class="sd-up" data-act="up-json">${svg("upload")}Upload JSON</button><input type="file" id="sd-json" accept=".json,application/json" hidden>`;
@@ -2633,7 +2639,14 @@ function drawSide() {
     <div class="sd-views"><div class="sd-tog" role="group" aria-label="Edit, or preview a PDF">${views.map(([v, l, t]) => `<button type="button" data-act="view" data-v="${v}" aria-pressed="${ui.output === v}" title="${esc(t)}">${l}</button>`).join("")}</div></div>
     ${sec("settings", "Exam Settings", `${esc(KINDS[lay])}${lay === "handout" ? "" : ` · ${N} version${N === 1 ? "" : "s"}`}`, settingsHTML())}
     ${sec("outline", "Outline", "", `<div id="sd-outline">${outlineHTML()}</div>`, "sd-ometa")}`;
+  $$(".sd-code", el).forEach(fitCode);
   sideDerived();
+}
+// A LaTeX box in the settings: as tall as its lines (at most about fourteen, then it scrolls), its scroll bar allowed for.
+function fitCode(t) {
+  t.style.height = "auto";
+  const h = t.scrollHeight + (t.offsetHeight - t.clientHeight), max = 280;
+  t.style.height = `${Math.min(h, max)}px`; t.style.overflowY = h > max ? "auto" : "hidden";
 }
 // What changes as you type (the marks, the outline's text and warnings), without redrawing the settings being typed in.
 function sideDerived() {
@@ -3619,7 +3632,7 @@ stage.addEventListener("focusout", e => {   // a tag typed but not yet added is 
 // The settings page: changes apply as you type.
 stage.addEventListener("input", e => {
   const t = e.target, k = t.dataset && t.dataset.set; if (!k) return;
-  noteTyping();
+  noteTyping(); if (t.classList.contains("sd-code")) fitCode(t);
   model.settings[k] = t.type === "checkbox" ? t.checked : t.type === "number" ? num(t.value) : t.value;
   if (k === "macros") MACROS = parseMacros(model.settings.macros);
   if (t.type === "text") $$(`#sheet .ed.plain[data-item="settings"][data-f="${k}"]`).forEach(o => { o.textContent = t.value; });

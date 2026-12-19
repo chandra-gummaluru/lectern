@@ -85,7 +85,9 @@ def test_each_builder_splits(name):
 @pytest.mark.parametrize("name", list(TOOLS))
 def test_builder_routes(client, name):
     meta = client.get(f"/tools/{name}.json").get_json()
-    assert meta["name"] == name and meta["markup"]
+    assert meta["name"] == name and meta["markup"] and len(meta["v"]) == 12   # its version, for /tools/<name>.js?v=…
+    r = client.get(f"/tools/{name}.js?v={meta['v']}")
+    assert r.status_code == 200 and r.headers["Cache-Control"] == "no-cache, private"   # never kept by a cache in front of Lectern
     js = client.get(f"/tools/{name}.js").get_data(as_text=True)
     assert js.startswith(f'Lectern.define("{name}", function (document, window, fetch) {{')
     assert client.get(f"/tools/{name}.css").mimetype == "text/css"

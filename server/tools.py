@@ -12,6 +12,7 @@ so the file is split into three parts, each kept to the tool's own scope:
 
 The split is cached and redone whenever the file changes.
 """
+import hashlib
 import json
 import os
 import re
@@ -63,13 +64,17 @@ def split_tool(html, name):
 
     markup = _STYLE.sub('', before[body.end():])
     markup = _DROP.sub('', markup).strip()
-    return {
+    parts = {
         'css': scope_css(css, scope_for(name)),
         'markup': markup,
         'script': script,
         'styles': styles,
         'scripts': scripts,
     }
+    # Which version this is: the .js and .css are fetched as /tools/<name>.js?v=<version>, so a cache in front of
+    # Lectern (Cloudflare, a browser) can never pair one version's script with another's markup.
+    parts['v'] = hashlib.sha256(html.encode('utf-8')).hexdigest()[:12]
+    return parts
 
 
 def _tool(name):
@@ -104,6 +109,7 @@ def tool_meta(name):
         'markup': parts['markup'],
         'styles': parts['styles'],
         'scripts': parts['scripts'],
+        'v': parts['v'],
     }), mimetype='application/json')
 
 

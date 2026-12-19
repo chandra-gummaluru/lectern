@@ -163,11 +163,11 @@ const Lectern = realWin.Lectern = {
     if (tools[name] && tools[name].ready) return tools[name].ready;
     const t = tools[name] = { name };
     t.ready = (async () => {
-      const res = await fetch(`/tools/${name}.json`);
+      const res = await fetch(`/tools/${name}.json`, { cache: "no-store" });
       if (!res.ok) throw new Error(`Couldn't load the ${name} builder (${res.status}).`);
       const meta = await res.json();
       t.title = meta.title;
-      await Promise.all([...meta.styles.map(addStyle), addStyle(`/tools/${name}.css`)]);
+      await Promise.all([...meta.styles.map(addStyle), addStyle(`/tools/${name}.css?v=${meta.v}`)]);
       // A library from a CDN that doesn't load (offline, say) mustn't stop the builder: on its own it wouldn't either.
       for (const src of meta.scripts) await addScript(src).catch(e => console.warn(`[Lectern] ${e.message}`));
       const root = t.root = realDoc.createElement("div");
@@ -179,7 +179,7 @@ const Lectern = realWin.Lectern = {
       t.win = makeWindow(name, t.doc);
       const prev = active;
       active = name;
-      await addScript(`/tools/${name}.js`);
+      await addScript(`/tools/${name}.js?v=${meta.v}`);   // this version's script, never a cached older one
       if (t.error) throw t.error;
       if (!t.api) throw new Error(`The ${name} builder didn't connect to Lectern.`);
       active = prev;

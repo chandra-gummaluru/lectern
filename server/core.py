@@ -172,7 +172,9 @@ def _headers(resp):
         # Lectern's own code and styles (and the builders' parts): kept by the browser, but checked with the
         # server each time (a 304 when unchanged), so a new version shows straight away and an unchanged one
         # isn't downloaded again. Downloading ~1.5 MB of scripts on every visit was most of the blank wait.
-        h['Cache-Control'] = 'no-cache'
+        # private: only the browser keeps them, never a cache in front of Lectern (Cloudflare), which could hand
+        # out an old script after an update.
+        h['Cache-Control'] = 'no-cache, private'
         h.pop('Pragma', None); h.pop('Expires', None)
         if resp.status_code == 200 and not resp.direct_passthrough and not resp.headers.get('ETag'):
             resp.add_etag()

@@ -3070,9 +3070,14 @@ function reveal(el) { if (!el) return; const r = el.getBoundingClientRect(); if 
 // ── The floating toolbar ─────────────────────────────────────────────
 let activeRich = null;   // the text box the formatting buttons act on
 const tb = (act, icon, title, extra = "") => `<button type="button" class="tb-b" data-act="${act}" ${extra} title="${title}" aria-label="${title}">${pic(icon)}</button>`;
-const fmtButtons = (comps) => `${tb("fmt", "bold", "Bold (Ctrl+B)", 'data-v="bold"')}${tb("fmt", "italic", "Italic (Ctrl+I)", 'data-v="italic"')}${tb("fmt", "underline", "Underline (Ctrl+U)", 'data-v="underline"')}${tb("icode", "icode", "Inline code (Ctrl+E)")}${tb("hl", "hl", "Highlight (Ctrl+Shift+H)")}<i></i>
+// The formatting that works in a line of a list too (the cover's instructions and aids, an assignment's instructions).
+// With lf, they're marked data-lf: in a bar of their own (the cover's, the idle one) they're on only while you're
+// typing in such a list (lineFmtState).
+const inlineFmt = (lf = false) => { const x = lf ? " data-lf" : ""; return `${tb("fmt", "bold", "Bold (Ctrl+B)", `data-v="bold"${x}`)}${tb("fmt", "italic", "Italic (Ctrl+I)", `data-v="italic"${x}`)}${tb("fmt", "underline", "Underline (Ctrl+U)", `data-v="underline"${x}`)}${tb("icode", "icode", "Inline code (Ctrl+E)", x)}${tb("hl", "hl", "Highlight (Ctrl+Shift+H)", x)}`; };
+const lineFmtButtons = () => `${inlineFmt(true)}${tb("math", "math", "Maths", "data-lf")}`;
+const fmtButtons = (comps, lf = false) => `${inlineFmt(lf)}<i></i>
   ${tb("fmt", "ul", "Bulleted list", 'data-v="insertUnorderedList"')}${tb("fmt", "ol", "Numbered list", 'data-v="insertOrderedList"')}<i></i>
-  ${tb("math", "math", "Maths")}${tb("code", "code", "Code block")}${tb("callout", "callout", "A box with an icon: info, a tip, a warning…")}<i></i>
+  ${tb("math", "math", "Maths", lf ? "data-lf" : "")}${tb("code", "code", "Code block")}${tb("callout", "callout", "A box with an icon: info, a tip, a warning…")}<i></i>
   <button type="button" class="tb-w" data-act="m-insert" data-comps="${comps ? 1 : 0}" title="Insert an answer box, a figure or an image">${pic("plus")}Insert${pic("caret")}</button>`;
 const TYPE_SHORT = { written: "Written", mc: "Multiple choice", tf: "True/false" };
 // ── The edit bar: under the top bar, it shows the tools for whatever is
@@ -3109,7 +3114,8 @@ function placeToolbar() {
       `<label class="tb-check"><input type="checkbox" data-cover="pointsTable"${model.cover.pointsTable ? " checked" : ""}> Points table</label>`,
       model.cover.pointsTable ? `<label class="tb-check cx-sub"><input type="checkbox" data-cover="scoreRow"${model.cover.scoreRow !== false ? " checked" : ""}> Score row</label>` : "",
       `<label class="tb-check"><input type="checkbox" data-cover="instructionsOn"${model.cover.instructionsOn !== false ? " checked" : ""}> Instructions</label>`,
-      `<label class="tb-check"><input type="checkbox" data-cover="goodLuck"${model.cover.goodLuck ? " checked" : ""}> “Good luck!”</label>`);
+      `<label class="tb-check"><input type="checkbox" data-cover="goodLuck"${model.cover.goodLuck ? " checked" : ""}> “Good luck!”</label>`,
+      `<i></i>${lineFmtButtons()}`);
     if (!f) right.push(tb("cover-off", "x", "Remove the cover page"));
   } else {
     const it = itemById(ui.sel); if (!it) return idleBar();
@@ -3135,6 +3141,7 @@ function placeToolbar() {
   const mk = (cls, html) => { const d = document.createElement("div"); d.className = `qstrip ${cls}`; d.setAttribute("contenteditable", "false"); d.innerHTML = html; return d; };
   // The tools stay in one bar above the page, whatever's selected; the bottom strip stays with its question.
   const bar = $("#qbar"); if (bar) bar.innerHTML = `${top.filter(Boolean).join("")}<span class="spacer"></span>${right.join("")}`;
+  lineFmtState();
   if (bot.length) { const b2 = mk("qs-bot", bot.filter(Boolean).join("")); host.append(b2); strips.push(b2); }
   const part = pbot.length && selEl();
   if (part && part !== host) { const b3 = mk("qs-bot qs-part", pbot.filter(Boolean).join("")); part.append(b3); strips.push(b3); }
@@ -3142,8 +3149,14 @@ function placeToolbar() {
 // Nothing selected (or a preview): the bar stays, its tools greyed out.
 function idleBar() {
   const bar = $("#qbar"); if (!bar) return;
-  bar.innerHTML = `${fmtButtons(true)}<span class="spacer"></span><span class="qbar-hint">${ui.output === "edit" ? "Click a question to edit it" : "A preview: switch to Edit to change it"}</span>`;
-  bar.querySelectorAll("button").forEach(b => { b.disabled = true; });
+  bar.innerHTML = `${fmtButtons(true, true)}<span class="spacer"></span><span class="qbar-hint">${ui.output === "edit" ? "Click a question to edit it" : "A preview: switch to Edit to change it"}</span>`;
+  bar.querySelectorAll("button:not([data-lf])").forEach(b => { b.disabled = true; });
+  lineFmtState();
+}
+// The bar's line-formatting buttons (data-lf): on while the text box they'd act on is a list of lines.
+function lineFmtState() {
+  const r = ui.output === "edit" && targetRich(false), on = !!(r && r.classList.contains("lines"));
+  $$("#qbar [data-lf]").forEach(b => { b.disabled = !on; });
 }
 const LAYOUT_NAME = { stack: "One under another", row: "In a row", cols2: "Two columns", cols3: "Three columns" };
 // The outline's row for what's selected, tinted.
@@ -3216,9 +3229,9 @@ const refreshSoon = () => { clearTimeout(derivedTimer); derivedTimer = setTimeou
 document.addEventListener("selectionchange", () => {
   const s = getSelection(); if (!s.rangeCount) return;
   const r = s.getRangeAt(0), host = r.startContainer.nodeType === 1 ? r.startContainer : r.startContainer.parentNode;
-  const rich = host && host.closest && host.closest(".ed.rich");
+  const rich = host && host.closest && host.closest(".ed.rich, .ed.lines");
   if (!rich) return;
-  activeRich = rich;
+  if (activeRich !== rich) { activeRich = rich; lineFmtState(); }
   if (host.closest(".mchip, .tikz, .code-h, .tbl-h")) return;   // the cursor is inside maths, a figure or a block's bar, not the text
   lastRange = r.cloneRange();
   const bar = $("#ctx");
@@ -3319,8 +3332,8 @@ stage.addEventListener("keydown", e => {
   }
   if (e.key === "Tab" && e.target.closest(".tikz-code, .code-code")) { e.preventDefault(); document.execCommand("insertText", false, e.target.closest(".code-code") ? "    " : "  "); return; }   // 4 spaces in code, 2 in TikZ
   if (e.key === "Tab" && ed.classList.contains("rich")) { e.preventDefault(); document.execCommand(e.shiftKey ? "outdent" : "indent"); }
-  if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === "e" && ed.classList.contains("rich")) { e.preventDefault(); inlineCode(); }
-  if ((e.ctrlKey || e.metaKey) && e.shiftKey && !e.altKey && e.key.toLowerCase() === "h" && ed.classList.contains("rich")) { e.preventDefault(); highlight(); }
+  if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === "e" && ed.matches(".rich, .lines")) { e.preventDefault(); inlineCode(); }
+  if ((e.ctrlKey || e.metaKey) && e.shiftKey && !e.altKey && e.key.toLowerCase() === "h" && ed.matches(".rich, .lines")) { e.preventDefault(); highlight(); }
 });
 stage.addEventListener("paste", e => {
   const ed = e.target.closest && e.target.closest(".ed"); if (!ed) return;
@@ -3341,7 +3354,7 @@ stage.addEventListener("beforeinput", e => {
     return;
   }
   const host = e.target.closest(".code-code, .tbl-h, .tikz-code, .texed-in, .m-src, input, textarea"); if (host) return;
-  const rich = e.target.closest(".ed.rich"); if (!rich || rich.classList.contains("ro") || !rich.isContentEditable) return;
+  const rich = e.target.closest(".ed.rich, .ed.lines"); if (!rich || rich.classList.contains("ro") || !rich.isContentEditable) return;
   const sel = getSelection(); if (!sel.rangeCount) return;
   e.preventDefault(); pushUndo(); clearTimeout(typingTimer); typingTimer = 0;
   const rg = sel.getRangeAt(0); rg.deleteContents();
@@ -3357,14 +3370,14 @@ stage.addEventListener("focusin", e => { const td = e.target.closest && e.target
   const el = td.closest(".tblk"); el._cur = [td.parentElement.rowIndex, td.cellIndex]; tblBar(el); });
 stage.addEventListener("mousedown", e => { if (e.target.closest(".tblk .tbl-h button, .cell-given")) e.preventDefault(); });   // the cell keeps the cursor
 stage.addEventListener("focusin", e => {
-  const ed = e.target.closest && e.target.closest(".ed.rich"); if (ed) activeRich = ed;
+  const ed = e.target.closest && e.target.closest(".ed.rich, .ed.lines"); if (ed && activeRich !== ed) { activeRich = ed; lineFmtState(); }
   // The selected block's own strips act on what's selected: focusing their controls doesn't select the block they sit in.
   const blk = e.target.closest && !e.target.closest(".qstrip") && e.target.closest("[data-sel]"); if (blk && $("#sheet").contains(blk)) select(blk.dataset.sel, blk.dataset.path || "");
   const fr = e.target.closest && e.target.closest("[data-fj]"); if (fr && ui.field !== +fr.dataset.fj) { ui.field = +fr.dataset.fj; placeToolbar(); }
 });
 
 // The text box a spot is in: a table cell, a box's title or text, or the question's text itself.
-const editHost = n => { const e = n.nodeType === 1 ? n : n.parentElement; return e.closest(".tblk td, .co-title, .co-body, .code-code, .ed.rich"); };
+const editHost = n => { const e = n.nodeType === 1 ? n : n.parentElement; return e.closest(".tblk td, .co-title, .co-body, .code-code, .ed.rich, .ed.lines"); };
 function placeInRich(el, node) {
   let r = lastRange && el.contains(lastRange.startContainer) ? lastRange : null;
   if (!r) { r = document.createRange(); r.selectNodeContents(el); r.collapse(false); }
@@ -3374,7 +3387,10 @@ function placeInRich(el, node) {
 const nodeFrom = html => { const t = document.createElement("template"); t.innerHTML = html.trim(); return t.content.firstChild; };
 // The text box the toolbar should act on: the one last typed in, if it's in the selected block.
 function targetRich(needComps) {
-  const blk = selEl(); if (!blk) return null;
+  const blk = selEl();
+  if (!needComps && activeRich && activeRich.classList.contains("lines") && activeRich.isConnected && activeRich.isContentEditable
+      && (blk ? blk.contains(activeRich) : !activeRich.closest("[data-sel]"))) return activeRich;
+  if (!blk) return null;
   const own = r => r && r.isContentEditable && blk.contains(r) && !$$(".pq-part.sub", blk).some(s => s.contains(r));
   if (activeRich && own(activeRich) && (!needComps || activeRich.hasAttribute("data-comps"))) return activeRich;
   return $$(needComps ? ".ed.rich[data-comps]" : ".ed.rich", blk).find(own) || null;
@@ -3495,7 +3511,7 @@ function startMath(chip) {
   closePops();
   chip.classList.add("editing");
   chip.innerHTML = `<span class="m-src" contenteditable="plaintext-only" spellcheck="false">${esc(chip.dataset.src)}</span><button type="button" class="m-disp" tabindex="-1" title="On its own line" aria-pressed="${chip.dataset.display === "1"}">${pic("display")}</button>`;
-  const src = $(".m-src", chip), rich = chip.closest(".ed.rich");
+  const src = $(".m-src", chip), rich = chip.closest(".ed.rich, .ed.lines");
   src.addEventListener("input", () => { chip.dataset.src = src.innerText.replace(/\n/g, " "); });   // then the text box syncs (the event bubbles)
   src.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === "Escape") { e.preventDefault(); e.stopPropagation(); finishMath(chip, true); } });
   src.addEventListener("blur", () => setTimeout(() => { if (!chip.contains(document.activeElement)) finishMath(chip); }, 0));
@@ -3510,7 +3526,7 @@ function startMath(chip) {
 }
 function finishMath(chip, keepCaret) {
   if (!chip.isConnected || !chip.classList.contains("editing")) return;
-  const rich = chip.closest(".ed.rich");
+  const rich = chip.closest(".ed.rich, .ed.lines");
   chip.classList.remove("editing");
   if (!chip.dataset.src.trim()) {
     if (!chip.dataset.typed) { chip.remove(); syncEd(rich); return; }

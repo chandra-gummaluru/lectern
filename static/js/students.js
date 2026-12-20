@@ -240,7 +240,7 @@ export async function studentsCard(ctx, c, t) {
   // A class list from Quercus (its gradebook export) or ACORN: students already on the list (by identifier) are updated.
   function importDialog() {
     const F = fieldsOf(book), custom = F.custom.filter(f => f.id !== "email");
-    modal(`<h2>Import a Class List</h2><p>A CSV from Quercus (its gradebook export) or ACORN. Students already on the list (by ${esc(F.idLabel.toLowerCase())}) are updated, not added twice.</p>
+    modal(`<h2>Import a Class List</h2><p>Any CSV (from Quercus, ACORN or a spreadsheet): pick which column is which, then what its sections are in Lectern. Students already on the list (by ${esc(F.idLabel.toLowerCase())}) are updated, not added twice.</p>
       <div id="im-src"><label class="lt-st-drop"><input type="file" accept=".csv,.tsv,.txt,text/csv" hidden><b>Choose a CSV file</b><span>or drop it here</span></label></div>
       <div id="im-map"></div>
       <p class="lt-err" id="im-err"></p>
@@ -254,33 +254,96 @@ export async function studentsCard(ctx, c, t) {
       function show(text, name) {
         const rows = parseCSV(text), H = (rows[0] || []).map(h => String(h).trim()), body = rows.slice(1).filter(r => !/points possible/i.test(r.join(" ")));
         if (!H.length) { m.querySelector("#im-err").textContent = `${name} looks empty.`; return; }
-        const cols = [
-          { k: "num", label: `${F.idLabel} (required)`, g: guess(H, [F.idLabel.toLowerCase(), ...NUM_COL, "utorid", "sis login id"]), need: true },
-          { k: "first", label: "First Name", g: guess(H, ["first name", "given name", /first/]) },
-          { k: "last", label: "Last Name", g: guess(H, ["last name", "surname", "family name", /last/]) },
-          { k: "name", label: "Or one name column (Last, First)", g: guess(H, ["student", "name", "full name", /^student name/]) },
+        const cell = (r, i) => (i >= 0 ? String(r[i] ?? "").trim() : "");
+        const eg = i => { const r = body.find(r => cell(r, i)); return r ? cell(r, i) : ""; };
+        // Fields: one column each. The identifier prefers a student number (SIS ID) to Quercus's own "Student ID".
+        const fields = [
+          { k: "num", label: `${F.idLabel} (required)`, g: guess(H, [F.idLabel.toLowerCase(), "student sis id", "sis user id", "sis id", ...NUM_COL, "utorid", "sis login id"]), need: true },
           { k: "email", label: "Email", g: guess(H, ["email", "e-mail", /e-?mail/]) },
-          { k: "g1", label: "Lecture section (e.g. LEC0101)", g: guess(H, ["lecture", "lecture section", "section", /^lec/, /lecture/, /section/]) },
-          { k: "g2", label: "Tutorial section (e.g. TUT0102)", g: guess(H, ["tutorial", "tutorial section", /^tut/, /tutorial/]) },
-          { k: "g3", label: "Lab section (e.g. PRA0101)", g: guess(H, ["lab", "lab section", "practical", /^pra/, /practical/, /\blab/]) },
           ...custom.map(f => ({ k: `f:${f.id}`, label: f.label, g: guess(H, [f.label.toLowerCase(), ...(/utorid/i.test(f.label) ? ["sis login id", "login id"] : /section/i.test(f.label) ? [/section/] : [])]) })),
         ];
-        const sel = (i, c) => `<select id="im-c${i}">${c.need ? "" : `<option value="-1">(none)</option>`}${H.map((h, k) => `<option value="${k}"${k === c.g ? " selected" : ""}>${esc(h || `Column ${k + 1}`)}</option>`).join("")}</select>`;
+        // Names: one column ("Last, First" or "First Last") or two.
+        const names = {
+          first: guess(H, ["first name", "given name", "preferred first name", /first/]),
+          last: guess(H, ["last name", "surname", "family name", /last/]),
+          one: guess(H, ["student name", "student", "name", "full name", /^student name/, /^name/]),
+        };
+        let mode = names.first >= 0 && names.last >= 0 ? "two" : names.one >= 0 ? "one" : "two";
+        // Sections: a column for each kind, then what each value in it is in Lectern (a section, a new one, or nothing).
+        const PRE = { lecture: ["LEC"], tutorial: ["TUT"], lab: ["PRA", "LAB"] };
+        const codesIn = v => [...String(v).matchAll(/\b(LEC|TUT|PRA|LAB)\s*-?\s*(\d{4})\b/gi)].map(x => ({ code: x[1].toUpperCase() + x[2], kind: Object.keys(PRE).find(k => PRE[k].includes(x[1].toUpperCase())) }));
+        const valuesIn = v => { if (!v) return []; const c = codesIn(v); return c.length > 1 ? c.map(x => x.code) : [v]; };   // "LEC0101, TUT0102" is two
+        const secCol = {};
+        const NAME_G = { lecture: ["lecture", "lecture section", /^lec/, /lecture/], tutorial: ["tutorial", "tutorial section", /^tut/, /tutorial/], lab: ["lab", "lab section", "practical", /^pra/, /practical/, /\blab/] };
+        SECTION_KINDS.forEach(([k]) => {
+          let i = guess(H, NAME_G[k]);
+          if (i < 0) i = H.findIndex((_, j) => body.some(r => codesIn(cell(r, j)).some(x => x.kind === k)));   // e.g. Quercus's "Section Name": LEC0101 on one row, TUT0102 on the next
+          if (i < 0 && k === "lecture") i = guess(H, ["section", "section name", /section/]);
+          secCol[k] = i;
+        });
+        const ofKind = k => sortSections(G.filter(g => sectionKind(g) === k));
+        const suggest = (k, v) => {
+          const c = codesIn(v), code = c.length === 1 ? c[0] : null, lv = v.toLowerCase();
+          const g = ofKind(k).find(g => { const n = String(g.name || "").trim(), ln = n.toLowerCase(); return ln === lv || (code && (ln === code.code.toLowerCase() || n.toUpperCase().split(/[^A-Z0-9]+/).includes(code.code))); });
+          if (g) return `g:${g.id}`;
+          if (code && code.kind !== k) return "skip";
+          return groupIds ? `new:${code ? code.code : v}` : "skip";
+        };
+        const pick = Object.fromEntries(SECTION_KINDS.map(([k]) => [k, new Map()]));
+        const choice = (k, v) => pick[k].get(v) ?? suggest(k, v);
+
+        const short = v => (v.length > 28 ? v.slice(0, 27) + "…" : v);
+        const sel = (id, i, need) => `<select id="${id}">${need ? "" : `<option value="-1"${i < 0 ? " selected" : ""}>(none)</option>`}${H.map((h, k) => { const e = eg(k); return `<option value="${k}"${k === i ? " selected" : ""}>${esc(h || `Column ${k + 1}`)}${e ? ` (e.g. ${esc(short(e))})` : ""}</option>`; }).join("")}</select>`;
+        m.classList.add("lt-modal-wide");
         src.innerHTML = `<p class="lt-st-file"><b>${esc(name)}</b> · ${body.length} row${body.length === 1 ? "" : "s"}</p>`;
         const map = m.querySelector("#im-map");
-        map.innerHTML = `<div class="lt-form lt-st-map">${cols.map((c, i) => `<label>${esc(c.label)}${sel(i, c)}</label>`).join("")}</div>
+        map.innerHTML = `<h3 class="lt-st-h">Columns</h3>
+          <div class="lt-form lt-st-map">${fields.map((c, i) => `<label>${esc(c.label)}${sel(`im-f${i}`, c.g, c.need)}</label>`).join("")}</div>
+          <h3 class="lt-st-h">Names</h3>
+          <span class="lt-seg lt-seg-sm" role="radiogroup" aria-label="Names are in">${[["one", "One column"], ["two", "First and last apart"]].map(([v, n]) => `<button type="button" role="radio" data-nm="${v}">${n}</button>`).join("")}</span>
+          <div class="lt-form lt-st-map lt-st-names" id="im-names"></div>
+          <h3 class="lt-st-h">Sections</h3>
+          <p class="lt-st-hint">The column with each kind of section, then which of the course's sections each value is.${groupIds ? " New ones are added to the course's sections." : ""}</p>
+          <div id="im-secs" class="lt-form lt-st-secmap"></div>
           <p class="lt-part-text lt-st-sum" id="im-sum"></p><div id="im-more"></div>`;
+        const drawNames = () => {
+          map.querySelectorAll("[data-nm]").forEach(b => { const on = b.dataset.nm === mode; b.setAttribute("aria-pressed", on); b.setAttribute("aria-checked", on); });
+          map.querySelector("#im-names").innerHTML = mode === "one"
+            ? `<label>Name ("Last, First" or "First Last")${sel("im-n-one", names.one)}</label>`
+            : `<label>First Name${sel("im-n-first", names.first)}</label><label>Last Name${sel("im-n-last", names.last)}</label>`;
+        };
+        const drawSecs = () => {
+          const numCol = +map.querySelector("#im-f0").value;
+          map.querySelector("#im-secs").innerHTML = SECTION_KINDS.map(([k, kn]) => {
+            const count = new Map();
+            if (secCol[k] >= 0) body.forEach(r => valuesIn(cell(r, secCol[k])).forEach(v => { if (!count.has(v)) count.set(v, new Set()); count.get(v).add(cleanNum(cell(r, numCol)) || r.join()); }));
+            const other = v => { const c = codesIn(v); return c.length === 1 && c[0].kind !== k ? 1 : 0; };   // the other kinds' codes (left out) last
+            const vals = [...count].sort((a, b) => other(a[0]) - other(b[0]) || a[0].localeCompare(b[0], undefined, { numeric: true }));
+            const opts = (v, cur) => {
+              const have = ofKind(k), nn = (codesIn(v).length === 1 ? codesIn(v)[0].code : v);
+              return `${have.map(g => `<option value="g:${esc(g.id)}"${cur === `g:${g.id}` ? " selected" : ""}>${esc(g.name || "Untitled section")}</option>`).join("")}${groupIds && !have.some(g => String(g.name || "").toLowerCase() === nn.toLowerCase()) ? `<option value="new:${esc(nn)}"${cur === `new:${nn}` ? " selected" : ""}>New: ${esc(nn)}</option>` : ""}<option value="skip"${cur === "skip" ? " selected" : ""}>Leave out</option>`;
+            };
+            return `<div class="lt-st-sec"><label>${esc(SECTION_NAME[k])} column${sel(`im-s-${k}`, secCol[k])}</label>
+              ${vals.length ? `<div class="lt-st-vals">${vals.map(([v, who]) => `<span class="lt-st-v"><b title="${esc(v)}">${esc(short(v))}</b><small>${who.size} student${who.size === 1 ? "" : "s"}</small></span><span class="lt-st-to" aria-hidden="true">→</span><select data-sk="${k}" data-sv="${esc(v)}" aria-label="${esc(`${kn} section for ${v}`)}">${opts(v, choice(k, v))}</select>`).join("")}</div>` : ""}</div>`;
+          }).join("");
+        };
         const people = () => {
-          const ix = cols.map((c, i) => +map.querySelector(`#im-c${i}`).value), at = (r, k) => { const i = ix[cols.findIndex(c => c.k === k)]; return i >= 0 ? String(r[i] ?? "").trim() : ""; };
-          const seen = new Map();
+          const ix = fields.map((c, i) => +map.querySelector(`#im-f${i}`).value);
+          const seen = new Map();   // a student on several rows (one per section) is one student with all of them
           body.forEach(r => {
-            const num = cleanNum(at(r, "num")); if (!num) return;
-            let first = at(r, "first"), last = at(r, "last");
-            if (!first && !last && at(r, "name")) { const n = at(r, "name"); if (n.includes(",")) [last, first] = n.split(",").map(x => x.trim()); else { const w = n.split(/\s+/); last = w.length > 1 ? w.pop() : w[0]; first = w.join(" "); } }
-            const f = {}; const e = at(r, "email").toLowerCase(); if (e) f.email = e;
-            custom.forEach(x => { const v = at(r, `f:${x.id}`); if (v) f[x.id] = v; });
-            const gn = [["g1", "lecture"], ["g2", "tutorial"], ["g3", "lab"]].flatMap(([k, kind]) => at(r, k).split(/[,;\s]+/).map(v => v.trim()).filter(Boolean).map(name => ({ name, kind })));
-            seen.set(num, { num, first, last, f, gn });
+            const num = cleanNum(cell(r, ix[0])); if (!num) return;
+            const p = seen.get(num) || { num, first: "", last: "", f: {}, secs: [] };
+            if (!p.first && !p.last) {
+              if (mode === "two") { p.first = cell(r, names.first); p.last = cell(r, names.last); }
+              else {
+                const n = cell(r, names.one), c0 = n.indexOf(",");
+                if (c0 >= 0) { p.last = n.slice(0, c0).trim(); p.first = n.slice(c0 + 1).trim(); }
+                else if (n) { const w = n.split(/\s+/); p.last = w.length > 1 ? w.pop() : w[0]; p.first = w.length ? w.join(" ") : ""; if (p.first === p.last) p.first = ""; }
+              }
+            }
+            fields.slice(1).forEach((c, j) => { const v = cell(r, ix[j + 1]); if (!v) return; const id = c.k === "email" ? "email" : c.k.slice(2); if (!p.f[id]) p.f[id] = c.k === "email" ? v.toLowerCase() : v; });
+            SECTION_KINDS.forEach(([k]) => valuesIn(cell(r, secCol[k])).forEach(v => { const ch = choice(k, v); if (ch !== "skip" && !p.secs.some(s => s.k === k && s.ch === ch)) p.secs.push({ k, ch }); }));
+            seen.set(num, p);
           });
           return [...seen.values()];
         };
@@ -288,20 +351,38 @@ export async function studentsCard(ctx, c, t) {
         const sum = () => {
           const P = people(), H2 = have(), upd = P.filter(p => H2.has(p.num)).length, bad = P.filter(p => emailProblem(p.f.email || emailOf(H2.get(p.num) || {}), F.emailDomain));
           const gone = list().filter(s => !s.dropped && !P.some(p => p.num === s.num));
-          m.querySelector("#im-sum").innerHTML = `${P.length - upd} new student${P.length - upd === 1 ? "" : "s"}, ${upd} already on the list.${bad.length ? ` <b>${bad.length} ${bad.length === 1 ? "has" : "have"} no ${F.emailDomain ? `@${esc(F.emailDomain)} ` : ""}email</b>, so ${bad.length === 1 ? "they" : "they"} can't sign in until it's set.` : ""}`;
+          const news = new Set(P.flatMap(p => p.secs.filter(s => s.ch.startsWith("new:")).map(s => s.ch.toLowerCase())));
+          const two = P.filter(p => SECTION_KINDS.some(([k]) => p.secs.filter(s => s.k === k).length > 1)).length;
+          const noName = P.length && P.every(p => !p.first && !p.last);
+          m.querySelector("#im-sum").innerHTML = `${P.length - upd} new student${P.length - upd === 1 ? "" : "s"}, ${upd} already on the list.`
+            + (news.size ? ` Adds ${news.size} section${news.size === 1 ? "" : "s"}.` : "")
+            + (bad.length ? ` <b>${bad.length} ${bad.length === 1 ? "has" : "have"} no ${F.emailDomain ? `@${esc(F.emailDomain)} ` : ""}email</b>, so they can't sign in until it's set.` : "")
+            + (two ? ` <b>${two} ${two === 1 ? "is" : "are"} in two sections of one kind</b>; each keeps the last.` : "")
+            + (noName ? ` <b>No names</b>: pick the name column${mode === "two" ? "s" : ""}.` : "");
           m.querySelector("#im-more").innerHTML = `${gone.length && P.length ? `<label class="lt-check"><input type="checkbox" id="im-drop"> Drop the ${gone.length} student${gone.length === 1 ? "" : "s"} not in this file</label>` : ""}
             ${info.email && P.length > upd ? `<label class="lt-check"><input type="checkbox" id="im-invite"> Email the new students the course page's link</label>` : ""}`;
           m.querySelector("[data-ok]").disabled = !P.length;
         };
-        map.addEventListener("change", e => { if (e.target.tagName === "SELECT") sum(); });
-        sum();
+        map.querySelectorAll("[data-nm]").forEach(b => { b.onclick = () => { mode = b.dataset.nm; drawNames(); sum(); }; });
+        map.addEventListener("change", e => {
+          const t = e.target; if (t.tagName !== "SELECT") return;
+          if (t.id === "im-n-one") names.one = +t.value;
+          else if (t.id === "im-n-first") names.first = +t.value;
+          else if (t.id === "im-n-last") names.last = +t.value;
+          else if (t.id.startsWith("im-s-")) { secCol[t.id.slice(5)] = +t.value; drawSecs(); }
+          else if (t.dataset.sk) pick[t.dataset.sk].set(t.dataset.sv, t.value);
+          else if (t.id === "im-f0") drawSecs();
+          sum();
+        });
+        drawNames(); drawSecs(); sum();
         m.querySelector("[data-ok]").onclick = async () => {
           const P = people(), drop = m.querySelector("#im-drop") && m.querySelector("#im-drop").checked, invite = m.querySelector("#im-invite") && m.querySelector("#im-invite").checked;
           m.querySelector("[data-ok]").disabled = true;
           let ids = new Map();
-          if (groupIds && P.some(p => p.gn.length)) { try { ids = await groupIds(P.flatMap(p => p.gn)); } catch (e) { m.querySelector("#im-err").textContent = `Couldn't make the sections. ${e.message}`; m.querySelector("[data-ok]").disabled = false; return; } }
+          const news = P.flatMap(p => p.secs.filter(s => s.ch.startsWith("new:")).map(s => ({ name: s.ch.slice(4), kind: s.k })));
+          if (groupIds && news.length) { try { ids = await groupIds(news); } catch (e) { m.querySelector("#im-err").textContent = `Couldn't make the sections. ${e.message}`; m.querySelector("[data-ok]").disabled = false; return; } }
           if (ids.size) G = await groups().catch(() => G);
-          P.forEach(p => { p.groups = oneOfEach(p.gn.map(n => ids.get(n.name.toLowerCase())).filter(Boolean), G); });
+          P.forEach(p => { p.groups = oneOfEach(p.secs.map(s => (s.ch.startsWith("g:") ? s.ch.slice(2) : ids.get(s.ch.slice(4).toLowerCase()))).filter(Boolean), G); });
           const r = await run(b => {
             const fresh = [], dropped = [];
             P.forEach(p => {

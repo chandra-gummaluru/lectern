@@ -557,7 +557,17 @@ blockquote.lt-req-body { padding: 10px 14px; border-radius: 8px; background: var
 .lt-st-file { margin: 6px 0 12px; font-size: 13.5px; }
 .lt-st-map { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; }
 .lt-st-sum { padding: 0 !important; margin-top: 12px !important; }
-@media (max-width: 640px) { .lt-st-grid, .lt-st-map, .lt-four { grid-template-columns: 1fr; } }
+.lt-st-h { margin: 16px 0 8px; font: 600 12px var(--font-ui); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-2); }
+.lt-st-names { margin-top: 10px; }
+.lt-st-hint { margin: 0 0 10px; font-size: 13px; color: var(--ink-2); }
+.lt-st-secmap { margin-top: 0; gap: 16px; }
+.lt-st-sec > label { max-width: calc(50% - 6px); }
+.lt-st-vals { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1.2fr); align-items: center; gap: 6px 10px; margin: 8px 0 0 14px; padding-left: 12px; border-left: 2px solid var(--line); }
+.lt-st-v { display: flex; align-items: baseline; gap: 8px; min-width: 0; font-size: 13.5px; }
+.lt-st-v b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lt-st-v small { color: var(--ink-3, var(--ink-2)); white-space: nowrap; }
+.lt-st-to { color: var(--ink-2); }
+@media (max-width: 640px) { .lt-st-grid, .lt-st-map, .lt-four { grid-template-columns: 1fr; } .lt-st-sec > label { max-width: none; } }
 #lt-students .lt-part-text code { font: 12.5px var(--font-mono); }
 .lt-st-bar .lt-st-count { padding: 0 !important; }
 

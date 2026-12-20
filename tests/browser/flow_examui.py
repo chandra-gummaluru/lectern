@@ -41,7 +41,7 @@ def main():
         assert views.first.get_attribute("aria-pressed") == "true"
         for sel in (".tb", "#ctx", ".dock", ".float-in button", ".blk-ctl"):
             assert not shown(sel), f"{sel} isn't shown"
-        assert page.evaluate("[...document.querySelectorAll(\"[data-lt-tool='exams'] .eb-side > .sd-sec b\")].map(b => b.textContent)") == ["Exam Settings", "Outline"]
+        assert page.evaluate("[...document.querySelectorAll(\"[data-lt-tool='exams'] .eb-side > .sd-sec b\")].map(b => b.textContent)") == ["Exam Settings", "Outline", "Files"]
         rows = page.locator(X + "#sd-outline .ol-row")
         items = exam()["items"]
         assert rows.count() == len(items) + 1 and rows.first.inner_text().strip() == "Cover Page", rows.count()

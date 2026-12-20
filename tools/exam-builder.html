@@ -1232,6 +1232,30 @@ button.ic.trash:hover:not(:disabled), button.ic.x:hover:not(:disabled), button.c
 .sd-body .sd-unit input { flex: 1; min-width: 0; height: 32px; padding: 0 0 0 9px; border: 0; border-radius: 8px 0 0 8px; background: transparent; box-shadow: none; }
 .sd-unit > span { padding: 0 10px 0 6px; font-size: 13px; color: var(--ink-3); }
 .sd-f .sd-help { margin: 0; }
+/* Files: the exam's figures/ folder, a row per image (a preview, the name, where it's used, its actions). */
+.sd-files { position: relative; }
+.sd-files.drop::after { content: "Drop to upload"; position: absolute; inset: 6px; display: grid; place-items: center; border: 2px dashed var(--accent); border-radius: 10px; background: var(--accent-bg); color: var(--ink); font: 600 13.5px var(--font-ui); pointer-events: none; }
+.fl-list { margin: 0 0 12px; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.fl-list:empty { display: none; }
+.fl-row { display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 10px; border-top: 1px solid var(--line); }
+.fl-row:first-child { border-top: 0; }
+.fl-pic { flex: none; display: grid; place-items: center; width: 40px; height: 40px; overflow: hidden; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--ink-3); }
+.fl-pic img { width: 100%; height: 100%; object-fit: contain; background: #fff; }
+.fl-pic svg { width: 18px; height: 18px; }
+.fl-pic b { font: 700 10px var(--font-ui); letter-spacing: .04em; }
+.fl-txt { flex: 1; min-width: 0; display: grid; gap: 1px; }
+.fl-txt b { font: 600 13px var(--font-ui); color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fl-txt small { font-size: 12px; line-height: 1.35; color: var(--ink-3); overflow-wrap: anywhere; }
+.fl-txt small.wait { color: var(--ink-2); }
+.fl-acts { flex: none; display: flex; gap: 2px; }
+.fl-acts button { display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 1px solid transparent; border-radius: 6px; background: transparent; color: var(--ink-2); cursor: pointer; }
+.fl-acts button:hover { background: var(--accent-bg); border-color: var(--accent); color: var(--ink); }
+.fl-acts button svg { width: 15px; height: 15px; }
+.fl-acts .fl-keep { width: auto; padding: 0 9px; font: 600 12.5px var(--font-ui); border-color: var(--line); }
+.fl-row.gone .fl-pic, .fl-row.gone .fl-txt b { opacity: .45; }
+.fl-row.gone .fl-txt b { text-decoration: line-through; }
+.fl-msg { margin: 0 0 12px; font-size: 12.5px; color: var(--ink-3); }
+.fl-msg.err { color: var(--danger); }
 /* LaTeX boxes: no resize handle; they grow with what's in them (fitCode), and long lines scroll rather than break. */
 .sd-body .sd-code { min-height: 34px; padding: 7px 9px; font-size: 12.5px; line-height: 1.45; resize: none; overflow-y: hidden; white-space: pre; overflow-x: auto; scrollbar-width: thin; }
 .sd-two select { width: 100% !important; }
@@ -2627,8 +2651,8 @@ function settingsHTML() {
     <label class="sd-f"><span class="sd-l">Extra preamble</span><textarea class="sp-code sd-code" rows="${Math.min(14, String(S.preamble || "").split("\n").length)}" wrap="off" spellcheck="false" data-set="preamble" placeholder="e.g. \\usepackage{circuitikz}">${esc(S.preamble)}</textarea></label>
     <label class="sd-f"><span class="sd-l">Macros</span><textarea class="sp-code sd-code" rows="${Math.min(14, String(S.macros || "").split("\n").length)}" wrap="off" spellcheck="false" data-set="macros" placeholder="\\newcommand lines, also used on the page">${esc(S.macros)}</textarea></label>
     <h3 class="sd-h">The File</h3>
-    <p class="sd-help">Replace this script with an exam.json from your computer. Save to keep it; Undo brings back what was here.</p>
-    <button type="button" class="sd-up" data-act="up-json">${svg("upload")}Upload JSON</button><input type="file" id="sd-json" accept=".json,application/json" hidden>`;
+    <p class="sd-help">Replace this script with an exam.json, or a .zip of an exam's folder (its exam.json and figures), from your computer. Save to keep it; Undo brings back the script.</p>
+    <button type="button" class="sd-up" data-act="up-json">${svg("upload")}Upload JSON or ZIP</button><input type="file" id="sd-json" accept=".json,.zip,application/json,application/zip" hidden>`;
 }
 function drawSide() {
   const el = $("#side"); if (!el) return;
@@ -2638,7 +2662,9 @@ function drawSide() {
   el.innerHTML = `<div class="sd-head" id="sd-head">${sideHeadHTML()}</div>
     <div class="sd-views"><div class="sd-tog" role="group" aria-label="Edit, or preview a PDF">${views.map(([v, l, t]) => `<button type="button" data-act="view" data-v="${v}" aria-pressed="${ui.output === v}" title="${esc(t)}">${l}</button>`).join("")}</div></div>
     ${sec("settings", "Exam Settings", `${esc(KINDS[lay])}${lay === "handout" ? "" : ` · ${N} version${N === 1 ? "" : "s"}`}`, settingsHTML())}
-    ${sec("outline", "Outline", "", `<div id="sd-outline">${outlineHTML()}</div>`, "sd-ometa")}`;
+    ${sec("outline", "Outline", "", `<div id="sd-outline">${outlineHTML()}</div>`, "sd-ometa")}
+    ${sec("files", "Files", filesMeta(), filesHTML(), "sd-fmeta")}`;
+  if (O.files) loadFiles();
   $$(".sd-code", el).forEach(t => { if (codeSizer) codeSizer.observe(t); fitCode(t); });
   sideDerived();
 }
@@ -3701,14 +3727,59 @@ stage.addEventListener("change", e => {
 
 });
 
-// Exam Settings › Upload JSON: an exam.json replaces the open script (still this evaluation's). Anything else
-// changes nothing: it only says so.
-function uploadJSON(file) {
-  const bad = () => toast(`Couldn't use ${file.name}: it isn't an exam.json made with the Exam Builder. Nothing was changed.`);
-  const r = new FileReader();
-  r.onload = () => {
+// Exam Settings › Upload JSON or ZIP: an exam.json replaces the open script (still this evaluation's). A .zip of an
+// exam's folder (as Lectern's Export has them, or a folder zipped on your computer) does the same with its exam.json,
+// and its figures/ go into Files, to upload when you save. Anything else changes nothing: it only says so.
+async function uploadJSON(file) {
+  if (/\.zip$/i.test(file.name) || file.type === "application/zip") return uploadZip(file);
+  let text; try { text = await file.text(); } catch (_) { return toast(`Couldn't read ${file.name}. Nothing was changed.`); }
+  useExamText(text, file.name);
+}
+async function uploadZip(file) {
+  const bad = why => toast(`Couldn't use ${file.name}: ${why} Nothing was changed.`);
+  let entries; try { entries = await readZip(file); } catch (_) { return bad("it isn't a .zip this can read."); }
+  entries = entries.filter(e => !e.name.endsWith("/") && !/(^|\/)(__MACOSX|\.)/.test(e.name));
+  const json = entries.filter(e => e.name.split("/").pop() === "exam.json").sort((a, b) => a.name.split("/").length - b.name.split("/").length)[0];
+  if (!json) return bad("there's no exam.json in it.");
+  const pre = json.name.slice(0, -"exam.json".length), figs = entries.filter(e => e.name.startsWith(pre + "figures/"));
+  let text; try { text = new TextDecoder().decode(await json.read()); } catch (_) { return bad("its exam.json couldn't be read."); }
+  const files = [];
+  for (const e of figs) {
+    const rel = e.name.slice(pre.length), f = new File([await e.read()], rel.split("/").pop());
+    if (FIG_EXT.includes(figExt(rel)) && f.size <= MAX_FILE) files.push([rel, f]);
+  }
+  if (!useExamText(text, file.name, files.length)) return;
+  const dir = examDir();
+  if (dir) files.forEach(([rel, f]) => { const p = `${dir}/${rel}`; pending.set(p, f); objectURLs.delete(p); removed.delete(rel); });
+  filesChanged(); render({ keepSide: true });
+}
+// The entries of a .zip (stored or deflated, not ZIP64), each with read() for its bytes.
+async function readZip(file) {
+  const buf = new Uint8Array(await file.arrayBuffer()), dv = new DataView(buf.buffer);
+  let e = buf.length - 22; while (e >= 0 && dv.getUint32(e, true) !== 0x06054b50) e--;
+  if (e < 0) throw new Error("no zip");
+  const out = [], n = dv.getUint16(e + 10, true); let at = dv.getUint32(e + 16, true);
+  for (let k = 0; k < n; k++) {
+    if (dv.getUint32(at, true) !== 0x02014b50) throw new Error("bad zip");
+    const method = dv.getUint16(at + 10, true), size = dv.getUint32(at + 20, true), nl = dv.getUint16(at + 28, true);
+    const xl = dv.getUint16(at + 30, true), cl = dv.getUint16(at + 32, true), off = dv.getUint32(at + 42, true);
+    const name = new TextDecoder().decode(buf.subarray(at + 46, at + 46 + nl)).replace(/\\/g, "/");
+    out.push({ name, read: async () => {
+      const start = off + 30 + dv.getUint16(off + 26, true) + dv.getUint16(off + 28, true), data = buf.slice(start, start + size);
+      if (method === 0) return data;
+      if (method !== 8) throw new Error("unsupported");
+      return new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer());
+    } });
+    at += 46 + nl + xl + cl;
+  }
+  return out;
+}
+// An exam.json's text: it replaces the script if it's one the builder made. Says what happened; true if it did.
+function useExamText(text, name, images = 0) {
+  const bad = () => { toast(`Couldn't use ${name}: it isn't ${/\.zip$/i.test(name) ? "an exam folder" : "an exam.json"} made with the Exam Builder. Nothing was changed.`); return false; };
+  {
     let data = null, exam = null;
-    try { data = JSON.parse(String(r.result)); } catch (_) { return bad(); }
+    try { data = JSON.parse(String(text)); } catch (_) { return bad(); }
     if (!data || typeof data !== "object" || Array.isArray(data) || !/^exam-builder\/[123]$/.test(data.format || "")
       || (data.items != null && !Array.isArray(data.items)) || (data.settings != null && typeof data.settings !== "object")) return bad();
     const keep = model;
@@ -3718,10 +3789,9 @@ function uploadJSON(file) {
     model = exam; model.settings.link = link || "";
     ui.sel = null; ui.path = ""; ui.version = 0;
     unsaved = true; render();
-    toast(`Uploaded ${file.name}. Save to keep it.`, true);
-  };
-  r.onerror = () => toast(`Couldn't read ${file.name}. Nothing was changed.`);
-  r.readAsText(file);
+    toast(`Uploaded ${name}${images ? `: the script and ${images} image${images === 1 ? "" : "s"}` : ""}. Save to keep ${images ? "them" : "it"}.`, true);
+    return true;
+  }
 }
 
 $(".tb").addEventListener("click", e => { const b = e.target.closest("[data-act]"); if (b) act(b, e); });
@@ -3752,6 +3822,7 @@ function act(b, e) {
       select(b.dataset.v, ""); const el = selEl(); if (el) el.scrollIntoView({ block: "center", behavior: "smooth" }); return;
     }
     case "up-json": { const i = $("#sd-json"); if (i) i.click(); return; }
+    case "fl-up": case "fl-ins": case "fl-rep": case "fl-rm": case "fl-keep": return fileAct(a, b.dataset.v);
     case "cover-toggle": if (model.cover.on) { ui.sel = ui.sel === "cover" ? null : ui.sel; return change(() => { model.cover.on = false; }); } ui.sel = "cover"; return change(() => { model.cover.on = true; });
     case "gear": if (ui.output === "settings") ui.output = ui.lastOut || "edit"; else { ui.lastOut = ui.output; ui.output = "settings"; } window.scrollTo(0, 0); return render();
     case "zoom": return zoomStep(b.dataset.v);
@@ -4030,7 +4101,7 @@ async function figurePicker(onPick) {
   const m = modal(`<h2>Insert an image</h2>
     <p class="muted" id="fp-load">Reading ${esc(dir)}…</p><div id="fp-body"></div>
     <div class="fp-up"><h3>Upload from your computer</h3>
-      <div class="row" style="justify-content:flex-start;margin-top:0"><button type="button" class="primary" id="fp-choose">Choose image…</button><input type="file" id="fp-file" accept="image/*,.pdf,.eps" hidden></div>
+      <div class="row" style="justify-content:flex-start;margin-top:0"><button type="button" class="primary" id="fp-choose">Choose image…</button><input type="file" id="fp-file" accept="${FIG_ACCEPT}" hidden></div>
       <p class="muted" style="margin:6px 0 0">It goes into <code>figures/</code> and is uploaded when you save.</p></div>
     <p class="err" id="fp-err"></p>
     <div class="row"><button type="button" id="fp-close">Cancel</button></div>`);
@@ -4038,6 +4109,7 @@ async function figurePicker(onPick) {
   let files = [];
   try { files = (await storeTree()).tree.filter(t => t.type === "blob" && t.path.startsWith(dir + "/")).map(t => ({ path: t.path, size: t.size })); }
   catch (e) { if (e.status !== 404) $("#fp-err", m).textContent = e.message; }
+  files = files.filter(f => !removed.has(f.path.slice(examDir().length + 1)));
   [...pending].forEach(([p, f]) => { if (p.startsWith(dir + "/") && !files.some(x => x.path === p)) files.push({ path: p, size: f.size, waiting: true }); });
   files.sort((a, b) => a.path.localeCompare(b.path, undefined, { numeric: true }));
   const pickRel = p => { closeModal(); onPick(p.slice(examDir().length + 1)); };
@@ -4047,13 +4119,176 @@ async function figurePicker(onPick) {
   $("#fp-choose", m).onclick = () => $("#fp-file", m).click();
   $("#fp-file", m).onchange = () => {
     const f = $("#fp-file", m).files[0]; if (!f) return;
-    if (f.size > MAX_FILE) { $("#fp-err", m).textContent = `${f.name} is ${fmtSize(f.size)}. Lectern takes files up to ${fmtSize(MAX_FILE)}.`; return; }
-    const p = `${dir}/${f.name.replace(/\s+/g, "-")}`;
-    pending.set(p, f); objectURLs.delete(p);
+    const bad = figProblem(f); if (bad) { $("#fp-err", m).textContent = bad; return; }
+    const p = `${dir}/${figName(f.name)}`;
+    pending.set(p, f); objectURLs.delete(p); removed.delete(p.slice(examDir().length + 1)); filesChanged();
     pickRel(p);
     toast(`${f.name} will be uploaded when you save.`);
   };
 }
+
+// ── Files: the exam's figures/ folder in the side panel ──────────────
+// A row per image: a preview, its name, where it's used, and Insert (at the cursor), Replace (a new file under the
+// same name, so every use gets it) and Remove. Nothing changes in Lectern until Save: uploads wait in `pending`,
+// removals in `removed` (names like "figures/a.png"). Images dropped on the panel upload; dropped on a question's
+// text they go in where they're dropped.
+const FIG_EXT = ["png", "jpg", "jpeg", "pdf", "eps"];   // what pdflatex's \includegraphics takes
+const FIG_ACCEPT = FIG_EXT.map(x => "." + x).join(",");
+const removed = new Set();
+const figExt = name => (name.match(/\.([^.\/]+)$/) || [])[1]?.toLowerCase() || "";
+const figName = name => name.trim().replace(/\s+/g, "-").replace(/[^\w.\-]/g, "");
+const figProblem = f => !FIG_EXT.includes(figExt(f.name)) ? `${f.name}: LaTeX takes PNG, JPG, PDF or EPS images.`
+  : f.size > MAX_FILE ? `${f.name} is ${fmtSize(f.size)}. Lectern takes files up to ${fmtSize(MAX_FILE)}.` : "";
+const waitingUploads = () => { const dir = examDir(); return [...pending].filter(([p]) => dir && p.startsWith(dir + "/") && !removed.has(p.slice(dir.length + 1))); };
+// The saved files, read once per exam folder (and again after a save).
+const FILES = { dir: null, list: null, err: "", loading: false };
+const thumbs = new Map();   // a saved file's path → its picture's URL ("" while it's read, null if it couldn't be)
+function resetFiles() { FILES.dir = null; FILES.list = null; FILES.err = ""; thumbs.forEach(u => u && URL.revokeObjectURL(u)); thumbs.clear(); }
+async function loadFiles() {
+  const dir = examDir();
+  if (!dir || FILES.loading || (FILES.dir === dir && FILES.list)) return;
+  FILES.loading = true; FILES.dir = dir; FILES.err = "";
+  const from = stored.copyFrom;   // a copy not saved yet: its figures are still the original's
+  try {
+    const tree = (await storeTree()).tree;
+    const pick = d => tree.filter(t => t.type === "blob" && t.path.startsWith(`${d}/figures/`)).map(t => ({ rel: t.path.slice(d.length + 1), path: t.path, size: t.size }));
+    const list = pick(dir); if (from) pick(from).forEach(f => { if (!list.some(x => x.rel === f.rel)) list.push(f); });
+    if (FILES.dir === dir) FILES.list = list;
+  } catch (e) { if (FILES.dir === dir) { FILES.list = []; if (e.status !== 404) FILES.err = e.message; } }
+  FILES.loading = false;
+  filesChanged();
+}
+// Every file to show: saved ones, then waiting uploads (an upload under a saved name is that file, replaced).
+function fileRows() {
+  const dir = examDir(), rows = (FILES.dir === dir && FILES.list || []).map(f => ({ ...f }));
+  [...pending].filter(([p]) => dir && p.startsWith(dir + "/")).forEach(([p, f]) => {
+    const rel = p.slice(dir.length + 1), r = rows.find(x => x.rel === rel);
+    if (r) Object.assign(r, { size: f.size, waiting: "replaced" }); else rows.push({ rel, path: p, size: f.size, waiting: "new" });
+  });
+  rows.forEach(r => { r.gone = removed.has(r.rel); });
+  return rows.sort((a, b) => a.rel.localeCompare(b.rel, undefined, { numeric: true }));
+}
+// Where a file is used: "Q3", a content page's title, "the cover", "the preamble".
+function usesOf(rel) {
+  const has = x => JSON.stringify(x || "").includes(rel), nums = numbering(), out = [];
+  model.items.forEach((it, i) => { if (has(it)) out.push(isQ(it) ? `Q${nums[i]}` : plainOf(it.title) || levelName(it)); });
+  if (has(model.cover)) out.push("the cover");
+  if (has([model.settings.preamble, model.settings.macros, model.settings.instructions])) out.push(has(model.settings.instructions) ? "the instructions" : "the preamble");
+  return out;
+}
+const filesMeta = () => { const n = fileRows().filter(r => !r.gone).length; return n ? `${n} image${n === 1 ? "" : "s"}` : ""; };
+function fileRowHTML(r) {
+  const name = r.rel.split("/").pop(), ext = figExt(name), raster = ["png", "jpg", "jpeg"].includes(ext);
+  const url = r.waiting ? imageURL(r.rel) : thumbs.get(r.path);
+  const picH = raster && url ? `<img src="${esc(url)}" alt="">` : raster ? svg("image") : `<b>${esc(ext.toUpperCase())}</b>`;
+  const used = usesOf(r.rel);
+  const line = r.gone ? (used.length ? `Removed when you save · still used in ${used.join(", ")}` : "Removed when you save")
+    : [r.waiting === "new" ? "Uploads when you save" : r.waiting === "replaced" ? "Replaced when you save" : "", fmtSize(r.size || 0), used.length ? `Used in ${used.join(", ")}` : "Not used"].filter(Boolean).join(" · ");
+  const acts = r.gone ? `<button type="button" class="fl-keep" data-act="fl-keep" data-v="${esc(r.rel)}">Keep</button>`
+    : `<button type="button" data-act="fl-ins" data-v="${esc(r.rel)}" title="Insert where the cursor is, in a question's text" aria-label="Insert ${esc(name)}">${pic("plus")}</button>`
+    + `<button type="button" data-act="fl-rep" data-v="${esc(r.rel)}" title="Replace with a new file, under the same name" aria-label="Replace ${esc(name)}">${svg("upload")}</button>`
+    + `<button type="button" data-act="fl-rm" data-v="${esc(r.rel)}" title="Remove from the exam's folder" aria-label="Remove ${esc(name)}">${svg("trash")}</button>`;
+  return `<div class="fl-row${r.gone ? " gone" : ""}" data-path="${esc(r.path)}"><span class="fl-pic">${picH}</span><span class="fl-txt"><b title="${esc(r.rel)}">${esc(name)}</b><small${r.waiting && !r.gone ? ' class="wait"' : ""}>${esc(line)}</small></span><span class="fl-acts">${acts}</span></div>`;
+}
+function filesHTML() {
+  if (!stored.path) return `<p class="fl-msg">Open or start an exam to add images to it.</p>`;
+  const rows = fileRows(), dir = examDir(), loading = FILES.dir !== dir || !FILES.list;
+  return `${FILES.err ? `<p class="fl-msg err">${esc(FILES.err)}</p>` : ""}${loading && !rows.length ? `<p class="fl-msg">Reading the exam's figures…</p>` : rows.length ? "" : `<p class="fl-msg">No images yet.</p>`}
+    <div class="fl-list">${rows.map(fileRowHTML).join("")}</div>
+    <p class="sd-help">PNG, JPG, PDF or EPS. Drop images here, or onto a question's text to put them there.</p>
+    <button type="button" class="sd-up" data-act="fl-up">${svg("upload")}Upload Images</button><input type="file" id="fl-file" accept="${FIG_ACCEPT}" multiple hidden><input type="file" id="fl-rep" accept="${FIG_ACCEPT}" hidden>`;
+}
+// Redraw the panel's Files (its list and count), then read the previews it's missing.
+function filesChanged() {
+  const m = $("#sd-fmeta"); if (m) m.textContent = filesMeta();
+  const body = $("#side .sd-files"); if (!body) return;
+  body.innerHTML = filesHTML();
+  readThumbs();
+}
+async function readThumbs() {
+  for (const r of fileRows()) {
+    if (r.waiting || thumbs.has(r.path) || !["png", "jpg", "jpeg"].includes(figExt(r.rel))) continue;
+    thumbs.set(r.path, "");
+    try {
+      const f = await storeApi(`/contents/${encPath(r.path)}?ref=main`), bin = atob(f.content.replace(/\s/g, ""));
+      const bytes = Uint8Array.from(bin, c => c.charCodeAt(0));
+      thumbs.set(r.path, URL.createObjectURL(new Blob([bytes], { type: figExt(r.rel) === "png" ? "image/png" : "image/jpeg" })));
+    } catch (_) { thumbs.set(r.path, null); continue; }
+    const row = $(`#side .fl-row[data-path="${CSS.escape(r.path)}"] .fl-pic`); if (row && thumbs.get(r.path)) row.innerHTML = `<img src="${esc(thumbs.get(r.path))}" alt="">`;
+  }
+}
+// Take files from the computer: each goes into figures/ (one with a name already there replaces it). Returns the
+// names taken, e.g. ["figures/a.png"].
+function addFigures(list) {
+  const dir = examDir(); if (!dir) { toast("Open or start the exam first, so the builder knows where its figures folder is."); return []; }
+  const took = [], bad = [];
+  [...list].forEach(f => { const why = figProblem(f); if (why) return bad.push(why);
+    const rel = `figures/${figName(f.name)}`, p = `${dir}/${rel}`;
+    pending.set(p, f); objectURLs.delete(p); removed.delete(rel); took.push(rel); });
+  if (took.length) unsaved = true;
+  if (bad.length) toast(bad.join(" ")); else if (took.length) toast(`${took.length === 1 ? took[0].slice(8) : `${took.length} images`} will be uploaded when you save.`);
+  filesChanged();
+  return took;
+}
+const imageChip = rel => nodeFrom(rawChip(`\\includegraphics[width=0.5\\linewidth]{${rel}}`));
+function insertFigure(rel) {
+  const r = targetRich(false);
+  if (!r || !r.classList.contains("rich")) { toast("Click in a question's text where the image should go, then Insert."); return; }
+  pushUndo(); placeInRich(r, imageChip(rel)); syncEd(r); filesChanged();
+}
+let replacing = "";
+function fileAct(a, rel) {
+  if (a === "fl-up") { const i = $("#fl-file"); if (i) i.click(); return true; }
+  if (a === "fl-ins") { insertFigure(rel); return true; }
+  if (a === "fl-rep") { replacing = rel; const i = $("#fl-rep"); if (i) { i.accept = "." + figExt(rel); i.click(); } return true; }
+  if (a === "fl-keep") { removed.delete(rel); filesChanged(); return true; }
+  if (a === "fl-rm") {
+    const used = usesOf(rel), go = () => { removed.add(rel); unsaved = true; filesChanged(); };
+    const dir = examDir(), p = `${dir}/${rel}`;
+    if (!used.length) { if (pending.has(p) && !(FILES.list || []).some(f => f.rel === rel)) { pending.delete(p); filesChanged(); } else go(); return true; }
+    const m = modal(`<h2>Remove ${esc(rel.slice(8))}?</h2><p>It's used in ${esc(used.join(", "))}. Those places will show an error in the PDF until you take the image out of them.</p>
+      <div class="row"><button type="button" id="rm-no">Cancel</button><button type="button" class="danger" id="rm-yes">Remove</button></div>`);
+    $("#rm-no", m).onclick = closeModal; $("#rm-yes", m).onclick = () => { closeModal(); go(); };
+    return true;
+  }
+  return false;
+}
+stage.addEventListener("change", e => {
+  const t = e.target;
+  if (t.id === "fl-file") { const f = [...t.files]; t.value = ""; addFigures(f); }
+  if (t.id === "fl-rep") {
+    const f = t.files[0]; t.value = ""; if (!f || !replacing) return;
+    if (figExt(f.name) !== figExt(replacing)) { toast(`Choose a .${figExt(replacing)} file: the name stays ${replacing.slice(8)}.`); return; }
+    const why = figProblem(f); if (why) { toast(why); return; }
+    const p = `${examDir()}/${replacing}`; pending.set(p, f); objectURLs.delete(p); unsaved = true;
+    toast(`${replacing.slice(8)} will be replaced when you save.`); replacing = ""; filesChanged(); render({ keepSide: true });
+  }
+});
+stage.addEventListener("mousedown", e => { if (e.target.closest(".fl-acts button")) e.preventDefault(); });   // the text keeps its cursor for Insert
+// Dragging images in: onto the Files panel to upload, onto a question's text to put them there.
+const dragsFiles = e => [...(e.dataTransfer?.types || [])].includes("Files");
+stage.addEventListener("dragover", e => {
+  if (!dragsFiles(e)) return;
+  const panel = e.target.closest(".sd-files"), rich = ui.output === "edit" && e.target.closest(".ed.rich:not(.ro)");
+  if (!panel && !rich) return;
+  e.preventDefault(); e.dataTransfer.dropEffect = "copy";
+  if (panel) panel.classList.add("drop");
+});
+stage.addEventListener("dragleave", e => { const p = e.target.closest(".sd-files"); if (p && !p.contains(e.relatedTarget)) p.classList.remove("drop"); });
+stage.addEventListener("drop", e => {
+  if (!dragsFiles(e)) return;
+  const panel = e.target.closest(".sd-files"), rich = ui.output === "edit" && e.target.closest(".ed.rich:not(.ro)");
+  if (!panel && !rich) return;
+  e.preventDefault(); if (panel) panel.classList.remove("drop");
+  const took = addFigures(e.dataTransfer.files);
+  if (!rich || !took.length) return;
+  const at = document.caretRangeFromPoint ? document.caretRangeFromPoint(e.clientX, e.clientY) : null;
+  if (at && rich.contains(at.startContainer)) lastRange = at;
+  const blk = rich.closest("[data-sel]"); if (blk) select(blk.dataset.sel, blk.dataset.path || "");
+  activeRich = rich; pushUndo();
+  took.forEach(rel => placeInRich(rich, imageChip(rel)));
+  syncEd(rich); filesChanged();
+});
 
 // ── Save ─────────────────────────────────────────────────────────────
 const fileB64 = file => new Promise((res, rej) => {
@@ -4081,16 +4316,18 @@ async function doSave(path, message, overwrite) {
     const all = (await storeApi(`/git/trees/${baseTree}?recursive=1`)).tree;
     const oldDir = examDir();
     const entries = [], texs = texFiles(slug), made = new Set(texs.map(f => `${dir}/${f.name}`));
-    const ups = usedUploads().map(([p, f]) => [`${dir}/${p.slice(oldDir.length + 1)}`, f]);
+    const ups = waitingUploads().map(([p, f]) => [`${dir}/${p.slice(oldDir.length + 1)}`, f]);
     for (const [p, file] of ups) {
       const blob = await storeApi("/git/blobs", { method: "POST", body: JSON.stringify({ content: await fileB64(file), encoding: "base64" }) });
       entries.push({ path: p, mode: "100644", type: "blob", sha: blob.sha });
     }
     const from = stored.copyFrom || (oldDir && oldDir !== dir ? oldDir : "");
-    if (from) all.filter(t => t.type === "blob" && t.path.startsWith(`${from}/figures/`)).forEach(t => {
+    if (from) all.filter(t => t.type === "blob" && t.path.startsWith(`${from}/figures/`) && !removed.has(t.path.slice(from.length + 1))).forEach(t => {
       const p = `${dir}/${t.path.slice(from.length + 1)}`;
       if (!entries.some(x => x.path === p) && !all.some(x => x.path === p)) entries.push({ path: p, mode: "100644", type: "blob", sha: t.sha });
     });
+    // Files removed in Files: gone from this exam's folder.
+    removed.forEach(rel => { const p = `${dir}/${rel}`; if (all.some(t => t.path === p)) entries.push({ path: p, mode: "100644", type: "blob", sha: null }); });
     // The tool's own copy of the class goes into every exam folder, so each one compiles by itself.
     const cls = await storeApi("/git/blobs", { method: "POST", body: JSON.stringify({ content: COURSE_CLS, encoding: "utf-8" }) });
     entries.push({ path: `${dir}/course.cls`, mode: "100644", type: "blob", sha: cls.sha });
@@ -4112,7 +4349,7 @@ async function doSave(path, message, overwrite) {
     catch (e) { if (e.status === 422) return { error: "Something else was saved at the same moment. Press Save again." }; throw e; }
 
     stored.path = path; stored.sha = page.sha; stored.copyFrom = ""; unsaved = false;
-    pending.clear(); objectURLs.clear();
+    pending.clear(); objectURLs.clear(); removed.clear(); resetFiles();
     render();
     return { ok: true };
   } catch (e) { return { error: e.message || "Couldn't save." }; }

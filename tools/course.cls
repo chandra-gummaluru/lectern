@@ -61,10 +61,16 @@
 %  Changes in v2.11:
 %    * \captionof{figure}{...} works without the caption package, for a
 %      figure kept where it is (not floated), its caption under it.
+%  Changes in v2.12:
+%    * subfigure, as the subcaption package has it (used when it's loaded):
+%      \begin{subfigure}[t]{0.48\linewidth} ... \caption{...} \end{subfigure},
+%      its caption "(a) ...". Outside a float, \captionsetup{type=figure}
+%      first (as with subcaption), then \caption: \captionsetup is the caption
+%      package's; without it, only type= is understood.
 % ============================================================================
 
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesClass{course}[2026/12/19 v2.11 course handout/assignment/exam/quiz class]
+\ProvidesClass{course}[2026/12/19 v2.12 course handout/assignment/exam/quiz class]
 
 % ---- switches (defined first so the class options can set them) ------------
 \newif\ifshowstudentinfo
@@ -682,6 +688,33 @@
 %  by the start of the document, it's defined here.
 % ============================================================================
 \AtBeginDocument{\providecommand{\captionof}[1]{\def\@captype{#1}\caption}}
+%  Several images in one figure, each with its caption "(a) ...":
+%    \begin{subfigure}[t]{0.48\linewidth}\centering
+%    \includegraphics[width=\linewidth]{figures/a.png}
+%    \caption{Before}
+%    \end{subfigure}\hfill
+%    \begin{subfigure}[t]{0.48\linewidth} ... \end{subfigure}
+%  inside \begin{minipage}{\linewidth}\centering\captionsetup{type=figure}
+%  (outside a float), then the figure's own \caption{...}. This is the
+%  subcaption package's environment; if that's loaded, its own is used.
+\newcommand{\CT@subcaption}[2]{\par\vskip 3pt{\centering\small #1\ #2\par}}
+\newcommand{\CT@defsubfigure}{%
+  \newcounter{subfigure}[figure]%
+  \renewcommand{\thesubfigure}{\alph{subfigure}}%
+  \def\fnum@subfigure{(\thesubfigure)}%
+  \def\ext@subfigure{lof}%
+  \newenvironment{subfigure}[2][t]{\begin{minipage}[##1]{##2}\def\@captype{subfigure}\let\@makecaption\CT@subcaption}{\end{minipage}}%
+}
+% (With the caption package but not subcaption, subcaption is loaded too, so the
+% letters follow caption's \captionsetup{type=figure}.)
+\AtEndPreamble{\@ifpackageloaded{caption}{\@ifpackageloaded{subcaption}{}{\RequirePackage{subcaption}}}{}}
+\AtBeginDocument{\@ifundefined{c@subfigure}{\CT@defsubfigure}{}}
+% \captionsetup{type=figure} without the caption package: what follows is a
+% figure's (its \caption, its subfigures lettered from (a)); other keys ignored.
+\def\CT@typekey{type}
+\def\CT@capseti#1=#2,#3\@nil{\def\CT@k{#1}\ifx\CT@k\CT@typekey
+  \def\@captype{#2}\@ifundefined{c@sub#2}{}{\setcounter{sub#2}{0}}\fi}
+\AtBeginDocument{\providecommand{\captionsetup}[2][]{\CT@capseti#2,=,\@nil}}
 
 % ============================================================================
 %  MARKING SCHEME (for assignments)

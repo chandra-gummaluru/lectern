@@ -503,7 +503,7 @@ def test_figures_read_and_written_back(tmp_path):
     # LaTeX. course.cls v2.11 provides \captionof, so it compiles without the caption package (and with it).
     lines = open(BUILDER, encoding="utf-8").read().split("\n")
     js = []
-    for n in ("braced", "parseFigure", "figTex"):
+    for n in ("braced", "FIG_IMG", "parseFigure", "figTex"):
         start = next(i for i, l in enumerate(lines) if re.match(rf"^(const {n} = |function {n}\()", l))
         end = start + 1
         while end < len(lines) and not re.match(r"^(const|let|function|async function|//|[A-Za-z_$][\w$]*\.)", lines[end]):
@@ -556,3 +556,45 @@ def test_booktabs_tables_with_captions(tmp_path):
     (tmp_path / "t.tex").write_text(f"\\documentclass{{course}}\n\\begin{{document}}\n{chips_out}\n{above}\n{lined}\n\\end{{document}}\n", encoding="utf-8")
     r = subprocess.run(["pdflatex", "-interaction=nonstopmode", "-halt-on-error", "t.tex"], cwd=tmp_path, capture_output=True, text=True, timeout=120)
     assert r.returncode == 0, r.stdout[-2000:]
+
+
+def test_subfigures(tmp_path):
+    # Several images in one figure (subcaption's subfigure, each with its "(a) …" caption): in a row (\hfill), stacked
+    # or in a grid (\par\medskip between rows), in a minipage with \captionsetup{type=figure} or a figure float. Read
+    # and written back exactly; different widths stay LaTeX. It compiles and letters (a), (b)… afresh in each figure
+    # with course.cls's own subfigure, with the caption package (subcaption is loaded for it) and with subcaption.
+    lines = open(BUILDER, encoding="utf-8").read().split("\n")
+    js = []
+    for n in ("braced", "FIG_IMG", "parseFigure", "figTex"):
+        start = next(i for i, l in enumerate(lines) if re.match(rf"^(const {n} = |function {n}\()", l))
+        end = start + 1
+        while end < len(lines) and not re.match(r"^(const|let|function|async function|//|[A-Za-z_$][\w$]*\.)", lines[end]):
+            end += 1
+        js.append("\n".join(lines[start:end]))
+
+    def sub(p, c, w="0.48"):
+        return (f"\\begin{{subfigure}}[t]{{{w}\\linewidth}}\\centering\n\\includegraphics[width=\\linewidth]{{figures/{p}}}"
+                + (f"\n\\caption{{{c}}}" if c else "") + "\n\\end{subfigure}")
+    M, E = "\\begin{center}\\begin{minipage}{\\linewidth}\\centering\\captionsetup{type=figure}\n", "\n\\end{minipage}\\end{center}"
+    row = M + sub("a.png", "Before") + "\\hfill\n" + sub("b.png", "After $x$") + "\n\\caption{Two states.}" + E
+    col = M + sub("a.png", "A", "0.6") + "\n\\par\\medskip\n" + sub("b.png", "B", "0.6") + E
+    grid = M + sub("a.png", "1") + "\\hfill\n" + sub("b.png", "2") + "\n\\par\\medskip\n" + sub("a.png", "3") + "\n\\caption{Grid.}" + E
+    flt = ("\\begin{figure}[h]\n\\centering\n" + sub("a.png", "x", "0.32") + "\\hfill\n" + sub("b.png", "y", "0.32") + "\\hfill\n"
+           + sub("a.png", "z", "0.32") + "\n\\caption{Float}\\label{f:x}\n\\end{figure}")
+    mixed = row.replace("{0.48\\linewidth}", "{0.3\\linewidth}", 1)
+    js.append("const cs = " + json.dumps([row, col, grid, flt, mixed]) + ";\nprocess.stdout.write(JSON.stringify(cs.map(c => { const f = parseFigure(c); return f && [f.len === c.length, figTex(f), f.subs.length, f.cols]; })));")
+    got = json.loads(subprocess.run(["node", "-e", "\n".join(js)], capture_output=True, text=True, timeout=60).stdout)
+    assert got == [[True, row, 2, 2], [True, col, 2, 1], [True, grid, 3, 2], [True, flt, 3, 3], None], got
+    os.makedirs(tmp_path / "figures")
+    for name, rgb in (("a", (200, 60, 60)), ("b", (60, 60, 200))):
+        cv2.imwrite(str(tmp_path / "figures" / f"{name}.png"), np.full((50, 80, 3), rgb, np.uint8))
+    shutil.copy(os.path.join(ROOT, "tools", "course.cls"), tmp_path / "course.cls")
+    import pypdfium2 as pdfium
+    for name, pre in (("plain", ""), ("cap", "\\usepackage{caption}\n"), ("subcap", "\\usepackage{subcaption}\n")):
+        (tmp_path / f"{name}.tex").write_text(f"\\documentclass{{course}}\n{pre}\\begin{{document}}\n{row}\n{col}\n{grid}\n{flt}\n\\end{{document}}\n", encoding="utf-8")
+        r = subprocess.run(["pdflatex", "-interaction=nonstopmode", "-halt-on-error", f"{name}.tex"], cwd=tmp_path, capture_output=True, text=True, timeout=120)
+        assert r.returncode == 0, (name, r.stdout[-2000:])
+        text = " ".join(pg.get_textpage().get_text_range() for pg in pdfium.PdfDocument(str(tmp_path / f"{name}.pdf")))
+        letters = re.findall(r"\(([a-z])\) ?(Before|After|A|B|1|2|3|x|y|z)\b", text)
+        assert [l for l, _ in letters] == list("ab" "ab" "abc" "abc"), (name, letters)
+

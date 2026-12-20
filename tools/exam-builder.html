@@ -2624,8 +2624,8 @@ function settingsHTML() {
     <label class="sd-f"><span class="sd-l">Space at the top of each page</span><span class="sd-unit"><input type="number" min="0" max="5" step="0.5" data-set="topSpace" value="${esc(num(S.topSpace))}" aria-label="Space at the top of each page, in centimetres"><span>cm</span></span><span class="sd-help">Blank, above the header: for stapling, or a scanner's codes</span></label>
     ${lay === "handout" ? "" : `<p class="sd-help">Marking from scans: on the evaluation's page, in Scripts and Scans.</p>`}
     <h3 class="sd-h">LaTeX</h3>
-    <label class="sd-f"><span class="sd-l">Extra preamble</span><textarea class="sp-code sd-code" rows="1" wrap="off" spellcheck="false" data-set="preamble" placeholder="e.g. \\usepackage{circuitikz}">${esc(S.preamble)}</textarea></label>
-    <label class="sd-f"><span class="sd-l">Macros</span><textarea class="sp-code sd-code" rows="1" wrap="off" spellcheck="false" data-set="macros" placeholder="\\newcommand lines, also used on the page">${esc(S.macros)}</textarea></label>
+    <label class="sd-f"><span class="sd-l">Extra preamble</span><textarea class="sp-code sd-code" rows="${Math.min(14, String(S.preamble || "").split("\n").length)}" wrap="off" spellcheck="false" data-set="preamble" placeholder="e.g. \\usepackage{circuitikz}">${esc(S.preamble)}</textarea></label>
+    <label class="sd-f"><span class="sd-l">Macros</span><textarea class="sp-code sd-code" rows="${Math.min(14, String(S.macros || "").split("\n").length)}" wrap="off" spellcheck="false" data-set="macros" placeholder="\\newcommand lines, also used on the page">${esc(S.macros)}</textarea></label>
     <h3 class="sd-h">The File</h3>
     <p class="sd-help">Replace this script with an exam.json from your computer. Save to keep it; Undo brings back what was here.</p>
     <button type="button" class="sd-up" data-act="up-json">${svg("upload")}Upload JSON</button><input type="file" id="sd-json" accept=".json,application/json" hidden>`;
@@ -2639,11 +2639,19 @@ function drawSide() {
     <div class="sd-views"><div class="sd-tog" role="group" aria-label="Edit, or preview a PDF">${views.map(([v, l, t]) => `<button type="button" data-act="view" data-v="${v}" aria-pressed="${ui.output === v}" title="${esc(t)}">${l}</button>`).join("")}</div></div>
     ${sec("settings", "Exam Settings", `${esc(KINDS[lay])}${lay === "handout" ? "" : ` · ${N} version${N === 1 ? "" : "s"}`}`, settingsHTML())}
     ${sec("outline", "Outline", "", `<div id="sd-outline">${outlineHTML()}</div>`, "sd-ometa")}`;
-  $$(".sd-code", el).forEach(fitCode);
+  $$(".sd-code", el).forEach(t => { if (codeSizer) codeSizer.observe(t); fitCode(t); });
   sideDerived();
 }
 // A LaTeX box in the settings: as tall as its lines (at most about fourteen, then it scrolls), its scroll bar allowed for.
+// One drawn while the builder is hidden (opening it with Exam Settings open) can't be measured: it's fitted when it
+// shows (codeSizer), as it is if its width changes.
+const codeSizer = typeof ResizeObserver === "function" ? new ResizeObserver(es => es.forEach(({ target: t }) => {
+  if (!t.isConnected) return codeSizer.unobserve(t);
+  if (t.clientWidth && t._fitW !== t.clientWidth) fitCode(t);
+})) : null;
 function fitCode(t) {
+  if (!t.clientWidth) return;   // hidden: codeSizer fits it when it shows
+  t._fitW = t.clientWidth;
   t.style.height = "auto";
   const h = t.scrollHeight + (t.offsetHeight - t.clientHeight), max = 280;
   t.style.height = `${Math.min(h, max)}px`; t.style.overflowY = h > max ? "auto" : "hidden";

@@ -71,7 +71,7 @@ def main():
         figs = saved(); print("saved:", figs)
         assert figs == [f"{folder}/figures/{n}" for n in ("Wave-Form.png", "circuit-diagram.png", "waves.png")], figs
         ex = exam()
-        assert "\\includegraphics[width=0.5\\linewidth]{figures/circuit-diagram.png}" in ex["items"][0]["variants"][0]["body"]
+        assert "\\begin{center}\n\\includegraphics[width=0.5\\linewidth]{figures/circuit-diagram.png}\n\\end{center}" in ex["items"][0]["variants"][0]["body"]   # a Figure block
         assert "{figures/Wave-Form.png}" in json.dumps(ex["items"][1])
         page.wait_for_selector(rows + " .fl-pic img", timeout=10000); page.wait_for_timeout(500)
         assert page.locator(rows + " .fl-pic img").count() == 3

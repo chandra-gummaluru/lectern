@@ -495,3 +495,64 @@ def test_a_single_answer_can_be_read_as_two_or_none():
     mc = {"type": "mc", "points": 2, "options": [{"id": "a"}, {"id": "b", "correct": True}, {"id": "c"}]}
     assert score_typed(mc, "B")[0] == 2 and score_typed(mc, "BC") == (0, "B, C") and score_typed(mc, "") == (0, "none")
     assert auto_comments(mc, {"points": 2, "score": 0, "read": "B, C"})[0]["text"] == "More than one answer selected"
+
+
+def test_figures_read_and_written_back(tmp_path):
+    # The builder's Figure block: an image centred on the line with its caption (\captionof, kept with it in a
+    # minipage), or without one, or a figure float, is read and written back exactly as it was; other images stay
+    # LaTeX. course.cls v2.11 provides \captionof, so it compiles without the caption package (and with it).
+    lines = open(BUILDER, encoding="utf-8").read().split("\n")
+    js = []
+    for n in ("braced", "parseFigure", "figTex"):
+        start = next(i for i, l in enumerate(lines) if re.match(rf"^(const {n} = |function {n}\()", l))
+        end = start + 1
+        while end < len(lines) and not re.match(r"^(const|let|function|async function|//|[A-Za-z_$][\w$]*\.)", lines[end]):
+            end += 1
+        js.append("\n".join(lines[start:end]))
+    with_cap = ("\\begin{center}\\begin{minipage}{\\linewidth}\\centering\n\\includegraphics[width=0.8\\linewidth]{figures/a.png}\n"
+                "\\captionof{figure}{The \\textit{Logisim} window: $\\{a,b\\}$.}\n\\end{minipage}\\end{center}")
+    bare = "\\begin{center}\n\\includegraphics[width=0.5\\linewidth]{figures/a.png}\n\\end{center}"
+    flt = "\\begin{figure}[h]\n\\centering\n\\includegraphics[width=\\textwidth]{figures/a.png}\n\\caption{A float}\\label{fig:a}\n\\end{figure}"
+    other = "\\begin{center}\n\\includegraphics[scale=0.5]{figures/a.png}\n\\end{center}"
+    js.append("const cs = " + json.dumps([with_cap, bare, flt, other]) + ";\nprocess.stdout.write(JSON.stringify(cs.map(c => { const f = parseFigure(c); return f && [f.len, figTex(f)]; })));")
+    p = subprocess.run(["node", "-e", "\n".join(js)], capture_output=True, text=True, timeout=60)
+    got = json.loads(p.stdout)
+    for c, g in zip((with_cap, bare, flt), got):
+        assert g == [len(c), c]
+    assert got[3] is None
+    os.makedirs(tmp_path / "figures")
+    cv2.imwrite(str(tmp_path / "figures" / "a.png"), np.full((40, 80, 3), 128, np.uint8))
+    shutil.copy(os.path.join(ROOT, "tools", "course.cls"), tmp_path / "course.cls")
+    for name, pre in (("plain", ""), ("withcaption", "\\usepackage{caption}\n")):
+        doc = f"\\documentclass{{course}}\n{pre}\\begin{{document}}\nBefore.\n{with_cap}\n{bare}\n{flt}\nAfter.\n\\end{{document}}\n"
+        (tmp_path / f"{name}.tex").write_text(doc, encoding="utf-8")
+        r = subprocess.run(["pdflatex", "-interaction=nonstopmode", "-halt-on-error", f"{name}.tex"], cwd=tmp_path, capture_output=True, text=True, timeout=120)
+        assert r.returncode == 0, r.stdout[-2000:]
+
+
+def test_booktabs_tables_with_captions(tmp_path):
+    # A table edited as a grid can be booktabs (\toprule, \midrule under a row, \bottomrule, @{} at the edges), \small,
+    # with a caption above or below (\captionof{table}). Read and written back (the first as the builder lays it out,
+    # the others exactly); \hline tables are unchanged; one the grid can't hold (\cmidrule) stays LaTeX. It compiles.
+    lines = open(BUILDER, encoding="utf-8").read().split("\n")
+    js = []
+    for n in ("TBL_RE", "splitTop", "TBL_FILL", "parseTable", "tableTex"):
+        start = next(i for i, l in enumerate(lines) if re.match(rf"^(const {n} = |function {n}\()", l))
+        end = start + 1
+        while end < len(lines) and not re.match(r"^(const|let|function|async function|//|[A-Za-z_$][\w$]*\.)", lines[end]):
+            end += 1
+        js.append("\n".join(lines[start:end]))
+    chips = ("\\begin{center}\\small\n\\begin{tabular}{@{}l l@{}}\n\\toprule\n\\textbf{Chip} & \\textbf{Output} \\\\\n\\midrule\n"
+             "\\texttt{74LS08} & 3, \\ 6 \\\\\n\\texttt{74LS32} & 1 \\& 2 \\\\\n\\bottomrule\n\\end{tabular}\n"
+             "\\captionof{table}{The chips. Pin 14 is \\texttt{VCC}.}\n\\end{center}")
+    chips_out = chips.replace("\\begin{center}\\small", "\\begin{center}\n\\small").replace("{@{}l l@{}}", "{@{}ll@{}}")
+    above = "\\begin{center}\n\\captionof{table}{Above}\\label{t:a}\n\\begin{tabular}{@{}lr@{}}\n\\toprule\na & b \\\\\n\\bottomrule\n\\end{tabular}\n\\end{center}"
+    lined = "\\begin{center}\n\\begin{tabular}{|l|r|}\\hline\na & b \\\\ \\hline\nc & d \\\\ \\hline\n\\end{tabular}\n\\end{center}"
+    cmid = "\\begin{center}\n\\begin{tabular}{@{}lr@{}}\n\\toprule\na & b \\\\\n\\cmidrule{1-1}\nc & d \\\\\n\\bottomrule\n\\end{tabular}\n\\end{center}"
+    js.append("const cs = " + json.dumps([chips, above, lined, cmid]) + ";\nprocess.stdout.write(JSON.stringify(cs.map(c => { const m = c.match(TBL_RE), t = m && parseTable(m, null); return t && tableTex(t); })));")
+    got = json.loads(subprocess.run(["node", "-e", "\n".join(js)], capture_output=True, text=True, timeout=60).stdout)
+    assert got == [chips_out, above, lined, None], got
+    shutil.copy(os.path.join(ROOT, "tools", "course.cls"), tmp_path / "course.cls")
+    (tmp_path / "t.tex").write_text(f"\\documentclass{{course}}\n\\begin{{document}}\n{chips_out}\n{above}\n{lined}\n\\end{{document}}\n", encoding="utf-8")
+    r = subprocess.run(["pdflatex", "-interaction=nonstopmode", "-halt-on-error", "t.tex"], cwd=tmp_path, capture_output=True, text=True, timeout=120)
+    assert r.returncode == 0, r.stdout[-2000:]

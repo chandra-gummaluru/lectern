@@ -58,10 +58,13 @@
 %    * Tables: \rowheight{8mm} at the start of a row makes it that tall,
 %      its text centred; \anscell{w}{h}{answer} is a table cell to fill in
 %      (empty in the student copy, the answer in the key, tagged for scans).
+%  Changes in v2.11:
+%    * \captionof{figure}{...} works without the caption package, for a
+%      figure kept where it is (not floated), its caption under it.
 % ============================================================================
 
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesClass{course}[2026/12/15 v2.10 course handout/assignment/exam/quiz class]
+\ProvidesClass{course}[2026/12/19 v2.11 course handout/assignment/exam/quiz class]
 
 % ---- switches (defined first so the class options can set them) ------------
 \newif\ifshowstudentinfo
@@ -667,6 +670,18 @@
 }{%
   \end{table}
 }
+
+% ============================================================================
+%  FIGURES -- an image where it is in the text (not floated), its caption
+%  under it and kept with it on the page. The Exam Builder writes:
+%    \begin{center}\begin{minipage}{\linewidth}\centering
+%    \includegraphics[width=0.8\linewidth]{figures/a.png}
+%    \captionof{figure}{The caption}
+%    \end{minipage}\end{center}
+%  \captionof is the caption package's (or capt-of's); if neither is loaded
+%  by the start of the document, it's defined here.
+% ============================================================================
+\AtBeginDocument{\providecommand{\captionof}[1]{\def\@captype{#1}\caption}}
 
 % ============================================================================
 %  MARKING SCHEME (for assignments)

@@ -120,13 +120,25 @@ const A_ROLE = { coordinator: "a coordinator", instructor: "an instructor", ta: 
 const ownerName = o => ((S.shared.find(x => x.owner === o) || {}).ownerName || o);
 
 // ── Messages and windows ─────────────────────────────────────────────
-function toast(msg) {
+function toast(msg, act) {   // act: { label, run } puts a button on it (Undo), and keeps it up longer
   const root = $("#lt-toast-root");
   if (!root.classList.contains("lt-toasts")) root.className = "lt-toasts";
   const el = document.createElement("div");
-  el.className = "lt-toast"; el.textContent = msg;
+  // A card in Lectern's colours: a gold tick, or a red mark for something that didn't work.
+  const bad = /^(couldn't|can't|cannot|none of them|the links? didn't|nothing was|not saved|error)\b/i.test(String(msg).trim());
+  el.className = "lt-toast" + (bad ? " bad" : ""); el.setAttribute("role", bad ? "alert" : "status");
+  el.innerHTML = `<span class="lt-toast-ic" aria-hidden="true">${bad
+    ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 7v6M12 17h.01"/></svg>'
+    : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6.5 12.5 3.5 3.5 7.5-8"/></svg>'}</span><span class="lt-toast-t"></span>`;
+  el.querySelector(".lt-toast-t").textContent = msg;
+  if (act && act.label && act.run) {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "lt-toast-act"; b.textContent = act.label;
+    b.onclick = () => { el.remove(); act.run(); };
+    el.append(b); el.classList.add("has-act");
+  }
   root.append(el);
-  setTimeout(() => el.remove(), 4200);
+  setTimeout(() => el.remove(), act ? 10000 : 4200);
 }
 function modal(html, onReady, { sticky = false, onClose = null } = {}) {   // sticky: Escape and the backdrop don't close it
   const bg = document.createElement("div");

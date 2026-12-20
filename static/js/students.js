@@ -10,8 +10,10 @@
    Each enrolled student (not dropped) with an email can sign in to the course page with it and a code it
    emails them (server/students.py, which also says who has signed in and been sent the link).
    Instructors add students here (one at a time, or from a class list), and can send the course page's link
-   to anyone who hasn't joined yet. Nothing else about a student changes here: clicking one opens their page in
-   the gradebook (where they're dropped or deleted). The team sees the list. Each change saves straight away. */
+   to anyone who hasn't joined yet. Clicking one opens their page in the gradebook (where one is dropped or
+   deleted). Select puts a tick box on each row, and then the count row does one thing to all those ticked:
+   Sections, Drop, Re-enrol, Send the Link, Delete (with their marks, and Undo on the toast after). The team
+   sees the list. Each change saves straight away. */
 import { SECTION_KINDS, SECTION_NAME, SECTION_ICON, sectionKind, sortSections, oneOfEach } from "./groups.js";
 
 const uid = () => Math.random().toString(36).slice(2, 10);
@@ -125,25 +127,45 @@ export async function studentsCard(ctx, c, t) {
     const fixedRow = (n, note) => `<div class="lt-orow lt-sf-row fixed"><span class="lt-sf-n">${esc(n)}</span><span class="lt-sf-note">${esc(note)}</span></div>`;
     const fields = "";   // (what each student has is set when the offering is made)
 
+    // Selecting: Select puts a tick box on each row, and the count row becomes the bar of what to do with them.
+    const picking = !!(lead && st.picking && all.length);
+    st.picking = picking;
+    const nums = new Set(all.map(s => s.num)); st.sel = new Set([...(st.sel || [])].filter(n => nums.has(n)));
+    const findBox = all.length > 8 ? `<label class="kit-find">${FIND}<input type="search" id="st-find" placeholder="Find a student" value="${esc(st.find)}" aria-label="Find a student"></label>` : "";
+    const countRow = picking
+      ? `<div class="kit-count lt-st-bar"><label class="lt-st-pickall"><input type="checkbox" id="st-pickall"><span id="st-selcount"></span></label><div class="kit-tools">
+          ${findBox}
+          ${G.length ? `<button type="button" class="lt-btn" data-bulk="sections"${dis}>${ICON.team}Sections</button>` : ""}
+          <button type="button" class="lt-btn" data-bulk="drop"${dis}>${USER_MINUS}Drop</button>
+          <button type="button" class="lt-btn" data-bulk="enrol"${dis}>${USER_PLUS}Re-enrol</button>
+          ${info.email ? `<button type="button" class="lt-btn" data-bulk="mail"${dis}>${ICON.mail}Send the Link</button>` : ""}
+          <button type="button" class="lt-btn lt-st-del" data-bulk="delete"${dis}>${ICON.trash}Delete</button>
+          <button type="button" class="lt-btn primary" id="st-done">Done</button></div></div>`
+      : `<div class="kit-count"><span class="lt-st-count">${all.length ? `${enrolled.length} student${enrolled.length === 1 ? "" : "s"}${all.length > enrolled.length ? ` · ${all.length - enrolled.length} dropped` : ""}` : "No students yet."}${lead && canMail ? ` · <button type="button" class="lt-link" id="st-all">Send the link to the ${waiting.length} who haven't joined</button>` : ""}</span><div class="kit-tools">
+        ${findBox}
+        ${lead && all.length ? `<button type="button" class="lt-btn" id="st-pick"${dis}>${TICK}Select</button>` : ""}
+        ${lead ? `<button type="button" class="lt-btn" id="st-import"${dis}>${ICON.upload || ""}Import a Class List</button><button type="button" class="lt-btn add" id="st-add"${dis}>${ICON.plus}Add a Student</button>` : ""}</div></div>`;
+
     box.innerHTML = `<div class="lt-st-head"><p class="lt-part-text">The class list: each student here can sign in to the course page, with their email and a code it emails them, and the gradebook has them for marks.</p></div>
       ${held ? `<p class="lt-note lt-st-note">${UNSAVED}</p>` : ""}
       ${lead && !info.email ? `<p class="lt-note lt-st-note">Email isn't set up on this server, so Lectern can't email students their link or a sign-in code.</p>` : ""}
       ${fields}
-      <div class="lt-olist lt-st-list kit-list${st.all ? " open" : ""}"><div class="kit-count"><span class="lt-st-count">${all.length ? `${enrolled.length} student${enrolled.length === 1 ? "" : "s"}${all.length > enrolled.length ? ` · ${all.length - enrolled.length} dropped` : ""}` : "No students yet."}${lead && canMail ? ` · <button type="button" class="lt-link" id="st-all">Send the link to the ${waiting.length} who haven't joined</button>` : ""}</span><div class="kit-tools">
-        ${all.length > 8 ? `<label class="kit-find">${FIND}<input type="search" id="st-find" placeholder="Find a student" value="${esc(st.find)}" aria-label="Find a student"></label>` : ""}
-        ${lead ? `<button type="button" class="lt-btn" id="st-import"${dis}>${ICON.upload || ""}Import a Class List</button><button type="button" class="lt-btn add" id="st-add"${dis}>${ICON.plus}Add a Student</button>` : ""}</div></div>
+      <div class="lt-olist lt-st-list kit-list${st.all ? " open" : ""}${picking ? " lt-st-picking" : ""}">${countRow}
       ${all.length ? `${all.map(s => {
         const mail = emailOf(s), ok = !s.dropped && !emailProblem(mail, F.emailDomain), q = [s.name, s.first, s.last, s.num, mail, ...custom.map(f => fieldOf(s, f.id))].join(" ").toLowerCase();
         const gs = groupNames(s);
         const who = `<b>${esc(s.name || [s.last, s.first].filter(Boolean).join(", ") || s.num)}</b><span>${esc(s.num)}${mail ? ` · ${esc(mail)}` : ""} · <em>${esc(stateOf(s, F))}</em>${G.length ? ` · ${gs.length ? esc(gs.join(", ")) : `<em class="lt-st-nogroup">No section</em>`}` : ""}</span>`;
         const sent = ((info.state || {})[mail.toLowerCase()] || {}).invited;
-        return `<div class="lt-orow lt-user${s.dropped ? " lt-st-dropped" : ""}" data-q="${esc(q)}">
-          <span class="kit-av" aria-hidden="true">${esc(initials(s))}</span><button type="button" class="lt-user-who lt-user-open" data-st-open="${esc(s.num)}" title="Their page in the gradebook">${who}</button>
-          ${lead && ok && info.email && !joined(s) ? `<span class="lt-orow-r"><button type="button" class="lt-btn lt-st-send" data-st-invite="${esc(mail)}">${ICON.mail}${sent ? "Resend the Link" : "Send the Link"}</button></span>` : ""}</div>`;
+        return `<div class="lt-orow lt-user${s.dropped ? " lt-st-dropped" : ""}" data-q="${esc(q)}" data-num="${esc(s.num)}">
+          ${picking ? `<input type="checkbox" class="lt-st-pick" data-st-pick="${esc(s.num)}" aria-label="${esc(`Select ${s.name || s.num}`)}">` : ""}<span class="kit-av" aria-hidden="true">${esc(initials(s))}</span><button type="button" class="lt-user-who lt-user-open" data-st-open="${esc(s.num)}" title="${picking ? "Select" : "Their page in the gradebook"}">${who}</button>
+          ${!picking && lead && ok && info.email && !joined(s) ? `<span class="lt-orow-r"><button type="button" class="lt-btn lt-st-send" data-st-invite="${esc(mail)}">${ICON.mail}${sent ? "Resend the Link" : "Send the Link"}</button></span>` : ""}</div>`;
       }).join("")}<button type="button" class="kit-more" data-kit-more hidden></button>` : `<div class="kit-empty">No students yet.</div>`}</div>`;
     wire(F);
     filter();
   }
+  const USER_MINUS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M16 11h6"/></svg>';
+  const USER_PLUS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M19 8v6M16 11h6"/></svg>';
+  const TICK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg>';
   const FIND = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>';
   // A student's face, as in Teams and Attendance (.kit-av): their initials, first name first.
   const initials = s => { const f = s.first || (s.name || "").split(",")[1] || "", l = s.last || (s.name || "").split(",")[0] || "";
@@ -157,6 +179,109 @@ export async function studentsCard(ctx, c, t) {
     box.querySelectorAll(".lt-st-list [data-q]").forEach(r => { const hit = !q || r.dataset.q.includes(q); if (hit) k++; r.hidden = !hit || (!q && !st.all && k > 8); if (hit && r.hidden) rest++; });
     const more = box.querySelector(".lt-st-list [data-kit-more]");
     if (more) { more.hidden = !rest; more.textContent = `And ${rest} more`; more.onclick = () => { st.all = true; box.querySelector(".lt-st-list").classList.add("open"); filter(); }; }
+    selUI();
+  }
+  // ── Selecting students, and doing one thing to all of them ──
+  const sel = () => list().filter(s => st.sel.has(s.num));
+  const many = n => `${n} student${n === 1 ? "" : "s"}`;
+  const secsChanged = () => { if (ctx.groupsChanged) ctx.groupsChanged(); };   // the Sections card counts its students
+  const found = () => { const q = st.find.trim().toLowerCase(); return [...box.querySelectorAll(".lt-st-list [data-q]")].filter(r => !q || r.dataset.q.includes(q)); };
+  function selUI() {
+    if (!st.picking) return;
+    const rows = [...box.querySelectorAll(".lt-st-list [data-q]")], hit = found(), S = sel(), n = S.length, on = hit.filter(r => st.sel.has(r.dataset.num)).length;
+    rows.forEach(r => { const x = st.sel.has(r.dataset.num), c = r.querySelector("[data-st-pick]"); r.classList.toggle("picked", x); if (c) c.checked = x; });
+    const pa = box.querySelector("#st-pickall"), q = st.find.trim();
+    if (pa) { pa.checked = !!hit.length && on === hit.length; pa.indeterminate = on > 0 && on < hit.length; pa.setAttribute("aria-label", q ? `Select the ${hit.length} found` : "Select everyone"); }
+    const cnt = box.querySelector("#st-selcount");
+    if (cnt) cnt.textContent = n ? `${n} selected${n > on ? ` (${n - on} not shown)` : ""}` : q ? `Select the ${hit.length} found` : `Select all ${rows.length}`;
+    const held = busy();
+    box.querySelectorAll("[data-bulk]").forEach(b => { const k = b.dataset.bulk; b.disabled = held || !n || (k === "drop" && !S.some(s => !s.dropped)) || (k === "enrol" && !S.some(s => s.dropped)); });
+  }
+  function pickWire() {
+    if (!st.picking) return;
+    const $ = s => box.querySelector(s);
+    let last = null;   // shift-click ticks (or unticks) everything from the last one clicked
+    const toggle = (num, e) => {
+      const to = !st.sel.has(num), hit = found().filter(r => !r.hidden).map(r => r.dataset.num);
+      const a = hit.indexOf(last), z = hit.indexOf(num);
+      const span = e && e.shiftKey && a >= 0 && z >= 0 ? hit.slice(Math.min(a, z), Math.max(a, z) + 1) : [num];
+      span.forEach(n => (to ? st.sel.add(n) : st.sel.delete(n)));
+      last = num; selUI();
+    };
+    box.querySelectorAll("[data-st-pick]").forEach(c => { c.onclick = e => { e.preventDefault(); toggle(c.dataset.stPick, e); }; });
+    box.querySelectorAll("[data-st-open]").forEach(x => { x.onclick = e => toggle(x.dataset.stOpen, e); });
+    $("#st-pickall").onchange = () => { const hit = found().map(r => r.dataset.num), every = hit.every(n => st.sel.has(n)); hit.forEach(n => (every ? st.sel.delete(n) : st.sel.add(n))); selUI(); };
+    $("#st-done").onclick = () => { st.picking = false; st.sel = new Set(); draw(); };
+    box.querySelectorAll("[data-bulk]").forEach(b => { b.onclick = () => bulk(b.dataset.bulk); });
+  }
+  async function bulk(kind) {
+    const S = sel(), n = S.length, F = fieldsOf(book); if (!n) return;
+    const set = new Set(S.map(s => s.num));
+    if (kind === "sections") return sectionsDialog(S);
+    if (kind === "drop") {
+      const k = S.filter(s => !s.dropped).length;
+      if (await run(b => { b.students.forEach(s => { if (set.has(s.num)) s.dropped = true; }); }, "Drop students")) { secsChanged(); toast(`Dropped ${many(k)}. Their marks are kept, and they can't sign in.`); }
+      return;
+    }
+    if (kind === "enrol") {
+      const k = S.filter(s => s.dropped).length;
+      if (await run(b => { b.students.forEach(s => { if (set.has(s.num)) delete s.dropped; }); }, "Re-enrol students")) { secsChanged(); toast(`${many(k)} enrolled again.`); }
+      return;
+    }
+    if (kind === "mail") {
+      const to = S.filter(s => !s.dropped && !emailProblem(emailOf(s), F.emailDomain) && !joined(s)).map(emailOf), skip = n - to.length;
+      if (!to.length) { toast(`None of them can be sent the link: they've joined already, are dropped, or have no ${F.emailDomain ? `@${F.emailDomain} ` : ""}email.`); return; }
+      if (!await confirmBox(`Send ${many(to.length)} the link?`, `Each gets an email with the course page's link.${skip ? ` The other ${skip} ${skip === 1 ? "isn't" : "aren't"} sent it: joined already, dropped, or no ${F.emailDomain ? `@${esc(F.emailDomain)} ` : ""}email.` : ""}`, "Send It")) return;
+      try { const r = await api(`${base}/invite`, { emails: to }); toast(`Emailed ${many(r.invited)} the link.`); refreshInfo(); } catch (e) { toast(e.message); }
+      return;
+    }
+    if (kind === "delete") {
+      const has = (o, k) => o && o[k] != null && !(typeof o[k] === "object" && !Object.keys(o[k]).length);
+      const wm = S.filter(s => ["marks", "overrides", "finals"].some(k => has(book[k], s.num))).length, everyone = n === list().length;
+      if (!await confirmBox(everyone ? `Delete all ${many(n)}?` : `Delete ${many(n)}?`, `They come off the class list and out of the gradebook${wm ? `, and the marks of the ${wm} with marks are deleted with them` : ""}. To keep a student's marks, drop them instead.`, "Delete Them")) return;
+      const kept = { students: [], marks: {}, overrides: {}, finals: {} };
+      const ok = await run(b => {
+        kept.students = b.students.filter(s => set.has(s.num));
+        ["marks", "overrides", "finals"].forEach(k => { if (b[k]) set.forEach(nm => { if (nm in b[k]) { kept[k][nm] = b[k][nm]; delete b[k][nm]; } }); });
+        b.students = b.students.filter(s => !set.has(s.num));
+      }, everyone ? "Delete all students" : "Delete students");
+      if (!ok) return;
+      st.sel = new Set(); if (here()) draw(); secsChanged();
+      toast(`Deleted ${many(kept.students.length)}${wm ? ", with their marks" : ""}.`, { label: "Undo", run: async () => {
+        const back = await run(b => {
+          const have = new Set(b.students.map(s => s.num)), put = kept.students.filter(s => !have.has(s.num));
+          if (!put.length) return false;
+          b.students.push(...put);
+          ["marks", "overrides", "finals"].forEach(k => put.forEach(s => { if (s.num in kept[k]) { b[k] = b[k] || {}; if (!(s.num in b[k])) b[k][s.num] = kept[k][s.num]; } }));
+          return put.length;
+        }, "Undo: delete students");
+        if (back) secsChanged();
+        if (back) toast(`Put back ${many(back)}${wm ? ", with their marks" : ""}.`);
+      } });
+    }
+  }
+  // Sections for the students selected: for each kind, keep what each has, put them all in one, or none.
+  function sectionsDialog(S) {
+    const kinds = SECTION_KINDS.filter(([k]) => G.some(g => sectionKind(g) === k));
+    modal(`<h2>Sections for ${many(S.length)}</h2><p>For each kind, keep what each student has, or put them all in one section.</p>
+      <div class="lt-form">${kinds.map(([k]) => `<label>${esc(SECTION_NAME[k])}<select data-bs="${k}"><option value="keep" data-icon="${esc(SECTION_ICON[k])}">Keep as it is</option>${sortSections(G.filter(g => sectionKind(g) === k)).map(g => `<option value="${esc(g.id)}" data-icon="${esc(SECTION_ICON[k])}">${esc(g.name || "Untitled section")}</option>`).join("")}<option value="none" data-icon="${esc(SECTION_ICON[k])}">None</option></select></label>`).join("")}</div>
+      <div class="lt-modal-acts"><button type="button" class="lt-btn" data-no>Cancel</button><button type="button" class="lt-btn primary" data-ok>Save</button></div>`, (m, close) => {
+      m.querySelector("[data-no]").onclick = close;
+      m.querySelector("[data-ok]").onclick = async () => {
+        const want = [...m.querySelectorAll("[data-bs]")].map(x => [x.dataset.bs, x.value]).filter(([, v]) => v !== "keep");
+        if (!want.length) { close(); return; }
+        const set = new Set(S.map(s => s.num));
+        m.querySelector("[data-ok]").disabled = true;
+        const ok = await run(b => { b.students.forEach(s => {
+          if (!set.has(s.num)) return;
+          const gs = (s.groups || []).filter(id => { const g = G.find(x => x.id === id); return !g || !want.some(([k]) => sectionKind(g) === k); });
+          want.forEach(([, v]) => { if (v !== "none") gs.push(v); });
+          if (gs.length) s.groups = gs; else delete s.groups;
+        }); }, "Students' sections");
+        if (!ok) { m.querySelector("[data-ok]").disabled = false; return; }
+        close(); toast(`Changed the sections of ${many(S.length)}.`); secsChanged();
+      };
+    });
   }
 
   function wire(F) {
@@ -164,6 +289,8 @@ export async function studentsCard(ctx, c, t) {
     const find = $("#st-find"); if (find) find.oninput = () => { st.find = find.value; filter(); };
     box.querySelectorAll("[data-st-open]").forEach(x => { x.onclick = () => openStudent(x.dataset.stOpen); });
     if (!lead) return;
+    const pk = $("#st-pick"); if (pk) pk.onclick = () => { st.picking = true; st.sel = new Set(); draw(); };
+    if (st.picking) return pickWire();
     // What each student has: each change saves.
     const saveF = fn => run(b => { b.fields = fieldsOf(b); return fn(b.fields); }, "Student fields");
     const taken = (label, not) => /^\s*e-?mail( address)?\s*$/i.test(label) || /^(first|last) ?name$/i.test(label) || fieldsOf(book).custom.some(f => f.id !== not && f.label.toLowerCase() === label.toLowerCase());

@@ -514,6 +514,10 @@ body { background: var(--bg); color: var(--ink); font-family: var(--font-ui); }
 .rchip b { font: 700 9.5px var(--font-ui); letter-spacing: .04em; color: #7a7f87; }
 .rchip code { font: 11.5px var(--font-mono); color: #3d4148; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rchip:hover { border-color: var(--accent); }
+/* In a line of text, a chip sits on the text's baseline, sized with the text (it grows and shrinks with the zoom) */
+.rchip:not(.block):not(.tsp):not(.tsym) { display: inline-block; height: auto; line-height: 1.2; padding: 0 .3em; margin: 0 .1em; vertical-align: baseline; border-radius: 4px; white-space: nowrap; }
+.rchip:not(.block):not(.tsp):not(.tsym) b { margin-right: .35em; font-size: .55em; vertical-align: .15em; }
+.rchip:not(.block):not(.tsp):not(.tsym) code { font-size: .8em; overflow: visible; }
 /* In Lectern, a block chip shows what it draws (the server typesets it); hover says it's LaTeX to click and edit */
 .rchip.block.pv, .rchip.block.pv-stale { display: block; width: auto; height: auto; padding: 0; background: transparent; border-color: transparent; position: relative; }
 .rchip.block.pv:hover { border-color: var(--accent); background: transparent; }
@@ -898,6 +902,11 @@ body.dock-open .shell { padding-bottom: calc(34vh + 80px); }
 .tblk > img { order: 1; } .tblk > .tbl-cap { order: 2; } .tblk > .tbl-cap.up { order: 0; }
 /* \  (a space LaTeX keeps, e.g. a wider gap after a comma): shown as a space, saved as \  */
 .rchip.tsp { display: inline; height: auto; margin: 0; padding: 0 .12em; border: 0; border-radius: 0; background: none; cursor: text; vertical-align: baseline; }
+/* \textsf, \textsc, \textsl…: the text in that font (Computer Modern's sans, as KaTeX has it) */
+.tx-f[data-cmd="textsf"] { font-family: KaTeX_SansSerif, "Latin Modern Sans", "CMU Sans Serif", "Helvetica Neue", Arial, sans-serif; }
+.tx-f[data-cmd="textsc"] { font-variant: small-caps; }
+.tx-f[data-cmd="textsl"] { font-style: oblique; }
+.tx-f[data-cmd="textup"], .tx-f[data-cmd="textrm"], .tx-f[data-cmd="textnormal"] { font-style: normal; font-weight: inherit; }
 .rchip.tsym { display: inline; height: auto; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; color: inherit; font: inherit; cursor: text; vertical-align: baseline; }
 .mode-edit .ed:focus-within .rchip.tsp, .tblk.open .rchip.tsp { background: repeating-linear-gradient(90deg, rgb(166 124 0 / .35) 0 2px, transparent 2px 4px) bottom / 100% 1px no-repeat; }
 .tblk:not(.open) .tbl-cap:empty { display: none; }
@@ -2731,6 +2740,8 @@ function splitItems(inner) {   // top-level \item pieces of a list body
 // Commands that print a character (a ~ you type is a non-breaking space to LaTeX, so a printed one is \textasciitilde):
 // shown as that character, saved as they were written (with their {} or the space after them).
 const TEXT_SYM = { textasciitilde: "~", textasciicircum: "^", textbar: "|", textless: "<", textgreater: ">", textunderscore: "_", ldots: "…", dots: "…", textendash: "–", textemdash: "—", textbullet: "•", textdegree: "°", texttimes: "×", checkmark: "✓" };
+const TEXT_FONT = ["textsf", "textsc", "textsl", "textrm", "textup", "textmd", "textnormal"];
+const TEXT_FONT_RE = new RegExp(String.raw`^\\(${TEXT_FONT.join("|")})\{`);
 const TEXT_SYM_RE = new RegExp(String.raw`^\\(${Object.keys(TEXT_SYM).join("|")})(?:\{\}|(?![A-Za-z]) ?)`);
 // At the top level each line is a paragraph of its own, as in the PDF: the first as it is, each one after it a <div>,
 // just as Enter makes them. Inside a list item or bold text (nested) a new line is a <br>.
@@ -2785,7 +2796,13 @@ function texToRich(s, comps, nested = false) {
     }
     if ((m = rest.match(/^\\(textbf|textit|emph|underline|texttt|hl)\{/))) {
       const b = braced(rest, m[0].length - 1);
-      if (b) { flush(); const tag = { textbf: "b", textit: "i", emph: "i", underline: "u", texttt: "code", hl: "mark" }[m[1]]; out += `<${tag}>${texToRich(b.text, comps, true)}</${tag}>`; i += b.end; continue; }
+      if (b) { flush(); const tag = { textbf: "b", textit: "i", emph: "em", underline: "u", texttt: "code", hl: "mark" }[m[1]]; out += `<${tag}>${texToRich(b.text, comps, true)}</${tag}>`; i += b.end; continue; }
+    }
+    // The other font commands (\textsf{Wiring}: a menu's name, say): the text in that font, typed in like any other,
+    // saved with its command.
+    if ((m = rest.match(TEXT_FONT_RE))) {
+      const b = braced(rest, m[0].length - 1);
+      if (b) { flush(); out += `<span class="tx-f" data-cmd="${m[1]}">${texToRich(b.text, comps, true)}</span>`; i += b.end; continue; }
     }
     if (rest.startsWith("\\textbackslash{}")) { text += "\\"; i += 16; continue; }
     if (rest.startsWith("\\^{}")) { text += "^"; i += 4; continue; }
@@ -2838,7 +2855,9 @@ function richToTex(el) {
     switch (c.nodeName) {
       case "BR": return "\n";
       case "B": case "STRONG": return wrap("\\textbf", kids(c));
-      case "I": case "EM": return wrap("\\textit", kids(c));
+      case "I": return wrap("\\textit", kids(c));
+      case "EM": return wrap("\\emph", kids(c));
+      case "SPAN": return c.dataset.cmd && TEXT_FONT.includes(c.dataset.cmd) ? wrap(`\\${c.dataset.cmd}`, kids(c)) : kids(c);
       case "U": return wrap("\\underline", kids(c));
       case "CODE": return wrap("\\texttt", kids(c));
       case "MARK": return wrap("\\hl", kids(c));
@@ -2923,7 +2942,7 @@ function render(opts = {}) {
 const VIEWS = [["edit", "Edit", "Edit the exam"], ["student", "Student", "Student Copy"], ["guide", "Answers", "The answers, explanations and marking, as the Marking Guide prints"]];
 // ── The side panel: the exam's name and marks, the view, Exam Settings, then the Outline ──
 ui.open = (() => { try { return JSON.parse(localStorage.getItem("exam-builder.side")) || { settings: false, outline: true }; } catch (_) { return { settings: false, outline: true }; } })();
-const plainOf = t => String(t || "").replace(/\[\[\w+\]\]/g, "___").replace(/\\(?:textbf|textit|emph|underline|texttt|hl)\{([^}]*)\}/g, "$1").replace(/\$[^$]*\$/g, "…").replace(/\{\{\w+\}\}/g, "___")
+const plainOf = t => String(t || "").replace(/\[\[\w+\]\]/g, "___").replace(/\\(?:textbf|textit|emph|underline|texttt|hl|textsf|textsc|textsl|textrm|textup|textmd|textnormal)\{([^}]*)\}/g, "$1").replace(/\$[^$]*\$/g, "…").replace(/\{\{\w+\}\}/g, "___")
   .replace(/\\begin\{(\w+)\}[\s\S]*?\\end\{\1\}/g, " ").replace(/\\[a-zA-Z]+\*?(\[[^\]]*\])?/g, " ").replace(/[{}]/g, "").replace(/\s+/g, " ").trim();
 function sideHeadHTML() {
   const S = model.settings, N = S.versions, qs = model.items.filter(isQ).length, T = num(S.target);

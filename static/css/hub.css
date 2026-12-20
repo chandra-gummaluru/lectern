@@ -1382,6 +1382,9 @@ a.kl-more { text-decoration: none !important; }
 .kh-tf { font-size: 13px; color: var(--ink-3); }
 .kh-ah { margin: 34px 0 0; font-size: 11.5px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: var(--ink-3); }
 .kh-ahelp { margin: 4px 0 0; font-size: 13px; line-height: 1.45; color: var(--ink-3); }
+.kh-calsub { margin-top: 10px; }
+.kh-calsub-box { margin-top: 10px; padding: 18px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
+.kh-calsub + .kl { margin-top: 12px; }
 .kh-ah + .kl, .kh-ahelp + .kl, .kh-ah + .kh-rules, .kh-ah + .kh-desc { margin-top: 12px; }
 .kh-about .kl + .kl { margin-top: 14px; }
 .kh-av { width: 34px; height: 34px; border-radius: 50%; background: var(--strip); border: 1px solid var(--line-2); display: grid; place-items: center; font-size: 12.5px; font-weight: 700; color: var(--ink-2); }

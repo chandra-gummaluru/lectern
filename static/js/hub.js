@@ -148,6 +148,22 @@ const soonOf = c => { const d = c && c.release ? day(c.release) : "", t = c && c
 // course (its Sign in button hidden: D.discussion false).
 const TEAM_IC = svg('<circle cx="8" cy="8" r="3"/><circle cx="16.5" cy="9" r="2.5"/><path d="M2.5 19c0-3.2 2.5-5.5 5.5-5.5s5.5 2.3 5.5 5.5"/><path d="M14 14.2c.8-.4 1.6-.6 2.5-.6 2.6 0 5 2 5 5.4"/>');
 const PAGE_IC = svg('<path d="M6 3.5h8l4 4V20.5H6z"/><path d="M14 3.5v4h4"/><path d="m9 14 2 2 4-4"/>');
+// Add to My Calendar (a signed-in student): their own calendar link, for Google Calendar and the rest: their
+// sections, events and evaluations in every course they're in (server/calfeed.py; drawn by static/js/calsub.js).
+const CALSUB_IC = svg('<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8.5 3v4M15.5 3v4M12 13v5M9.5 15.5h5"/>');
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-calsub]"); if (!b) return;
+  const box = document.getElementById("kh-calsub"); if (!box) return;
+  const open = box.hidden;
+  box.hidden = !open; b.setAttribute("aria-expanded", String(open));
+  if (!open || box.dataset.ready) return;
+  box.dataset.ready = "1";
+  const call = body => fetch(`${root.dataset.api}/calendar-link`, body ? { method: "POST", credentials: "same-origin", headers: { "X-Lectern": "1", "Content-Type": "application/json" }, body: JSON.stringify(body) } : { credentials: "same-origin" })
+    .then(r => r.json().catch(() => ({})).then(d => (r.ok ? d : Promise.reject(new Error(d.error || "Something went wrong. Try again in a moment.")))));
+  import("/static/js/calsub.js").then(C => C.linkPanel(box, { get: () => call(), post: x => call(x), esc, btn: "hb-btn",
+    confirm: async () => window.confirm("Make a new calendar link? The one in your calendar stops working, and you add the new one instead.") }))
+    .catch(() => { box.textContent = "Couldn't load this. Reload the page and try again."; delete box.dataset.ready; });
+});
 // Email Me My Booklet: the server sends it to the address the class list has for them (server/scanning.py).
 document.addEventListener("click", async e => {
   const b = e.target.closest("[data-booklet]"); if (!b || b.disabled) return;
@@ -689,7 +705,7 @@ function homeAbout() {
   if (anyCal) setTimeout(homeCal, 0);
   return `<div class="kh-about">
     ${T.length ? `${h("Teaching Team")}${KL.list(`${T.length} ${T.length === 1 ? "person" : "people"}`, "", team)}` : ""}
-    ${h("Course Calendar", `Every week of the term: the sections and when the teaching team is available to chat.${anyCal && signed && G.some(g => g.mine) ? " Yours are in yellow." : ""}`)}${anyCal ? `<div class="kl kh-cal"><div id="kh-cal"></div></div>` : KL.list(null, "", "", "No times yet.")}
+    ${h("Course Calendar", `Every week of the term: the sections and when the teaching team is available to chat.${anyCal && signed && G.some(g => g.mine) ? " Yours are in yellow." : ""}`)}${signed && !D.viewer.staff && !D.viewer.preview ? `<div class="kh-calsub"><button type="button" class="hb-btn" data-calsub aria-expanded="false">${CALSUB_IC}Add to My Calendar</button><div class="kh-calsub-box" id="kh-calsub" hidden></div></div>` : ""}${anyCal ? `<div class="kl kh-cal"><div id="kh-cal"></div></div>` : KL.list(null, "", "", "No times yet.")}
     ${rules ? `${h("Course Rules")}<div class="kh-rules">${rules}</div>` : ""}
 </div>`;
 }

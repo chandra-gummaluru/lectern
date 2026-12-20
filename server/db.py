@@ -321,6 +321,18 @@ CREATE TABLE IF NOT EXISTS student_team_members (  -- who's in each team: a stud
   PRIMARY KEY (set_id, num)
 );
 CREATE INDEX IF NOT EXISTS student_team_members_team ON student_team_members(team_id);
+CREATE TABLE IF NOT EXISTS cal_links (        -- calendar feeds (calfeed.py): a person's private link to their Lectern calendar
+  id         INTEGER PRIMARY KEY,
+  token_hash TEXT NOT NULL UNIQUE,             -- the link's token, to find it
+  token_enc  TEXT NOT NULL,                    -- and encrypted, to show it again
+  user_id    INTEGER REFERENCES users(id) ON DELETE CASCADE,   -- a teaching-team member's (every offering they're on)
+  email      TEXT,                             -- or a student's (every course page whose class list they're on)
+  opts       TEXT NOT NULL DEFAULT '{}',       -- what's in it: {kinds, scope}
+  created    REAL NOT NULL,
+  fetched    REAL NOT NULL DEFAULT 0           -- when a calendar app last fetched it
+);
+CREATE UNIQUE INDEX IF NOT EXISTS cal_links_user ON cal_links(user_id) WHERE user_id IS NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS cal_links_email ON cal_links(email) WHERE user_id IS NULL;
 CREATE TABLE IF NOT EXISTS events (           -- a record of security events (sign-ins, changes)
   id      INTEGER PRIMARY KEY,
   user_id INTEGER,

@@ -141,8 +141,9 @@ export async function studentsCard(ctx, c, t) {
           ${info.email ? `<button type="button" class="lt-btn" data-bulk="mail"${dis}>${ICON.mail}Send the Link</button>` : ""}
           <button type="button" class="lt-btn lt-st-del" data-bulk="delete"${dis}>${ICON.trash}Delete</button>
           <button type="button" class="lt-btn primary" id="st-done">Done</button></div></div>`
-      : `<div class="kit-count"><span class="lt-st-count">${all.length ? `${enrolled.length} student${enrolled.length === 1 ? "" : "s"}${all.length > enrolled.length ? ` · ${all.length - enrolled.length} dropped` : ""}` : "No students yet."}${lead && canMail ? ` · <button type="button" class="lt-link" id="st-all">Send the link to the ${waiting.length} who haven't joined</button>` : ""}</span><div class="kit-tools">
+      : `<div class="kit-count"><span class="lt-st-count">${all.length ? `${enrolled.length} student${enrolled.length === 1 ? "" : "s"}${all.length > enrolled.length ? ` · ${all.length - enrolled.length} dropped` : ""}` : "No students yet."}</span><div class="kit-tools">
         ${findBox}
+        ${lead && canMail ? `<button type="button" class="lt-btn" id="st-all"${dis} title="Email the course page's link to the ${waiting.length} who haven't signed in yet">${ICON.mail}Send the Link to ${waiting.length}</button>` : ""}
         ${lead && all.length ? `<button type="button" class="lt-btn" id="st-pick"${dis}>${TICK}Select</button>` : ""}
         ${lead ? `<button type="button" class="lt-btn" id="st-import"${dis}>${ICON.upload || ""}Import a Class List</button><button type="button" class="lt-btn add" id="st-add"${dis}>${ICON.plus}Add a Student</button>` : ""}</div></div>`;
 

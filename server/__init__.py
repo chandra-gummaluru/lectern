@@ -19,6 +19,7 @@ Module map:
 - grading.py    a student's grade so far, worked out as the gradebook does (My Marks)
 - studentteams.py  student teams: students in teams for an evaluation or a gradebook group
 - ddah.py       TAs' DDAHs (duties and hours): a first draft from the offering, TAPP's spreadsheet, the form as a PDF
+- calfeed.py   calendar feeds: each person's Lectern calendar as a link their calendar app subscribes to (.ics)
 - mailer.py     email (invitations, password resets, security notices, students), over SMTP
 - admin.py      Lectern settings, for admins (users.is_admin): invitations, accounts, admins, email settings
 - cli.py        python app.py admin / setup
@@ -47,6 +48,7 @@ from .transfer import transfer_bp
 from .scanning import scans_bp
 from .studentteams import steams_bp
 from .ddah import ddah_bp
+from .calfeed import calfeed_bp
 
 app.register_blueprint(pages_bp)
 app.register_blueprint(auth_bp)
@@ -65,3 +67,4 @@ app.register_blueprint(transfer_bp)
 app.register_blueprint(scans_bp)
 app.register_blueprint(steams_bp)
 app.register_blueprint(ddah_bp)
+app.register_blueprint(calfeed_bp)

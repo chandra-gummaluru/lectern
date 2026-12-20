@@ -138,6 +138,17 @@ Each offering's course page is served by Lectern in tabs at `/c/<handle>/<course
 - **The form** (`GET /api/ddah/…/pdf?user=<id>|all`): LaTeX through `scanning._compile` (the same guest pdflatex), every text escaped by `ddah.tex`. A TA can print only their own.
 - Left out of Export (`transfer.LEFT_OUT`): it's about this term's people. Tests: `tests/test_ddah.py`, `tests/browser/flow_ddah.py`.
 
+## Calendar feeds (Add to My Calendar)
+
+Each person gets one private link (`/cal/<token>.ics`, an iCalendar feed) that Google Calendar, Apple Calendar or Outlook subscribes to; the calendar app fetches it on its own schedule (Google: every few hours, up to a day), so changes in Lectern reach it then. `server/calfeed.py`, `static/js/calsub.js` (the panel, the same on both pages), the `cal_links` table.
+
+- **Who:** the teaching team from the offering's Calendar → **Add to My Calendar** (a dialog; one link for every offering they own or are on); a signed-in student from the course page's Course Calendar → **Add to My Calendar** (a panel; one link for every course page they've signed in to or been sent, while they're on its class list; not a lite page). Offerings whose last day is over 120 days ago are left out.
+- **What's in it** (`opts`, saved as soon as it's changed; the link stays the same): section meetings, times to chat, events, evaluations; for the team, **Just Mine** (the sections they run and their own times to chat; everything in an offering where they run none) or **Whole Course**. A student gets what the course page shows them: their sections (all, if they have none), events for everyone or their sections, and each evaluation on their section's date, or their approved sitting's.
+- **Changes:** a section's weekly time is one repeating event (RRULE to the course's last day, in the course's time zone with a VTIMEZONE). A week cancelled is an EXDATE; a week moved is an EXDATE plus its own event on the new day ("(moved)"). UIDs come from the offering and the section/time/event/evaluation ids, so every fetch has the same ones and the calendar app updates instead of duplicating.
+- **Evaluations:** a test's, lab's or other's sessions at their time, as long as the linked exam's Duration says ("110 minutes", "2 hours", "1h 50m"), else an hour; for the team, each section's date and each sitting too (labelled). An assignment's or project's due date is an all-day event ("Assignment 1 due 11:59 pm").
+- **The link:** a random token, kept as its hash (to find it) and encrypted (to show it again). **Make a New Link** replaces it; the old one answers 404. `fetched` records when a calendar app last asked. Fetches are limited per address (600 an hour).
+- Tests: tests/test_calfeed.py; walkthrough `flow_calfeed`.
+
 ## Export, Import and the demo course
 
 `server/transfer.py`.
@@ -213,6 +224,7 @@ server/                 the Flask server (one module per area; each starts with 
   accommodations.py     accommodation and remark requests (from the signed-in course page) and decisions
   studentteams.py       student teams: team sets for an evaluation or a gradebook group, made by the team or by students; their export for BlockLab (docs/lectern-teams.md)
   ddah.py               TAs' DDAHs: Fill In's first draft, TAPP's spreadsheet, the DDAH form as a PDF
+  calfeed.py            calendar feeds: each person's Lectern calendar as a link their calendar app subscribes to (.ics)
   discuss.py            discussions on the course page
   attendance.py         attendance at a test (ID cards read by a phone's camera)
   places.py             finding a building or address for a Where

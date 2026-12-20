@@ -833,11 +833,30 @@ body.dock-open .shell { padding-bottom: calc(34vh + 80px); }
 /* Tables: a grid while open (in the selected question or part); otherwise as it prints, like a code block */
 .tblk { display: block; margin: 8px 0; white-space: normal; }
 .tblk.open { border: 1px solid #c8c8c8; border-radius: 6px; background: #fcfcfc; }
-.tbl-h { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; padding: 4px 8px 4px 12px; border-bottom: 1px solid #e6e6e2; background: #f6f6f4; border-radius: 6px 6px 0 0; font: 12.5px var(--font-ui); color: #7a7f87; }
-.tbl-h b { color: #3d4148; font-weight: 600; }
+.tbl-h { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; padding: 4px 6px 4px 12px; zoom: calc(1 / var(--zoom)); border-bottom: 1px solid #e6e6e2; background: #f6f6f4; border-radius: 6px 6px 0 0; font: 12.5px var(--font-ui); color: #7a7f87; }
+.tbl-h b { color: #3d4148; font-weight: 600; margin-right: 6px; }
+.tbl-sep { flex: none; width: 1px; height: 16px; margin: 0 4px; background: #dcdcd8; }
+.tbl-m { display: inline-flex; align-items: center; gap: 2px; height: 24px; padding: 0 4px 0 8px; border: 1px solid transparent; border-radius: 5px; background: transparent; color: #3d4148; font: 600 12px var(--font-ui); cursor: pointer; white-space: nowrap; }
+.tbl-m svg { width: 14px; height: 14px; color: #8a8e95; }
+.tbl-m:hover, .tbl-m[aria-expanded="true"] { border-color: #d7d8db; background: #fff; }
+.tbl-seg { display: inline-flex; gap: 1px; padding: 1px; border: 1px solid #e1e1dd; border-radius: 6px; background: #fff; }
+.tbl-seg .tbl-b { height: 22px; border: 0; border-radius: 4px; }
+.tbl-seg .tbl-b[aria-pressed="true"] { background: #ecebe7; color: #1f2329; }
+.tbl-b.ic { display: inline-grid; place-items: center; width: 26px; padding: 0; }
+.tbl-b.ic svg { width: 15px; height: 15px; }
+.fpop.tm { width: 230px; }
+.fpop.tm .fp-h { padding: 4px 12px 6px; }
+.tm-list { display: flex; flex-direction: column; padding: 0 6px; }
+.tm-i, .tm-f { display: flex; align-items: center; gap: 10px; height: 32px; padding: 0 8px; border: 0; border-radius: 6px; background: none; color: var(--ink); font: 13.5px var(--font-ui); text-align: left; cursor: pointer; }
+.tm-i:hover { background: rgb(0 0 0 / .05); }
+.tm-i svg, .tm-f svg { flex: none; width: 16px; height: 16px; color: var(--ink-3); }
+.tm-i.danger, .tm-i.danger svg { color: var(--danger); }
+.tm-f { cursor: default; }
+.tm-f .tbl-in { width: 72px; margin-left: auto; }
+.tm-sep { height: 1px; margin: 4px 2px; background: var(--line); }
 .tbl-h .spacer { flex: 1; }
 .tbl-g { display: inline-flex; align-items: center; gap: 2px; }
-.tbl-b { height: 24px; padding: 0 7px; border: 1px solid transparent; border-radius: 5px; background: transparent; color: #5d626a; font: 600 12px var(--font-ui); cursor: pointer; }
+.tbl-b { height: 24px; padding: 0 8px; white-space: nowrap; border: 1px solid transparent; border-radius: 5px; background: transparent; color: #5d626a; font: 600 12px var(--font-ui); cursor: pointer; }
 .tbl-b:hover { border-color: #c9cbcf; }
 .tbl-b[aria-pressed="true"] { background: #fff; border-color: #dcdcd8; color: #1f2329; }
 .tbl-grid { margin: 10px auto; border-collapse: collapse; font: inherit; }
@@ -879,6 +898,7 @@ body.dock-open .shell { padding-bottom: calc(34vh + 80px); }
 .tblk > img { order: 1; } .tblk > .tbl-cap { order: 2; } .tblk > .tbl-cap.up { order: 0; }
 /* \  (a space LaTeX keeps, e.g. a wider gap after a comma): shown as a space, saved as \  */
 .rchip.tsp { display: inline; height: auto; margin: 0; padding: 0 .12em; border: 0; border-radius: 0; background: none; cursor: text; vertical-align: baseline; }
+.rchip.tsym { display: inline; height: auto; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; color: inherit; font: inherit; cursor: text; vertical-align: baseline; }
 .mode-edit .ed:focus-within .rchip.tsp, .tblk.open .rchip.tsp { background: repeating-linear-gradient(90deg, rgb(166 124 0 / .35) 0 2px, transparent 2px 4px) bottom / 100% 1px no-repeat; }
 .tblk:not(.open) .tbl-cap:empty { display: none; }
 .mode-edit .tblk.pv:not(.open):hover { outline: 1.5px solid var(--accent); outline-offset: 2px; }
@@ -2105,14 +2125,40 @@ function tableTex(t, bare = false) {   // bare: without its caption (the builder
 const TBL_W = "1cm", TBL_H = "8mm";
 const tblSize = v => { const s = String(v || "").trim().replace(/\s+/g, ""); if (!s) return ""; if (/^\d*\.?\d+$/.test(s)) return `${s}cm`; return /^\d*\.?\d+(cm|mm|in|pt|em)$/.test(s) ? s : null; };
 const TBL_ALIGN = { l: "left", c: "center", r: "right" };
-const tblBtn = (v, label, title, p) => `<button type="button" class="tbl-b" data-act="tbl" data-v="${v}"${p ? ` data-p="${p}"` : ""} title="${title}">${label}</button>`;
 const tblIn = (k, label, title) => `<label class="tbl-f" title="${title}">${label}<input class="tbl-in" data-tbl="${k}" placeholder="${k === "pts" ? "share" : "auto"}" spellcheck="false" autocomplete="off"></label>`;
+// The table's bar, one line: the row and column the cursor is in (each a menu: insert, a line, its size, delete),
+// the column's alignment, the table's style (Lines or Booktabs, Small, Monospace), a cell to fill in, ×.
+const TBL_AL_PIC = { l: "M4 6h16M4 10h10M4 14h16M4 18h10", c: "M4 6h16M7 10h10M4 14h16M7 18h10", r: "M4 6h16M10 10h10M4 14h16M10 18h10" };
+const tblIcon = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="${d}"/></svg>`;
+function tblHead(t, canFill) {
+  const small = /\\small(?![A-Za-z])/.test(t.pre || ""), a0 = (t.cols[0] || {}).a;
+  const tog = (v, label, title, on) => `<button type="button" class="tbl-b" data-act="tbl" data-v="${v}" data-p="${v}" aria-pressed="${!!on}" title="${title}">${label}</button>`;
+  return `<button type="button" class="tbl-m" data-act="tblmenu" data-v="row" title="This row: add one, a line under it, its height, delete it">Row 1${pic("caret")}</button>`
+    + `<button type="button" class="tbl-m" data-act="tblmenu" data-v="col" title="This column: add one, a line after it, its width, delete it">Column 1${pic("caret")}</button><i class="tbl-sep"></i>`
+    + `<span class="tbl-seg">${Object.entries(TBL_ALIGN).map(([k, v]) => `<button type="button" class="tbl-b ic" data-act="tbl" data-v="al-${k}" data-p="al-${k}" aria-pressed="${a0 === k}" title="Align this column ${v}" aria-label="Align ${v}">${tblIcon(TBL_AL_PIC[k])}</button>`).join("")}</span><i class="tbl-sep"></i>`
+    + `<span class="tbl-seg"><button type="button" class="tbl-b" data-act="tbl" data-v="bt-off" data-p="lines" aria-pressed="${!t.bt}" title="Lines where you put them (\\hline, |)">Lines</button><button type="button" class="tbl-b" data-act="tbl" data-v="bt-on" data-p="bt" aria-pressed="${!!t.bt}" title="Booktabs: a heavier rule above and below, and a thin one under any row you choose (the header row, say)">Booktabs</button></span>`
+    + tog("small", "Small", "Smaller text (\\small)", small) + tog("tt", "Monospace", "Typewriter font, as code", t.tt)
+    + (canFill ? `<i class="tbl-sep"></i><button type="button" class="tbl-b" data-act="tbl" data-v="fill" data-p="fill" title="Students fill this cell in; what you type is its answer, printed only in the answer key">To fill in</button><span class="tbl-pts" hidden>${tblIn("pts", "Marks", "What this cell is worth (empty: an even share of the question's marks)")}</span>` : "")
+    + `<span class="spacer"></span><button type="button" class="tz-x" data-act="tbl" data-v="del" title="Remove the table" aria-label="Remove the table">×</button>`;
+}
+// The Row or Column menu, for the cell the cursor is in.
+function tblMenu(b) {
+  const el = b.closest(".tblk"), t = readTable(el), [r, c] = el._cur || [0, 0], isRow = b.dataset.v === "row", row = t.rows[r] || {}, col = t.cols[c] || {};
+  const via = v => ({ dataset: { v }, closest: () => el });
+  const item = (v, label, icon, cls = "") => `<button type="button" class="tm-i${cls}" data-tm="${v}">${icon}<span>${label}</span></button>`;
+  const check = (v, label, on) => `<button type="button" class="tm-i" data-tm="${v}" aria-pressed="${!!on}">${tblIcon(on ? "m5 12.5 4.5 4.5L19 7.5" : "")}<span>${label}</span></button>`;
+  const html = isRow
+    ? `<div class="fp-h">Row ${r + 1}</div><div class="tm-list">${item("row-above", "Insert row above", pic("plus"))}${item("row-below", "Insert row below", pic("plus"))}<i class="tm-sep"></i>${check("row-line", t.bt ? "Thin rule under it" : "Line under it", row.line)}<label class="tm-f">${tblIcon("M12 4v16M8 8l4-4 4 4M8 16l4 4 4-4")}<span>Height</span><input class="tbl-in" data-tm-in="h" value="${esc(row.h || "")}" placeholder="auto" spellcheck="false" autocomplete="off" title="e.g. 8mm; empty: as tall as its text"></label><i class="tm-sep"></i>${item("row-del", "Delete row", svg("trash"), " danger")}</div>`
+    : `<div class="fp-h">Column ${c + 1}</div><div class="tm-list">${item("col-left", "Insert column left", pic("plus"))}${item("col-right", "Insert column right", pic("plus"))}<i class="tm-sep"></i>${check("col-line", "Line after it", col.r)}<label class="tm-f">${tblIcon("M4 12h16M8 8l-4 4 4 4M16 8l4 4-4 4")}<span>Width</span><input class="tbl-in" data-tm-in="w" value="${esc(col.w || "")}" placeholder="auto" spellcheck="false" autocomplete="off" title="e.g. 1.2cm; empty: as wide as its text"></label><i class="tm-sep"></i>${item("col-del", "Delete column", svg("trash"), " danger")}</div>`;
+  popover(b, html, pop => {
+    pop.addEventListener("click", e => { const x = e.target.closest("[data-tm]"); if (!x) return; closePops(); tableOp(via(x.dataset.tm)); });
+    let done = false; const inp = $("[data-tm-in]", pop), apply = () => { if (done) return; const v = tblSize(inp.value); if (v === null) return toast("Give a size like 1.2cm, 8mm or 0.5in."); done = true; closePops(); tableOp(via(inp.dataset.tmIn), v); };   // (once: Enter, then the change as the menu closes)
+    inp.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); apply(); } });
+    inp.addEventListener("change", apply);
+  }, "menu tm");
+}
 const tableBlock = (t, comps, canFill) => `<div class="tblk" contenteditable="false"${canFill ? ' data-fill="1"' : ""} data-meta="${esc(JSON.stringify({ tt: t.tt, pre: t.pre, left: t.left, top: t.top, bt: !!t.bt, edge: !!t.edge, capAt: t.capAt || "below", label: t.label || "", cols: t.cols }))}">
-  <div class="tbl-h"><b>Table</b>
-    <span class="tbl-g">Row ${tblBtn("row-above", "+ above", "Add a row above")}${tblBtn("row-below", "+ below", "Add a row below")}${tblBtn("row-line", "Line under", "A line under this row", "row")}${tblIn("h", "Height", "This row's height, e.g. 8mm (empty: as tall as its text)")}${tblBtn("row-del", "Delete", "Delete this row")}</span>
-    <span class="tbl-g">Column ${tblBtn("col-left", "+ left", "Add a column on the left")}${tblBtn("col-right", "+ right", "Add a column on the right")}${tblBtn("col-line", "Line after", "A line after this column", "col")}${Object.entries(TBL_ALIGN).map(([k, v]) => tblBtn(`al-${k}`, k.toUpperCase(), `Align ${v}`, `al-${k}`)).join("")}${tblIn("w", "Width", "This column's width, e.g. 1.2cm (empty: as wide as its text)")}${tblBtn("col-del", "Delete", "Delete this column")}</span>
-    ${canFill ? `<span class="tbl-g">Cell ${tblBtn("fill", "To fill in", "Students fill this cell in; what you type is its answer, printed only in the answer key", "fill")}<span class="tbl-pts">${tblIn("pts", "Marks", "What this cell is worth (empty: an even share of the question's marks)")}</span></span>` : ""}
-    ${tblBtn("bt", "Booktabs", "Booktabs rules: a heavier line above and below the table, and Line under makes a thin one (under the header row, say)", "bt")}${tblBtn("small", "Small", "Smaller text (\\small)", "small")}${tblBtn("tt", "Monospace", "Typewriter font, as code", "tt")}<span class="spacer"></span><button type="button" class="tz-x" data-act="tbl" data-v="del" title="Remove the table" aria-label="Remove the table">×</button></div>
+  <div class="tbl-h"><b>Table</b>${tblHead(t, canFill)}</div>
   ${t.capAt === "above" ? tblCap(t) : ""}<table class="tbl-grid${t.tt ? " tt" : ""}${t.left ? " ll" : ""}${!t.bt && t.top ? " tl" : ""}${t.bt ? " bt" : ""}${/\\small(?![A-Za-z])/.test(t.pre || "") ? " sm" : ""}">${t.rows.map(r => `<tr${r.line ? ' class="ln"' : ""}${r.h ? ` data-h="${esc(r.h)}" style="height:${esc(cm(r.h))}"` : ""}>${r.cells.map((c, j) => {
     const col = t.cols[j], fm = c.match(TBL_FILL), fc = fm && comps && comps[fm[1]];
     const st = `text-align:${TBL_ALIGN[col.a]}${col.w ? `;width:${esc(cm(col.w))};min-width:${esc(cm(col.w))};max-width:${esc(cm(col.w))}` : ""}`;
@@ -2145,7 +2191,9 @@ function tablePv(el) {
 const tblCell = (el, r, c) => { const tr = el.querySelectorAll(".tbl-grid tr")[r]; return tr && tr.cells[c]; };
 function tblBar(el) {   // the row, column and cell switches and sizes, for the cell you're in
   const t = readTable(el), [r, c] = el._cur || [0, 0], td = tblCell(el, r, c), row = t.rows[r] || {}, col = t.cols[c] || {};
-  const on = { row: !!row.line, col: !!col.r, tt: !!t.tt, bt: !!t.bt, small: /\\small(?![A-Za-z])/.test(t.pre || ""), fill: !!(td && td.dataset.c) };
+  const on = { lines: !t.bt, tt: !!t.tt, bt: !!t.bt, small: /\\small(?![A-Za-z])/.test(t.pre || ""), fill: !!(td && td.dataset.c) };
+  const rm = el.querySelector('.tbl-m[data-v="row"]'), cmn = el.querySelector('.tbl-m[data-v="col"]');
+  if (rm) rm.firstChild.nodeValue = `Row ${r + 1}`; if (cmn) cmn.firstChild.nodeValue = `Column ${c + 1}`;
   Object.keys(TBL_ALIGN).forEach(k => { on[`al-${k}`] = col.a === k; });
   el.querySelectorAll(".tbl-h [data-p]").forEach(b => b.setAttribute("aria-pressed", !!on[b.dataset.p]));
   const comp = on.fill ? compOwner(el).node.comps[td.dataset.c] : null, vals = { h: row.h || "", w: col.w || "", pts: comp ? String(comp.pts ?? "") : "" };
@@ -2168,7 +2216,8 @@ function tableOp(b, val) {
     case "col-del": if (n > 1) { drop(t.rows.map(x => x.cells[c])); t.cols.splice(c, 1); t.rows.forEach(x => x.cells.splice(c, 1)); c = Math.min(c, t.cols.length - 1); } break;
     case "col-line": t.cols[c].r = t.cols[c].r ? 0 : 1; break;
     case "tt": t.tt = !t.tt; break;
-    case "bt": t.bt = !t.bt; t.edge = t.bt;
+    case "bt": case "bt-on": case "bt-off": if ((op === "bt-on" && t.bt) || (op === "bt-off" && !t.bt)) break;
+      t.bt = !t.bt; t.edge = t.bt;
       if (t.bt) { t.left = false; t.cols.forEach(x => { x.r = 0; }); t.rows.forEach((x, k) => { x.line = k === 0 && t.rows.length > 1 ? 1 : 0; }); }
       else { t.top = true; t.rows.forEach((x, k) => { x.line = k === 0 || k === t.rows.length - 1 ? 1 : 0; }); }
       break;
@@ -2188,7 +2237,7 @@ function tableOp(b, val) {
   }
   const fresh = nodeFrom(tableBlock(t, node ? node.comps : null, !!node)); fresh.classList.add("open"); fresh._cur = [r, c];
   el.replaceWith(fresh); syncTableComps(fresh); syncEd(rich); tblBar(fresh);
-  if (op === "h" || op === "w" || op === "pts") return;
+  if (op === "pts") return;
   const cell = tblCell(fresh, r, c); if (cell) cell.focus();
 }
 // A callout: course.cls's \begin{callout}[icon]{Title} ... \end{callout}, a black-and-white box with a small icon.
@@ -2560,6 +2609,10 @@ function splitItems(inner) {   // top-level \item pieces of a list body
   if (cur !== null) out.push(cur);
   return out;
 }
+// Commands that print a character (a ~ you type is a non-breaking space to LaTeX, so a printed one is \textasciitilde):
+// shown as that character, saved as they were written (with their {} or the space after them).
+const TEXT_SYM = { textasciitilde: "~", textasciicircum: "^", textbar: "|", textless: "<", textgreater: ">", textunderscore: "_", ldots: "…", dots: "…", textendash: "–", textemdash: "—", textbullet: "•", textdegree: "°", texttimes: "×", checkmark: "✓" };
+const TEXT_SYM_RE = new RegExp(String.raw`^\\(${Object.keys(TEXT_SYM).join("|")})(?:\{\}|(?![A-Za-z]) ?)`);
 // At the top level each line is a paragraph of its own, as in the PDF: the first as it is, each one after it a <div>,
 // just as Enter makes them. Inside a list item or bold text (nested) a new line is a <br>.
 function texToRich(s, comps, nested = false) {
@@ -2619,6 +2672,7 @@ function texToRich(s, comps, nested = false) {
     if (rest.startsWith("\\^{}")) { text += "^"; i += 4; continue; }
     if (rest.startsWith("\\~{}")) { text += "~"; i += 4; continue; }
     if ((m = rest.match(/^\\([%$#_{}&])/))) { text += m[1]; i += 2; continue; }
+    if ((m = rest.match(TEXT_SYM_RE))) { flush(); out += `<span class="rchip tsym" contenteditable="false" data-src="${esc(m[0])}" title="${esc(m[0].trim())}">${esc(TEXT_SYM[m[1]])}</span>`; i += m[0].length; continue; }
     if (rest.startsWith("\\ ")) { flush(); out += `<span class="rchip tsp" contenteditable="false" data-src="\\ " title="A space LaTeX keeps (\\ )">\u00a0</span>`; i += 2; continue; }
     if ((m = rest.match(/^\\([A-Za-z]+\*?|.)/))) {   // any other command, with its arguments
       let j = m[0].length;
@@ -3953,7 +4007,7 @@ $(".tb").addEventListener("change", e => { if (e.target.id === "ver-sel") { ui.v
 // In the marking guide: the view controls, the answer (right option, true/false,
 // the answers in answer boxes), solutions (formatting, maths, figures) and rubric.
 const GUIDE_ACTS = new Set(["ed-output", "ed-version", "zoom", "gear", "optok", "tf", "comp", "marking", "rbadd", "rbfull", "rbdel",
-  "fmt", "math", "mathedit", "tex", "chipedit", "code", "codestyle", "codenum", "codedel", "table", "tbl", "cell-given", "callout", "coicon", "calloutdel", "figw", "figrep", "figdel", "tikz", "tikzcenter", "tikzdel", "img", "m-insert", "field-done"]);
+  "fmt", "math", "mathedit", "tex", "chipedit", "code", "codestyle", "codenum", "codedel", "table", "tbl", "tblmenu", "cell-given", "callout", "coicon", "calloutdel", "figw", "figrep", "figdel", "tikz", "tikzcenter", "tikzdel", "img", "m-insert", "field-done"]);
 function act(b, e) {
   if (ui.output !== "edit" && b.closest("#sheet")) return;   // a preview can't be edited
   if (guide() && (!GUIDE_ACTS.has(b.dataset.act) || (b.closest && b.closest(".ed.ro") && b.dataset.act !== "comp"))) return;
@@ -4060,6 +4114,7 @@ function act(b, e) {
       el.classList.add("open"); placeBlock(r, el); syncEd(r); tblCell(el, 0, 0).focus(); return;
     }
     case "tbl": return tableOp(b);
+    case "tblmenu": return tblMenu(b);
     case "callout": {
       const r = targetRich(false); if (!r) return;
       pushUndo(); clearTimeout(typingTimer); typingTimer = 0;

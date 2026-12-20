@@ -209,7 +209,7 @@ server/                 the Flask server (one module per area; each starts with 
   hub.py                the course page (/c/<handle>/<course>/<term>/) and its API (/api/hub/…)
   students.py           each offering's class list, and students signing in to its course page
   accommodations.py     accommodation and remark requests (from the signed-in course page) and decisions
-  studentteams.py       student teams: team sets for an evaluation or a gradebook group, made by the team or by students
+  studentteams.py       student teams: team sets for an evaluation or a gradebook group, made by the team or by students; their export for BlockLab (docs/lectern-teams.md)
   ddah.py               TAs' DDAHs: Fill In's first draft, TAPP's spreadsheet, the DDAH form as a PDF
   discuss.py            discussions on the course page
   attendance.py         attendance at a test (ID cards read by a phone's camera)

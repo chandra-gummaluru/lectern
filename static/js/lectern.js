@@ -1762,6 +1762,9 @@ Lectern.sectionIcon = k => SECTION_ICON[k] || SECTION_ICON.lecture;
 // The student teams (studentteams.js), for the Gradebook's By Team view; and a team set's page.
 Lectern.studentTeams = async () => { const r = S.route; if (!r.c || !r.t) return null;
   return Auth.api(`/api/student-teams/${encodeURIComponent(curOwner() || S.user.handle)}/${encodeURIComponent(r.c)}/${encodeURIComponent(r.t)}`); };
+// Every evaluation's teams as one file for BlockLab (the Gradebook's Export): { file, name, notes }.
+Lectern.teamsExport = async () => { const r = S.route; if (!r.c || !r.t) throw new Error("Open a course offering first.");
+  return Auth.api(`/api/student-teams/${encodeURIComponent(curOwner() || S.user.handle)}/${encodeURIComponent(r.c)}/${encodeURIComponent(r.t)}/export`); };
 Lectern.openTeamSet = id => { const r = S.route; if (r.c && r.t) go({ page: "steams", c: r.c, t: r.t, s: String(id) }); };
 // An evaluation's (or group's) page in Evaluations, by what a team set is for ("e:<id>" or "g:<id>").
 function openApplies(c, t, applies) {

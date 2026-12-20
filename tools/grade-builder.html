@@ -2784,12 +2784,19 @@ function importMenu(anchor) {
   }, "menu");
 }
 function exportMenu(anchor) {
+  loadTeams();   // (Lectern) whether any evaluation is done in teams, for Teams for BlockLab
   const slug = (model.course.code || "grades").replace(/\s+/g, "") + (model.course.term ? `-${model.course.term.replace(/\s+/g, "")}` : "");
   popover(anchor, `<div class="menu-list dd-list act-list">
     <button type="button" data-x="final">${svg("download")}<span class="dd-t"><b>Final grades</b><span class="dd-d">Each student's details and course grade</span></span></button>
-    <button type="button" data-x="all">${svg("download")}<span class="dd-t"><b>All marks</b><span class="dd-d">A column per evaluation (its name), then each student's details and grade (uploads back as is)</span></span></button></div>`, pop => {
+    <button type="button" data-x="all">${svg("download")}<span class="dd-t"><b>All marks</b><span class="dd-d">A column per evaluation (its name), then each student's details and grade (uploads back as is)</span></span></button>${HOSTED && window.Lectern.teamsExport ? `
+    <button type="button" data-x="teams"${(TEAMS && TEAMS.sets || []).length ? "" : " disabled"}>${svg("download")}<span class="dd-t"><b>Teams for BlockLab</b><span class="dd-d">${(TEAMS && TEAMS.sets || []).length ? "Every evaluation's teams in one file, with when each takes over" : "No evaluation is done in teams yet"}</span></span></button>` : ""}</div>`, pop => {
     pop.addEventListener("click", e => {
-      const b = e.target.closest("[data-x]"); if (!b) return; closePops();
+      const b = e.target.closest("[data-x]"); if (!b || b.disabled) return; closePops();
+      if (b.dataset.x === "teams") return window.Lectern.teamsExport().then(d => {   // Lectern makes it (server/studentteams.py): the teams are there, not here
+        const n = d.file.evaluations.length;
+        if (n) download(d.name, JSON.stringify(d.file, null, 2) + "\n");
+        toast([n ? `Teams for ${n} evaluation${n === 1 ? "" : "s"} downloaded.` : "No teams to download yet.", ...d.notes].join(" "));
+      }).catch(err => toast(err.message));
       const studs = [...model.students].sort((a, c) => a.num.localeCompare(c.num)), evs = model.evals;
       const g = s => { const c = courseGrade(s.num); return c.code ? c.code : c.g != null ? fmtNum(Math.round(c.g * 100) / 100) : ""; };
       const raw = s => { const c = courseGrade(s.num); return c.raw != null ? fmtNum(Math.round(c.raw * 100) / 100) : ""; };

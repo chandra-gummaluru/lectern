@@ -265,3 +265,74 @@ def test_a_tas_team_marks_keep_their_team():
     new = json.dumps({"students": [], "evals": [], "marks": {"1": {"a1": {"pts": 7, "team": "12"}}, "2": {"a1": {"pts": 5, "team": "<script>", "own": True, "x": 1}}}})
     m = json.loads(teams.with_marks(old, new))["marks"]
     assert m == {"1": {"a1": {"pts": 7, "team": "12"}}, "2": {"a1": {"pts": 5, "own": True}}}
+
+
+# ── Every evaluation's teams, for BlockLab (docs/lectern-teams.md) ───
+def dated_book():
+    """BOOK with dates: Lab 1 and 2 (the Labs group), Assignment 1 (a release time), Midterm (a section's earlier date).
+    Student 3 has a UTORid (the class list's UTORid field); student 4 no email."""
+    b = json.loads(json.dumps(BOOK))
+    b["course"] = {"code": "CSC258", "term": "Fall 2026"}
+    b["fields"] = {"idLabel": "Student number", "custom": [{"id": "uid", "label": "UTORid"}]}
+    when = {"l1": {"date": "2026-09-18", "time": "09:00"}, "l2": {"date": "2026-09-25", "time": "09:00"},
+            "a1": {"date": "2026-10-02", "time": "23:59", "release": "2026-09-14", "releaseTime": "10:00"},
+            "mt": {"date": "2026-10-28", "time": "18:10", "dates": [{"groups": ["t2"], "date": "2026-10-27", "time": "15:00"}]}}
+    for e in b["evals"]:
+        e.update(when.get(e["id"], {}))
+    b["students"][2]["f"]["uid"] = "lasts3"
+    b["students"][3]["f"] = {}
+    return b
+
+
+def test_teams_export_for_blocklab(client, course):
+    r = store.Repo(course["id"], "priv")
+    r.commit({"csc258/f26/grades.json": json.dumps(dated_book()).encode()}, "dates", r.head())
+    labs = new_set(client, applies="g:glab", max=4)
+    for n in ("101", "102", "103"):
+        client.post(f"{API}/sets/{labs}/move", json={"num": n, "team": "new" if n == "101" else the_set(client, labs)["teams"][0]["id"]}, headers=H)
+    t1 = the_set(client, labs)["teams"][0]["id"]
+    client.post(f"{API}/sets/{labs}/teams/{t1}", json={"name": "Team 7"}, headers=H)
+    client.post(f"{API}/sets/{labs}/move", json={"num": "104", "team": "new"}, headers=H)   # no email: an empty team in the file
+    client.post(f"{API}/sets/{labs}/move", json={"num": "105", "team": "new"}, headers=H)
+    t5 = next(t["id"] for t in the_set(client, labs)["teams"] if "105" in t["members"])
+    client.post(f"{API}/sets/{labs}/teams/{t5}", json={"name": "The Gates"}, headers=H)   # a student's name: the first number left
+    a1 = new_set(client, applies="e:a1")
+    client.post(f"{API}/sets/{a1}/move", json={"num": "106", "team": "new"}, headers=H)
+    new_set(client, applies="e:mt")   # no teams yet
+    new_set(client, applies="e:a2")   # no date, and no teams
+
+    d = client.get(f"{API}/export").get_json()
+    f = d["file"]
+    assert d["name"] == "csc258-f26-teams.json"
+    assert (f["format"], f["version"], f["course"], f["term"]) == ("lectern-teams", 1, "CSC258", "Fall 2026")
+    assert f["exported"][-6:] in ("-04:00", "-05:00")
+    # By when they start: Assignment 1 from its release, then the labs at their sessions.
+    assert [(e["id"], e["title"], e["starts"]) for e in f["evaluations"]] == [
+        ("a1", "Assignment 1", "2026-09-14T10:00:00-04:00"), ("l1", "Lab 1", "2026-09-18T09:00:00-04:00"), ("l2", "Lab 2", "2026-09-25T09:00:00-04:00")]
+    l1, l2 = f["evaluations"][1], f["evaluations"][2]
+    assert [t["id"] for t in l1["teams"]] == ["l1-g01", "l1-g07"]   # Team 7 keeps 7; The Gates gets 1; 104's team (no email) isn't there
+    assert [t["id"] for t in l2["teams"]] == ["l2-g01", "l2-g07"]   # the group's teams: the same numbers in each lab
+    assert l1["teams"][1]["members"] == [{"email": "s1@mail.utoronto.ca", "name": "S1 Last"}, {"email": "s2@mail.utoronto.ca", "name": "S2 Last"},
+                                         {"email": "s3@mail.utoronto.ca", "utorid": "lasts3", "name": "S3 Last"}]
+    assert f["evaluations"][0]["teams"] == [{"id": "a1-g01", "members": [{"email": "s6@mail.utoronto.ca", "name": "S6 Last"}]}]
+    assert d["notes"] == ["Lab 3, Lab 4, Lab 5, Lab 6, Lab 7 and Lab 8 have no date or release time, so they aren't in the file. Give each one in Evaluations.",
+                          "Assignment 2 and Midterm are done in teams but have none yet, so they aren't in the file.",
+                          "1 student is in a team but has no email in the class list, so they're left out of the file."]
+
+
+def test_teams_export_notes_and_ids():
+    assert studentteams.eval_ids([{"id": "Lab-1"}, {"id": "lab1"}, {"id": "__"}, {"id": "l2"}]) == {"Lab-1": "lab1", "lab1": "lab12", "__": "e3", "l2": "l2"}
+    T = [{"id": 1, "name": "Team 2"}, {"id": 2, "name": "Rockets"}, {"id": 3, "name": "Team 2"}, {"id": 4, "name": "Team 1"}]
+    assert studentteams.team_numbers(T) == {1: 2, 4: 1, 2: 3, 3: 4}
+    e = {"date": "2027-01-25", "time": "09:00", "dates": [{"groups": ["x"], "date": "2027-01-24", "time": "14:00"}]}
+    assert studentteams._iso(studentteams.starts_at(e)) == "2027-01-24T14:00:00-05:00"
+    assert studentteams.starts_at({"date": ""}) is None
+
+
+def test_teams_export_is_the_teaching_teams(client, course):
+    new_set(client, applies="g:glab")
+    ta, _ = member("ta@x.ca", "tee")
+    add(client, "ta@x.ca", "ta", who=ta)
+    assert ta.get(f"{API}/export").status_code == 200
+    s = student_client(1)
+    assert s.get(f"{API}/export").status_code in (401, 404)

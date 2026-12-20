@@ -36,6 +36,9 @@ The teaching team (signed in to Lectern):
   POST /api/student-teams/<owner>/<course>/<term>/sets/<id>/move        { num, team: <id> | 0 (none) | "new" }
   POST /api/student-teams/<owner>/<course>/<term>/sets/<id>/fill        place every enrolled student without a team
   POST /api/student-teams/<owner>/<course>/<term>/sets/<id>/clear       every team gone
+  GET  /api/student-teams/<owner>/<course>/<term>/export                { file, name, notes }: every evaluation's
+                                                                         teams as one "lectern-teams" file, for BlockLab
+                                                                         (docs/lectern-teams.md)
 
 A student (signed in to the course page, students.py):
   GET  /api/hub/<handle>/<course>/<term>/teams?e=<evaluation or group id>   its set, and their team
@@ -49,6 +52,7 @@ import random
 import re
 import secrets
 import time
+from datetime import datetime
 
 from flask import Blueprint, g, jsonify, request
 
@@ -92,13 +96,18 @@ class Book:
         b = _read_json(owner_id, off, "grades.json")
         self.evals = {str(e.get("id")): e for e in _list(b.get("evals")) if isinstance(e, dict) and e.get("id")}
         self.groups = {str(x.get("id")): x for x in _list(b.get("groups")) if isinstance(x, dict) and x.get("id")}
-        self.students = {}   # num → {first, last, groups, email}, enrolled only
+        self.course = b.get("course") if isinstance(b.get("course"), dict) else {}
+        fields = b.get("fields") if isinstance(b.get("fields"), dict) else {}
+        # The UTORid: a field of the class list (its id "utorid", or headed UTORid), if it has one.
+        uid = ["utorid"] + [str(x.get("id")) for x in _list(fields.get("custom")) if isinstance(x, dict) and x.get("id") and re.search(r"utorid", str(x.get("label") or ""), re.I)]
+        self.students = {}   # num → {first, last, groups, email, utorid}, enrolled only
         for s in _list(b.get("students")):
             if isinstance(s, dict) and s.get("num") not in (None, "") and not s.get("dropped"):
                 f = s.get("f") if isinstance(s.get("f"), dict) else {}
                 self.students[str(s["num"])] = {"first": str(s.get("first") or ""), "last": str(s.get("last") or ""),
                                                 "groups": [str(x) for x in _list(s.get("groups"))],
-                                                "email": str(f.get("email") or s.get("email") or "").strip().lower()}
+                                                "email": str(f.get("email") or s.get("email") or "").strip().lower(),
+                                                "utorid": next((str(f.get(k) or "").strip() for k in uid if str(f.get(k) or "").strip()), str(s.get("utorid") or "").strip())}
         kinds = {}
         from .hub import section_kind
         for x in _list(_read_json(owner_id, off, "groups.json").get("groups")):
@@ -280,6 +289,122 @@ def fill(c, st, book, by="staff", rng=random):
     return placed, made
 
 
+# ── Every evaluation's teams, for BlockLab (docs/lectern-teams.md) ──────
+# One file for the course: each evaluation done in teams (its own set's, or its group's: the same teams for each
+# lab), with when its teams take over. BlockLab makes the latest started evaluation's teams the world's groups
+# and schedules the rest.
+EXPORT_FORMAT, EXPORT_VERSION = "lectern-teams", 1
+
+
+def eval_ids(evals):
+    """{gradebook id: the file's id}: lowercase letters and digits only ("l3", "a1"), unique, from every evaluation
+    in the gradebook's order (so an evaluation's id doesn't change when another one gets teams)."""
+    out, used = {}, set()
+    for i, e in enumerate(evals, 1):
+        base = re.sub(r"[^a-z0-9]", "", str(e.get("id") or "").lower())[:30] or f"e{i}"
+        x, k = base, 2
+        while x in used:
+            x, k = f"{base}{k}", k + 1
+        used.add(x)
+        out[str(e.get("id"))] = x
+    return out
+
+
+def starts_at(e):
+    """When an evaluation's teams take over (seconds since 1970), or None (no date): its earliest release (its own
+    or a section's), else its earliest date (a test's or lab's session; a section's own date counts)."""
+    from .hub import moment
+    whens = [e] + [d for d in _list(e.get("dates")) if isinstance(d, dict)]
+    rel = [moment(x["release"], x.get("releaseTime")) for x in whens if x.get("release")]
+    ses = [moment(x["date"], x.get("time")) for x in whens if x.get("date")]
+    pick = [m for m in rel if m is not None] or [m for m in ses if m is not None]
+    return min(pick) if pick else None
+
+
+def _iso(at):
+    """2027-01-11T09:00:00-05:00: the course's time zone, with its offset."""
+    from .hub import _zone
+    return datetime.fromtimestamp(at).astimezone(_zone()).isoformat(timespec="seconds")
+
+
+def team_numbers(teams):
+    """{team id: its number in the file}: a "Team 7" keeps 7; the rest (named by students) get the numbers left,
+    in order. The same for every evaluation of a group's set, so a lab group's team is g07 in each lab."""
+    out, taken = {}, set()
+    for t in teams:
+        m = re.match(r"^Team (\d+)$", t["name"])
+        n = int(m.group(1)) if m else 0
+        if 0 < n < 1000 and n not in taken:
+            out[t["id"]] = n
+            taken.add(n)
+    n = 0
+    for t in teams:
+        if t["id"] not in out:
+            n += 1
+            while n in taken:
+                n += 1
+            out[t["id"]] = n
+            taken.add(n)
+    return out
+
+
+def export_file(owner_id, off, now=None):
+    """(the "lectern-teams" file, notes: what was left out and why, in words)."""
+    from .students import _EMAIL
+    book = Book(owner_id, off)
+    ids = eval_ids(list(book.evals.values()))
+    sets = sets_of(owner_id, off)
+    made = {}   # set id → (teams, numbers)
+    out, no_date, no_teams, no_email = [], [], [], set()
+    for eid, e in book.evals.items():
+        st = next((x for x in sets if eid in book.covered(x["applies"])), None)
+        if not st:
+            continue
+        if st["id"] not in made:
+            T = teams_of(st["id"])
+            made[st["id"]] = (T, team_numbers(T))
+        T, nums = made[st["id"]]
+        title = str(e.get("name") or eid)
+        rows = []
+        for t in T:
+            ms = []
+            for num in t["members"]:
+                s = book.students.get(str(num))
+                if not s:
+                    continue   # left the course
+                if not _EMAIL.match(s["email"]):
+                    no_email.add(str(num))
+                    continue
+                name = f"{s['first']} {s['last']}".strip()
+                ms.append({"email": s["email"], **({"utorid": s["utorid"]} if s["utorid"] else {}), **({"name": name} if name else {})})
+            if ms:
+                rows.append({"id": f"{ids[eid]}-g{nums[t['id']]:02d}", "members": ms})
+        rows.sort(key=lambda r: int(r["id"].rsplit("-g", 1)[1]))
+        if not rows:
+            no_teams.append(title)
+            continue
+        at = starts_at(e)
+        if at is None:
+            no_date.append(title)
+            continue
+        out.append((at, {"id": ids[eid], "title": title, "starts": _iso(at), "teams": rows}))
+    out.sort(key=lambda x: x[0])
+    c, _, t = off.partition("/")
+    f = {"format": EXPORT_FORMAT, "version": EXPORT_VERSION, "course": str(book.course.get("code") or c.upper()),
+         "term": str(book.course.get("term") or t), "exported": _iso(now or time.time()), "evaluations": [x[1] for x in out]}
+    def names(L):
+        return L[0] if len(L) == 1 else ", ".join(L[:-1]) + " and " + L[-1]
+    notes = []
+    if no_date:
+        notes.append(f"{names(no_date)} {'has' if len(no_date) == 1 else 'have'} no date or release time, so {'it isn' if len(no_date) == 1 else 'they aren'}'t in the file. Give {'it' if len(no_date) == 1 else 'each'} one in Evaluations.")
+    if no_teams:
+        notes.append(f"{names(no_teams)} {'is' if len(no_teams) == 1 else 'are'} done in teams but {'has' if len(no_teams) == 1 else 'have'} none yet, so {'it isn' if len(no_teams) == 1 else 'they aren'}'t in the file.")
+    if no_email:
+        k = len(no_email)
+        notes.append(f"{k} student{' is' if k == 1 else 's are'} in a team but {'has' if k == 1 else 'have'} no email in the class list, so they're left out of the file.")
+    return f, notes
+
+
 # ── The teaching team's API ──────────────────────────────────────────
 def _where(owner, course, term, lead=False):
     from .teams import LEAD, clean_offering, owner_by_handle, role_of
@@ -370,6 +495,17 @@ def _all(o, off, role):
 def staff_all(owner, course, term):
     o, off, role = _where(owner, course, term)
     return _all(o, off, role)
+
+
+@steams_bp.get("/api/student-teams/<owner>/<course>/<term>/export")
+@signed_in
+def staff_export(owner, course, term):
+    """Every evaluation's teams as one file, for BlockLab: the teaching team (who see the teams and their emails)."""
+    o, off, role = _where(owner, course, term)
+    f, notes = export_file(o["id"], off)
+    c, _, t = off.partition("/")
+    log(g.user["id"], "team-export", f"{o['handle']}/{off} {len(f['evaluations'])}")
+    return jsonify(file=f, name=f"{c}-{t}-teams.json", notes=notes)
 
 
 @steams_bp.post("/api/student-teams/<owner>/<course>/<term>/sets")

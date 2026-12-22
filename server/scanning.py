@@ -230,7 +230,7 @@ def _latex_error(log):
 
 
 def build_pdf(src, tex):
-    """The PDF of src/tex (bytes), made by pdflatex (twice: the points table and page count need it), or from the cache."""
+    """The PDF of src/tex (bytes), made by pdflatex (run until it settles: see _compile), or from the cache."""
     if not latex_ok():
         raise Refusal(503, "This Lectern can't make PDFs: its server doesn't have LaTeX (pdflatex). Ask whoever runs it to install TeX Live.")
     files = _inputs(src)
@@ -265,9 +265,24 @@ def scan_ready(tex):
     return bool(_SCANCODE_ON.search(tex) or _SCANCODE_OFF.search(tex))
 
 
-def _compile(files, tex, passes=2):
-    """pdflatex on files (relative path → bytes) as a guest: the PDF of tex (bytes), or from the cache."""
-    h = hashlib.sha256(tex.encode() + (b"" if passes == 2 else f"|{passes}".encode()))
+MAX_PASSES = 5
+
+
+def _notes(tmp):
+    """What a run of LaTeX left for the next one (page numbers, the points table, a table of contents)."""
+    out = {}
+    for fn in os.listdir(tmp):
+        if fn.endswith((".aux", ".toc", ".lof", ".lot", ".out")):
+            with open(os.path.join(tmp, fn), "rb") as f:
+                out[fn] = f.read()
+    return out
+
+
+def _compile(files, tex, passes=None):
+    """pdflatex on files (relative path → bytes) as a guest: the PDF of tex (bytes), or from the cache.
+    Run until what it notes for its next run stops changing: twice, usually (the points table and page count need
+    it), and again when the second run moved the pages (else the last one says "Page 20 of 19"). passes: just that many."""
+    h = hashlib.sha256(tex.encode() + (b"|settled" if passes is None else f"|{passes}".encode()))
     for name in sorted(files):
         h.update(name.encode() + b"\0" + hashlib.sha256(files[name]).digest())
     cache = os.path.join(db.data_dir(), "latex", "cache")
@@ -287,12 +302,16 @@ def _compile(files, tex, passes=2):
         env = {"PATH": os.environ.get("PATH", "/usr/bin:/bin"), "HOME": tmp, "LANG": "C.UTF-8",
                "openin_any": "p", "openout_any": "p", "shell_escape": "f", "TEXMFVAR": var, "TEXMFOUTPUT": tmp}
         cmd = ["pdflatex", "-interaction=nonstopmode", "-halt-on-error", "-no-shell-escape", tex]
-        for _ in range(passes):
+        notes = None
+        for _ in range(passes or MAX_PASSES):
             try:
                 subprocess.run(cmd, cwd=tmp, env=env, capture_output=True, timeout=LATEX_TIMEOUT,
                                preexec_fn=_limits if os.name == "posix" else None)
             except subprocess.TimeoutExpired:
                 raise Refusal(422, "LaTeX took too long to make the PDF.")
+            was, notes = notes, _notes(tmp)
+            if notes == was:
+                break
         out = os.path.join(tmp, tex[:-4] + ".pdf")
         log = ""
         try:

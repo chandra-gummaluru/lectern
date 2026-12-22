@@ -67,10 +67,13 @@
 %      its caption "(a) ...". Outside a float, \captionsetup{type=figure}
 %      first (as with subcaption), then \caption: \captionsetup is the caption
 %      package's; without it, only type= is understood.
+%  Changes in v2.13:
+%    - Before the points table can be filled in (the first run), a table of the
+%      same height stands in for it, so the pages break as they will in the end.
 % ============================================================================
 
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesClass{course}[2026/12/19 v2.12 course handout/assignment/exam/quiz class]
+\ProvidesClass{course}[2026/12/22 v2.13 course handout/assignment/exam/quiz class]
 
 % ---- switches (defined first so the class options can set them) ------------
 \newif\ifshowstudentinfo
@@ -428,7 +431,19 @@
 \newcommand{\CT@ScoreRow}{Score: & \CT@RowS & \\ \hline}
 \newcommand{\CT@PointsTable}{%
   \@ifundefined{CT@numquestions}{%
-    \textit{(points table will appear after you compile again)}%
+    \begingroup   % as tall as the table will be, so the cover doesn't grow on the next run
+    \setlength{\tabcolsep}{5pt}%
+    \setlength{\arrayrulewidth}{0.7pt}%
+    \small
+    \begin{tabular}{|l|c|}
+      \hline
+      Question: & \textit{(compile again)} \\
+      \hline
+      Points: & \\
+      \hline
+      \ifshowscorerow Score: & \rule{0pt}{0.6cm}\\ \hline\fi
+    \end{tabular}%
+    \endgroup
   }{%
     \CT@BuildRows
     \begingroup

@@ -52,3 +52,35 @@ def test_the_marking_guide_and_errors(client, demo):
     r = client.post(API, json={**demo, "tex": doc(1).replace("Part A", "\\oops")}, headers=H)
     assert r.status_code == 422 and "oops" in r.get_json()["error"] or "Undefined" in r.get_json()["error"]
     assert client.post(API, json={**demo, "tex": "hello"}, headers=H).status_code == 400
+
+
+COVER = r"""\documentclass{course}
+\showstudentinfotrue\showpointstabletrue\showcoverinstructionstrue\showpagenumberstrue
+\renewcommand{\CoverInstructionsList}{%s}
+\begin{document}
+\MakeCoverPage
+\begin{questions}
+%s
+\end{questions}
+\end{document}
+"""
+
+
+def test_the_last_page_is_the_page_count():
+    """The points table is filled in on LaTeX's second run. When that pushes the cover onto a second page, the pages
+    are counted again (it used to say "Page 6 of 5"), and one run, as the builder's sheets use, breaks them the same."""
+    import re
+    import pypdfium2 as pdfium
+    from server import scanning
+    cls = scanning._course_cls()
+    # As it was: a line where the table will be, so the cover grows on the second run.
+    old = re.sub(rb"\\begingroup   % as tall.*?\\endgroup", lambda m: rb"\textit{(compile again)}", cls, count=1, flags=re.S)
+    assert old != cls
+    for n in range(9, 16):
+        tex = (COVER % ("\n".join([r"\item An instruction about the assignment, one line long."] * n),
+                        "\n".join([r"\question[2] Q. \newpage"] * 4))).encode()
+        for c in (cls, old):
+            files = {"course.cls": c, "t.tex": tex}
+            doc = pdfium.PdfDocument(scanning._compile(files, "t.tex"))
+            assert f"Page {len(doc)} of {len(doc)}" in doc[len(doc) - 1].get_textpage().get_text_range(), n
+        assert len(pdfium.PdfDocument(scanning._compile({"course.cls": cls, "t.tex": tex}, "t.tex", passes=1))) == len(doc), n

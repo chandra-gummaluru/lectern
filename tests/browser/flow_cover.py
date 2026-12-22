@@ -45,7 +45,7 @@ def main():
         assert page.locator(E + "#sheet").get_attribute("data-pg-from") == "pdf"
         assert not page.locator(E + ".pv-wait").count(), "every figure is drawn"
         assert lock() == "" and page.locator(E + "#sheet").bounding_box()["x"] == width, "nothing shifted sideways"
-        page.wait_for_timeout(400); expect(cover).to_be_hidden(); page.screenshot(path=f"{OUT}/441-cover-lifted.png")
+        assert not cover.is_visible(), "gone at once, no fade"; page.screenshot(path=f"{OUT}/441-cover-lifted.png")
         page.mouse.wheel(0, 900); page.wait_for_timeout(400); assert Y() > 0, "it scrolls again"
 
         # An edit: the pill, not the cover.

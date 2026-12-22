@@ -537,17 +537,17 @@ body { background: var(--bg); color: var(--ink); font-family: var(--font-ui); }
 /* The cover: a script that's just been opened (or another version or PDF of it) is covered until its figures are drawn
    and its pages are where the PDF puts them, so it can't be scrolled or clicked while it moves about (see coverCheck) */
 .ed-col { position: relative; }
-.eb-cover { position: absolute; inset: 0; z-index: 30; background: var(--bg); opacity: 0; visibility: hidden; transition: opacity .25s, visibility 0s .25s; }
+.eb-cover { position: absolute; inset: 0; z-index: 30; background: var(--bg); display: none; }
 .shell.compiling .ed-col { min-height: calc(100vh - var(--tbh, 57px)); box-sizing: border-box; }
-.shell.compiling .eb-cover { opacity: 1; visibility: visible; transition: none; cursor: progress; }
+.shell.compiling .eb-cover { display: block; cursor: progress; }
 .shell.compiling #sd-outline { opacity: .5; pointer-events: none; }
 .eb-cover-in { position: sticky; top: var(--tbh, 57px); height: calc(100vh - var(--tbh, 57px)); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; color: var(--ink-3); font: 500 14px var(--font-ui); }
-/* A sheet being typeset: its lines are written one by one, then it goes on the pile and the next one starts */
+/* A sheet being typeset: its lines are written one by one, then it's gone and the next one starts (no fades) */
 .cv-pile { position: relative; width: 92px; height: 119px; }
 .cv-pile::before, .cv-pile::after, .cv-sheet { content: ""; position: absolute; inset: 0; box-sizing: border-box; background: #fff; border: 1px solid #dcdcd8; border-radius: 3px; box-shadow: 0 1px 4px rgb(0 0 0 / .08); }
 .cv-pile::before { transform: translate(8px, 8px); }
 .cv-pile::after { transform: translate(4px, 4px); }
-.cv-sheet { z-index: 1; padding: 15px 13px; animation: cv-sheet 3s ease-in-out infinite; }
+.cv-sheet { z-index: 1; padding: 15px 13px; }
 .cv-sheet i { display: block; height: 4px; margin-bottom: 7px; border-radius: 2px; background: #d3d3ce; transform-origin: left; animation: 3s ease-out infinite both; }
 .cv-sheet i:nth-child(1) { width: 55%; background: #f0c03e; animation-name: cv-l1; }
 .cv-sheet i:nth-child(2) { width: 100%; animation-name: cv-l2; }
@@ -561,8 +561,7 @@ body { background: var(--bg); color: var(--ink); font-family: var(--font-ui); }
 @keyframes cv-l4 { 0%, 38% { opacity: 0; } 50%, 100% { opacity: 1; } }
 @keyframes cv-l5 { 0%, 50% { transform: scaleX(0); } 62%, 100% { transform: none; } }
 @keyframes cv-l6 { 0%, 62% { transform: scaleX(0); } 72%, 100% { transform: none; } }
-@keyframes cv-sheet { 0% { opacity: 0; transform: translateY(-10px); } 6%, 82% { opacity: 1; transform: none; } 94%, 100% { opacity: 0; transform: translate(4px, 4px); } }
-@media (prefers-reduced-motion: reduce) { .cv-sheet, .cv-sheet i { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .cv-sheet i { animation: none; } }
 /* Page breaks still estimated while the PDF's own are being worked out: the gaps between sheets are faded */
 #sheet.pg-busy .pg-gap .pg-foot, #sheet.pg-busy .pg-gap .pg-top { opacity: .55; transition: opacity .15s; }
 .rchip.block.pv-bad { border-color: #e8b4ad; }
@@ -2552,7 +2551,7 @@ function coverSet(on) {
   $(".shell").classList.toggle("compiling", on);
   ["#sheet", "#qbar", ".addbar"].forEach(q => { $(q).inert = on; });
   if (on) { closePops(); $(".eb-cover-in").innerHTML = COVER_IN; COVER.cap = setTimeout(() => coverSet(false), 60000); }
-  else setTimeout(() => { if (!COVER.on) $(".eb-cover-in").innerHTML = ""; }, 300);   // once it has faded
+  else $(".eb-cover-in").innerHTML = "";
   coverLock(); busyShow();
 }
 // The page doesn't scroll under the cover; it does again if you go to another page of Lectern meanwhile.

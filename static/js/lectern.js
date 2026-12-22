@@ -42,7 +42,7 @@ import { pickMany } from "./pick.js";
 import { mountTeamsSection, studentTeamsPage } from "./studentteams.js";
 import { ddahListPage, ddahPage, DDAH_ICON } from "./ddah.js";
 import { richText } from "./richtext.js";
-import { linkPanel, CAL_ADD } from "./calsub.js";
+import { linkPanel } from "./calsub.js";
 import { COURSE_ICONS, courseIcon, guessIcon, iconName, isIcon } from "./courseicons.js";
 
 const Lectern = window.Lectern;
@@ -1077,7 +1077,7 @@ function offeringPage(c, t) {
     </div>
     <div class="lt-blocks">
       <section class="lt-part lt-wide lt-team lt-calsec" id="lt-cal">
-        <div class="lt-part-head">${ICON.lectures}<h2>Calendar</h2><button type="button" class="lt-btn lt-cal-sub" id="lt-cal-sub">${CAL_ADD}Add to My Calendar</button></div>
+        <div class="lt-part-head">${ICON.lectures}<h2>Calendar</h2></div>
         <div class="lt-team-body"><p class="lt-part-text">Every week's sections and times to chat${edit ? ". Click one to move or cancel it for a week; Add an Event for a one-off" : ""}.</p>
         <div class="lt-cal-body"></div></div>
       </section>
@@ -1125,13 +1125,13 @@ function offeringPage(c, t) {
   else { fact("accom", "No requests waiting"); fact("rmk", "No requests waiting"); }
   // Staff edit the calendar too (this week's changes, events, the course's dates), but don't post announcements.
   // Add to My Calendar: your own calendar link (every offering you're on), for Google Calendar and the rest (calsub.js).
-  $("#lt-cal-sub").onclick = () => modal(`<h2>Add to My Calendar</h2><div id="cs-box"></div><div class="lt-modal-acts"><button type="button" class="lt-btn" data-no>Done</button></div>`, (m, close) => {
+  const calLink = () => modal(`<h2>Add to My Calendar</h2><div id="cs-box"></div><div class="lt-modal-acts"><button type="button" class="lt-btn" data-no>Done</button></div>`, (m, close) => {
     m.classList.add("lt-modal-wide");
     m.querySelector("[data-no]").onclick = close;
     linkPanel(m.querySelector("#cs-box"), { get: () => Auth.api("/api/calendar-link"), post: b => Auth.api("/api/calendar-link", b), team: true, esc, btn: "lt-btn", toast,
       confirm: () => confirmBox("Make a new link?", "Your calendar link stops working, and the calendar it's in stops updating. Add the new link to your calendar instead.", "Make a New Link") });
   });
-  mountOfferingCalendar($("#lt-cal .lt-cal-body"), { esc, toast, modal, confirmBox, Store, repo: area(Store.PRIV), c, t, edit: edit || role === "staff", me: S.user.id,
+  mountOfferingCalendar($("#lt-cal .lt-cal-body"), { esc, toast, modal, confirmBox, Store, repo: area(Store.PRIV), c, t, edit: edit || role === "staff", me: S.user.id, subscribe: calLink,
     groups: () => readGroups(Store, area(Store.PRIV), c, t).then(x => (x.made && x.data && x.data.groups) || []),   // (sections not made yet: their times aren't kept)
     team: () => readPriv(`${c}/${t}/team.json`).then(x => (x ? JSON.parse(x) : {})),
     names: () => teamPeople(c, t),

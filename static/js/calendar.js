@@ -14,6 +14,7 @@
    The course page gets these as about.calendar (server/hub.py, calendar_of). */
 
 import { pickMany } from "./pick.js";
+import { CAL_ADD } from "./calsub.js";
 import { SECTION_NAME, SECTION_ICON, sectionKind } from "./groups.js";
 
 const SV = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
@@ -260,11 +261,12 @@ export function mountOfferingCalendar(box, ctx) {
     const runs = edit ? `<div class="cw-term"><span class="cw-term-l">Course Dates</span><span class="cw-term-f" id="cw-start-f"></span><span class="cw-term-to">to</span><span class="cw-term-f" id="cw-end-f"></span><small>Nothing goes on the calendar before or after.</small></div>`
       : CR.start && CR.end ? `<div class="cw-term"><small>${esc(courseRunsText(CR))}</small></div>` : "";
     box.innerHTML = `<div class="kit-list cw-list"><div class="kit-count"><span class="cw-nav"><button type="button" data-wk="-7" aria-label="Last week"${first && st.monday <= first ? " disabled" : ""}>${BACK}</button><b>${esc(range)}</b><button type="button" data-wk="7" aria-label="Next week"${last && st.monday >= last ? " disabled" : ""}>${FWD}</button></span>
-      <div class="kit-tools">${st.monday !== homeWeek() ? `<button type="button" class="lt-btn" data-wk="0">This Week</button>` : ""}${edit ? `<button type="button" class="lt-btn add" data-cw-add>${PLUS}Add an Event</button>` : ""}</div></div>
+      <div class="kit-tools">${st.monday !== homeWeek() ? `<button type="button" class="lt-btn" data-wk="0">This Week</button>` : ""}${ctx.subscribe ? `<button type="button" class="lt-btn" data-cw-sub>${CAL_ADD}Add to My Calendar</button>` : ""}${edit ? `<button type="button" class="lt-btn add" data-cw-add>${PLUS}Add an Event</button>` : ""}</div></div>
       ${runs}<div class="cw-split${st.sel ? " open" : ""}"><div class="cw-calpane"></div>${st.sel ? `<aside class="cw-side" aria-label="Change it"></aside>` : ""}</div>
       ${rows.length ? `<div class="cw-changes"><p>Changes this week · ${rows.length}</p>${rows.join("")}</div>` : ""}</div>`;
     box.querySelectorAll("[data-wk]").forEach(b => { b.onclick = () => { st.monday = +b.dataset.wk ? addDays(st.monday, +b.dataset.wk) : homeWeek(); st.sel = null; st.draft = null; draw(); }; });
     const add = box.querySelector("[data-cw-add]"); if (add) add.onclick = () => openNew();
+    const sub = box.querySelector("[data-cw-sub]"); if (sub) sub.onclick = () => ctx.subscribe();   // your own calendar link (calsub.js)
     if (edit && ctx.whenField) {
       // The course's first and last day: saved in calendar.json (until then, its Activities' first and last week).
       const setDate = k => async ({ date }) => {

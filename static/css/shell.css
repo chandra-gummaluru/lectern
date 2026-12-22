@@ -275,7 +275,6 @@ a.lt-ochip-st svg { flex: none; width: 12px; height: 12px; opacity: .7; }
 .lt-part-head { display: flex; align-items: center; gap: 12px; padding: 16px 18px 6px; }
 .lt-part-head svg { width: 26px; height: 26px; color: var(--home-ink-2); flex: none; }
 .lt-part-head h2 { margin: 0; font: 500 26px/1.1 var(--font-serif); color: var(--home-ink); }
-.lt-part-head .lt-cal-sub { margin-left: auto; }
 .lt-modal .cs-acts .lt-btn.primary { text-decoration: none; }
 .lt-part-text { margin: 0; padding: 0 18px; font-size: 13.5px; line-height: 1.5; color: var(--home-ink-2); flex: 1; }
 .lt-part-text code { font: 12px var(--font-mono); }

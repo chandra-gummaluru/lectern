@@ -1,6 +1,6 @@
 """Add to My Calendar: the calendar link in Lectern (the teaching team) and on the course page (a student).
 
-1. Lectern → the offering → Calendar → Add to My Calendar: a dialog with what's in the link, the link to copy,
+1. Lectern → the offering → Calendar → Add to My Calendar (beside Add an Event): a dialog with what's in the link, the link to copy,
    Add to Google Calendar and Open in Calendar App. Whole Course and unticking Events save at once; the
    link (fetched as a calendar app would) has every section then, and no events.
 2. Make a New Link: asked first; the old link stops (404), the new one works.
@@ -61,8 +61,8 @@ def main():
         srv.sign_in(me, hash="#/csc258/f26")
 
         # 1. The dialog
-        me.wait_for_selector("#lt-cal-sub")
-        me.click("#lt-cal-sub"); me.wait_for_selector(".lt-modal .cs-link input")
+        me.wait_for_selector("#lt-cal [data-cw-sub]")
+        me.click("#lt-cal [data-cw-sub]"); me.wait_for_selector(".lt-modal .cs-link input")
         link = me.locator(".lt-modal .cs-link input").input_value()
         assert re.search(r"/cal/[\w-]{20,}\.ics$", link), link
         assert me.locator(".lt-modal [data-google]").get_attribute("href").startswith("https://calendar.google.com/calendar/r?cid=webcal")

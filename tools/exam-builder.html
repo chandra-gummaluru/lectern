@@ -534,6 +534,35 @@ body { background: var(--bg); color: var(--ink); font-family: var(--font-ui); }
 #eb-busy { position: fixed; right: 18px; bottom: 18px; z-index: 120; display: flex; align-items: center; gap: 8px; padding: 7px 12px 7px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--bar); color: var(--ink-3); font: 500 12.5px var(--font-ui); box-shadow: 0 2px 10px rgb(0 0 0 / .08); opacity: 0; transform: translateY(4px); transition: opacity .15s, transform .15s; pointer-events: none; }
 #eb-busy.on { opacity: 1; transform: none; }
 #eb-busy::before { content: ""; width: 11px; height: 11px; border: 2px solid var(--line); border-top-color: var(--accent); border-radius: 50%; animation: pv-spin .8s linear infinite; }
+/* The cover: a script that's just been opened (or another version or PDF of it) is covered until its figures are drawn
+   and its pages are where the PDF puts them, so it can't be scrolled or clicked while it moves about (see coverCheck) */
+.ed-col { position: relative; }
+.eb-cover { position: absolute; inset: 0; z-index: 30; background: var(--bg); opacity: 0; visibility: hidden; transition: opacity .25s, visibility 0s .25s; }
+.shell.compiling .ed-col { min-height: calc(100vh - var(--tbh, 57px)); box-sizing: border-box; }
+.shell.compiling .eb-cover { opacity: 1; visibility: visible; transition: none; cursor: progress; }
+.shell.compiling #sd-outline { opacity: .5; pointer-events: none; }
+.eb-cover-in { position: sticky; top: var(--tbh, 57px); height: calc(100vh - var(--tbh, 57px)); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; color: var(--ink-3); font: 500 14px var(--font-ui); }
+/* A sheet being typeset: its lines are written one by one, then it goes on the pile and the next one starts */
+.cv-pile { position: relative; width: 92px; height: 119px; }
+.cv-pile::before, .cv-pile::after, .cv-sheet { content: ""; position: absolute; inset: 0; box-sizing: border-box; background: #fff; border: 1px solid #dcdcd8; border-radius: 3px; box-shadow: 0 1px 4px rgb(0 0 0 / .08); }
+.cv-pile::before { transform: translate(8px, 8px); }
+.cv-pile::after { transform: translate(4px, 4px); }
+.cv-sheet { z-index: 1; padding: 15px 13px; animation: cv-sheet 3s ease-in-out infinite; }
+.cv-sheet i { display: block; height: 4px; margin-bottom: 7px; border-radius: 2px; background: #d3d3ce; transform-origin: left; animation: 3s ease-out infinite both; }
+.cv-sheet i:nth-child(1) { width: 55%; background: #f0c03e; animation-name: cv-l1; }
+.cv-sheet i:nth-child(2) { width: 100%; animation-name: cv-l2; }
+.cv-sheet i:nth-child(3) { width: 82%; animation-name: cv-l3; }
+.cv-sheet i:nth-child(4) { width: 100%; height: 24px; border-radius: 3px; background: #efeeea; animation-name: cv-l4; }
+.cv-sheet i:nth-child(5) { width: 94%; animation-name: cv-l5; }
+.cv-sheet i:nth-child(6) { width: 66%; animation-name: cv-l6; }
+@keyframes cv-l1 { 0%, 4% { transform: scaleX(0); } 14%, 100% { transform: none; } }
+@keyframes cv-l2 { 0%, 14% { transform: scaleX(0); } 26%, 100% { transform: none; } }
+@keyframes cv-l3 { 0%, 26% { transform: scaleX(0); } 37%, 100% { transform: none; } }
+@keyframes cv-l4 { 0%, 38% { opacity: 0; } 50%, 100% { opacity: 1; } }
+@keyframes cv-l5 { 0%, 50% { transform: scaleX(0); } 62%, 100% { transform: none; } }
+@keyframes cv-l6 { 0%, 62% { transform: scaleX(0); } 72%, 100% { transform: none; } }
+@keyframes cv-sheet { 0% { opacity: 0; transform: translateY(-10px); } 6%, 82% { opacity: 1; transform: none; } 94%, 100% { opacity: 0; transform: translate(4px, 4px); } }
+@media (prefers-reduced-motion: reduce) { .cv-sheet, .cv-sheet i { animation: none; } }
 /* Page breaks still estimated while the PDF's own are being worked out: the gaps between sheets are faded */
 #sheet.pg-busy .pg-gap .pg-foot, #sheet.pg-busy .pg-gap .pg-top { opacity: .55; transition: opacity .15s; }
 .rchip.block.pv-bad { border-color: #e8b4ad; }
@@ -2503,9 +2532,53 @@ function busyShow() {
   let el = document.getElementById("eb-busy");
   if (!el) { el = document.createElement("div"); el.id = "eb-busy"; el.setAttribute("role", "status"); el.setAttribute("aria-live", "polite"); document.body.appendChild(el); }
   clearTimeout(BUSY.timer);
-  const on = BUSY.n > 0 && !stage.hidden;
+  coverCheck();
+  const on = BUSY.n > 0 && !stage.hidden && !COVER.on;   // (the cover says so itself)
   if (on) BUSY.timer = setTimeout(() => { el.textContent = "Compiling…"; el.classList.add("on"); }, 250);
   else { el.classList.remove("on"); el.textContent = ""; }
+}
+// ── The cover ──
+// While a script that's just been opened, or another version or PDF of it, is compiled, its pages are covered and don't
+// scroll: figures and page breaks are still moving. It lifts once they've settled, if the PDF can't be made, or after a
+// minute whatever happens. Compiling after an edit doesn't cover the page (it'd get in the way of typing): that has
+// the "Compiling…" pill.
+const COVER = { key: "", on: false, timer: 0, cap: 0 };
+const COVER_HTML = `<div class="eb-cover"><div class="eb-cover-in" role="status"></div></div>`;
+const COVER_IN = `<div class="cv-pile" aria-hidden="true"><div class="cv-sheet"><i></i><i></i><i></i><i></i><i></i><i></i></div></div><span>Compiling…</span>`;
+const canCompile = () => !!(window.Lectern && window.Lectern.hosting && window.Lectern.texPages);
+function coverSet(on) {
+  if (COVER.on === on) return;
+  COVER.on = on; clearTimeout(COVER.timer); clearTimeout(COVER.cap); COVER.timer = 0;
+  $(".shell").classList.toggle("compiling", on);
+  ["#sheet", "#qbar", ".addbar"].forEach(q => { $(q).inert = on; });
+  if (on) { closePops(); $(".eb-cover-in").innerHTML = COVER_IN; COVER.cap = setTimeout(() => coverSet(false), 60000); }
+  else setTimeout(() => { if (!COVER.on) $(".eb-cover-in").innerHTML = ""; }, 300);   // once it has faded
+  coverLock(); busyShow();
+}
+// The page doesn't scroll under the cover; it does again if you go to another page of Lectern meanwhile.
+function coverLock() {
+  const c = $(".eb-cover"), lock = COVER.on && !!c && c.getClientRects().length > 0, st = stage.ownerDocument.documentElement.style;   // (the real page: in Lectern, document.documentElement is the builder's own box)
+  st.overflow = lock ? "hidden" : ""; st.scrollbarGutter = lock ? "stable" : "";   // (its scrollbar's width is kept, so nothing shifts)
+}
+// Called as the script is drawn: a script, version or PDF that wasn't on screen before starts covered.
+function coverStart() {
+  if (!stored.path || !canCompile()) return;
+  const key = `${stored.path}\n${ui.version}\n${ui.output === "guide" ? "guide" : "student"}`;
+  if (key === COVER.key) return;
+  COVER.key = key; PG.failed = "";
+  const known = PG.known.get(`${stored.path}\n${pgKey()}`);
+  if (known) { PG.exact = known; PG.asked = known.key; }   // seen since the last save (going back and forth between views)
+  if (pgFresh()) return coverSet(false);   // its pages are known already
+  PG.asked = ""; coverSet(true);
+}
+const pgKey = () => `${ui.output === "guide" ? "guide" : "student"}\n${marksTex(ui.version)}`;
+const pgFresh = () => !!PG.exact && PG.exact.key === pgKey();
+// Settled: nothing left to draw and the pages are the PDF's (or it couldn't be made), and still so a moment later.
+function coverCheck() {
+  if (!COVER.on) return;
+  const settled = () => { const s = $("#sheet"); return !BUSY.n && !PG.raf && !!s && (s.dataset.pgFrom === "pdf" || (!!PG.failed && PG.failed === PG.asked)); };
+  clearTimeout(COVER.timer);
+  if (settled()) COVER.timer = setTimeout(() => { if (settled()) coverSet(false); }, 200);
 }
 // The column a chip sits in, in points: its width over a point's size here (the text is 11pt). Laid out that wide, a
 // table's letters are the size of the text around it (drawn at the PDF's own width it would be squeezed to fit).
@@ -2574,7 +2647,7 @@ new MutationObserver(() => { if (pvQueued) return; pvQueued = true; requestAnima
 // answer spaces). A page breaks before a line, never inside one, so a paragraph that
 // LaTeX splits across two pages starts on the second here. In Edit, the solutions, marking and notes aren't on the
 // student copy, so they don't take up the page: a sheet grows to hold them. Nothing here changes the exam.
-const PG = { exact: null, key: "", asked: "", timer: 0, raf: 0, canvas: "", h: 0, still: 0 };
+const PG = { exact: null, key: "", asked: "", failed: "", known: new Map(), timer: 0, raf: 0, canvas: "", h: 0, still: 0 };
 const PG_FREE = ".pq-sol, .pq-mark, .qmeta, .add-sub, .add-opt, .add-cover, .add-space, .ed-empty";   // only in Edit, never printed
 const PG_GAP = 28, PG_FOOT = 44;   // px: between two sheets; a page's footer, below its text
 function pgGeom(sheet) {
@@ -2689,7 +2762,7 @@ function paginate() {
   sheet.dataset.pages = pages; sheet.dataset.pgFrom = fresh ? "pdf" : "estimate";
   sheet.classList.toggle("pg-busy", !fresh && !!(window.Lectern && window.Lectern.hosting && window.Lectern.texPages));
   PG.h = sheet.offsetHeight; PG.still = performance.now() + 300;
-  askPages();
+  askPages(); coverCheck();
 }
 const schedulePaginate = () => { if (!PG.raf) PG.raf = requestAnimationFrame(paginate); };
 // The PDF's breaks: asked for a moment after the last change, for what's on the page now; kept until the next ones come.
@@ -2699,15 +2772,18 @@ function askPages() {
   PG.timer = setTimeout(() => {
     const doc = ui.output === "guide" ? "guide" : "student", tex = marksTex(ui.version), key = `${doc}\n${tex}`;
     if (key === PG.asked) return;
-    PG.asked = key;
+    PG.asked = key; const at = stored.path;
     busy(window.Lectern.texPages(tex, doc)).then(x => {
       if (PG.asked !== key) return;   // something newer was asked for
       PG.exact = { doc, key, pages: x.pages, marks: new Map((x.marks || []).map(m => [m.id, m])) };
+      if (PG.known.size > 11) PG.known.delete(PG.known.keys().next().value);
+      PG.known.set(`${at}\n${key}`, PG.exact);
       schedulePaginate();
-    }, () => {});
-  }, 1200);
+    }, () => { if (PG.asked === key) { PG.failed = key; coverCheck(); } });
+  }, COVER.on ? 50 : 1200);   // (nobody's typing under the cover: at once)
 }
 new ResizeObserver(() => { const s = $("#sheet"); if (s && Math.abs(s.offsetHeight - PG.h) > 1) schedulePaginate(); }).observe(document.getElementById("stage"));
+new ResizeObserver(() => { if (COVER.on) coverLock(); }).observe(document.getElementById("stage"));   // Lectern hid or showed the builder
 document.fonts && document.fonts.ready.then(schedulePaginate);
 // Declarations that set how the next block is drawn; a chip that is (an optional { and) these, then \begin{…}, is a block.
 const DECL = String.raw`\\(?:tiny|scriptsize|footnotesize|small|normalsize|large|Large|LARGE|huge|Huge|centering|raggedright|raggedleft)(?![A-Za-z])|\\renewcommand\{\\arraystretch\}\{[^{}]*\}|\\setlength\{\\tabcolsep\}\{[^{}]*\}`;
@@ -2913,7 +2989,7 @@ function render(opts = {}) {
   if (ui.sel && ui.sel !== "cover" && selIndex() < 0) { ui.sel = null; ui.path = ""; }
   if (ui.sel && ui.sel !== "cover" && (!isQ(itemById(ui.sel)) || !nodeAt(itemById(ui.sel), ui.path))) ui.path = "";
   if (!$("#sheet")) stage.innerHTML = `<div class="shell"><aside class="eb-side" id="side" aria-label="The exam"></aside>
-    <section class="ed-col"><div class="qstrip qbar" id="qbar" contenteditable="false" aria-label="Formatting and the selected question"></div><div class="ed-paper" id="sheet"></div><div class="addbar"></div></section></div>`;
+    <section class="ed-col"><div class="qstrip qbar" id="qbar" contenteditable="false" aria-label="Formatting and the selected question"></div><div class="ed-paper" id="sheet"></div><div class="addbar"></div>${COVER_HTML}</section></div>`;
   closePops();
   { const ab = $(".addbar"), k = layoutOf(); if (ab.dataset.k !== k) { ab.dataset.k = k; ab.innerHTML = addbarHTML(); } }
   $(".addbar").hidden = !editing;
@@ -2923,7 +2999,8 @@ function render(opts = {}) {
   applyZoom();
   const y = window.scrollY;
   $("#sheet").className = `ed-paper mode-${ui.output}`;
-  $("#sheet").innerHTML = sheetHTML();
+  $("#sheet").innerHTML = sheetHTML(); delete $("#sheet").dataset.pgFrom;
+  coverStart();
   if (!editing) {   // a preview: nothing on it can be changed
     $$("#sheet [contenteditable]").forEach(e => e.setAttribute("contenteditable", "false"));
     $$("#sheet input, #sheet textarea, #sheet select").forEach(e => { e.readOnly = true; e.tabIndex = -1; });
@@ -4134,7 +4211,7 @@ function useExamText(text, name, images = 0) {
     pushUndo();
     model = exam; model.settings.link = link || "";
     ui.sel = null; ui.path = ""; ui.version = 0;
-    unsaved = true; render();
+    COVER.key = ""; unsaved = true; render();
     toast(`Uploaded ${name}${images ? `: the script and ${images} image${images === 1 ? "" : "s"}` : ""}. Save to keep ${images ? "them" : "it"}.`, true);
     return true;
   }
@@ -4726,7 +4803,7 @@ async function doSave(path, message, overwrite) {
     catch (e) { if (e.status === 422) return { error: "Something else was saved at the same moment. Press Save again." }; throw e; }
 
     stored.path = path; stored.sha = page.sha; stored.copyFrom = ""; unsaved = false;
-    pending.clear(); objectURLs.clear(); removed.clear(); resetFiles();
+    pending.clear(); objectURLs.clear(); removed.clear(); resetFiles(); PG.known.clear();
     render();
     return { ok: true };
   } catch (e) { return { error: e.message || "Couldn't save." }; }

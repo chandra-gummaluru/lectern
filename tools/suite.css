@@ -13,7 +13,6 @@
 /* Layers: the bars < windows < menus < messages */
 .modal-bg { z-index: 100 !important; }
 .fpop { z-index: 120 !important; }
-.toast { z-index: 130 !important; }
 
 /* Buttons in the top bar with an icon (Import, Export, Copy HTML) */
 .tb #copy { display: inline-flex; align-items: center; gap: 6px; }

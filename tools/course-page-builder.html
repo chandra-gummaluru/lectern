@@ -276,13 +276,7 @@ th.e-thc:hover .e-thctl, th.e-thc:focus-within .e-thctl { opacity: 1; pointer-ev
 .fp-up select, .fp-up input[type=text] { font: 14px var(--font-ui); height: 36px; padding: 0 10px; border-radius: 7px; border: 1px solid var(--line); background: var(--field); color: var(--ink); box-sizing: border-box; width: 100%; }
 .fp-up label { display: grid; gap: 5px; font-size: 13px; font-weight: 600; }
 
-/* ── Toast & modal ─────────────────────────────────────────── */
-.toast {
-  position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 50;
-  display: flex; gap: 12px; align-items: center; padding: 10px 14px; border-radius: 10px;
-  background: var(--ink); color: var(--bar); font-size: 13.5px; box-shadow: 0 8px 24px rgb(0 0 0 / .25); max-width: calc(100% - 32px);
-}
-.toast button { font: inherit; font-weight: 700; background: transparent; border: 0; color: inherit; text-decoration: underline; cursor: pointer; padding: 0; }
+/* ── Modal ─────────────────────────────────────────── */
 .modal-bg { position: fixed; inset: 0; z-index: 40; background: rgb(0 0 0 / .4); display: flex; align-items: center; justify-content: center; padding: 16px; }
 .modal { width: min(720px, 100%); max-height: calc(100% - 32px); overflow: auto; background: var(--bar); color: var(--ink); border-radius: 12px; padding: 20px; box-shadow: 0 20px 50px rgb(0 0 0 / .3); }
 .modal h2 { margin: 0 0 6px; font-size: 17px; }
@@ -596,7 +590,6 @@ td.e-tsel, th.e-tsel { box-shadow: inset 0 0 0 2px #e3c977; }
 /* Layers: the bars < windows < menus < messages */
 .modal-bg { z-index: 100 !important; }
 .fpop { z-index: 120 !important; }
-.toast { z-index: 130 !important; }
 
 /* Buttons in the top bar with an icon (Import, Export, Copy HTML) */
 .tb #copy { display: inline-flex; align-items: center; gap: 6px; }
@@ -2696,12 +2689,11 @@ const WARN_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" st
 const notice = (html, cls = "") => `<div class="notice ${cls}" role="note">${WARN_ICON}<div>${html}</div></div>`;
 
 // ── Toast & modal ────────────────────────────────────────────────────
-let toastTimer = 0;
-function toast(msg, withUndo) {
-  const root = $("#toast-root");
-  root.innerHTML = `<div class="toast" role="status"><span>${esc(msg)}</span>${withUndo ? '<button type="button" id="t-undo">Undo</button>' : ""}</div>`;
-  const u = $("#t-undo"); if (u) u.addEventListener("click", () => { undo(); root.innerHTML = ""; });
-  clearTimeout(toastTimer); toastTimer = setTimeout(() => { root.innerHTML = ""; }, withUndo ? 6000 : 4000);
+// Lectern's own message (static/js/lectern.js, toast), one at a time, in the builder so it goes when you leave it.
+// bad: it says why something didn't work, where the words alone don't show it.
+function toast(msg, withUndo, bad) {
+  const root = $("#toast-root"); root.innerHTML = "";
+  window.Lectern.toast(msg, withUndo ? { label: "Undo", run: undo } : null, { root, bad: bad || /\b(can't|couldn't|didn't|isn't|looks empty)\b|\bfirst(,| \(|:)|^(choose a|give a size|click in|nobody)\b/i.test(msg) });
 }
 function modal(html) {
   $("#modal-root").innerHTML = `<div class="modal-bg"><div class="modal" role="dialog" aria-modal="true">${html}</div></div>`;

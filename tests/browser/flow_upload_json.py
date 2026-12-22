@@ -50,7 +50,7 @@ def main():
         assert "Uploaded midterm-v2.json" in toast() and "Uploaded Midterm" in title()
         page.screenshot(path=f"{OUT}/450-upload-json.png")
         # 3. Undo brings the old one back; Redo the upload; Save keeps it.
-        page.click(E + "#t-undo"); page.wait_for_timeout(400); assert title() == head0, title()
+        page.click(E + ".lt-toast-act"); page.wait_for_timeout(400); assert title() == head0, title()
         page.keyboard.press("Control+Shift+Z"); page.wait_for_timeout(400)
         assert "Uploaded Midterm" in title(), title()
         page.keyboard.press("Control+s"); page.wait_for_timeout(4000)

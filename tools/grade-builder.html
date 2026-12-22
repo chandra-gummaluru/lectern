@@ -362,13 +362,7 @@ body { background: var(--bg); color: var(--ink); font-family: var(--font-ui); }
 .fp-up select, .fp-up input[type=text] { font: 14px var(--font-ui); height: 36px; padding: 0 10px; border-radius: 7px; border: 1px solid var(--line); background: var(--field); color: var(--ink); box-sizing: border-box; width: 100%; }
 .fp-up label { display: grid; gap: 5px; font-size: 13px; font-weight: 600; }
 
-/* ── Toast & modal ─────────────────────────────────────────── */
-.toast {
-  position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 50;
-  display: flex; gap: 12px; align-items: center; padding: 10px 14px; border-radius: 10px;
-  background: var(--ink); color: var(--bar); font-size: 13.5px; box-shadow: 0 8px 24px rgb(0 0 0 / .25); max-width: calc(100% - 32px);
-}
-.toast button { font: inherit; font-weight: 700; background: transparent; border: 0; color: inherit; text-decoration: underline; cursor: pointer; padding: 0; }
+/* ── Modal ─────────────────────────────────────────── */
 .modal-bg { position: fixed; inset: 0; z-index: 100; background: rgb(0 0 0 / .4); display: flex; align-items: center; justify-content: center; padding: 16px; }
 .modal { width: min(720px, 100%); max-height: calc(100% - 32px); overflow: auto; background: var(--bar); color: var(--ink); border-radius: 12px; padding: 20px; box-shadow: 0 20px 50px rgb(0 0 0 / .3); }
 .modal h2 { margin: 0 0 6px; font-size: 17px; }
@@ -390,7 +384,6 @@ body { background: var(--bg); color: var(--ink); font-family: var(--font-ui); }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 /* Layers: the bars (top, edit, bottom) < windows < menus and messages */
 .fpop { z-index: 120 !important; }
-.toast { z-index: 130; }
 :root { --home-bg: #fbfaf7; --home-card: #ffffff; --home-strip: #f6f5f2; --home-line: #e6e5e1; --home-line-2: #cfd0d3;
   --home-ink: #1f2329; --home-ink-2: #4a4f57; --home-ink-3: #80848b; --home-ok: #2f8f5b; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --home-bg: #17191d; --home-card: #1f2226; --home-strip: #25282d; --home-line: #2f3339; --home-line-2: #3d424a; --home-ink: #eceef1; --home-ink-2: #c3c7ce; --home-ink-3: #8d939c; --home-ok: #5cc28a; } }
@@ -1605,7 +1598,6 @@ body.dock-open .gshell { padding-bottom: calc(34vh + 80px); }
 /* Layers: the bars < windows < menus < messages */
 .modal-bg { z-index: 100 !important; }
 .fpop { z-index: 120 !important; }
-.toast { z-index: 130 !important; }
 
 /* Buttons in the top bar with an icon (Import, Export, Copy HTML) */
 .tb #copy { display: inline-flex; align-items: center; gap: 6px; }
@@ -2013,12 +2005,11 @@ async function storeApi(path, opts = {}) {
 // ── Toasts, notices and windows ──────────────────────────────────────
 const WARN_ICON = svg("warn");
 const notice = (html, cls = "") => `<div class="notice ${cls}" role="note">${WARN_ICON}<div>${html}</div></div>`;
-let toastTimer = 0;
-function toast(msg, withUndo) {
-  const root = $("#toast-root");
-  root.innerHTML = `<div class="toast" role="status"><span>${esc(msg)}</span>${withUndo ? '<button type="button" id="t-undo">Undo</button>' : ""}</div>`;
-  const u = $("#t-undo"); if (u) u.addEventListener("click", () => { undo(); root.innerHTML = ""; });
-  clearTimeout(toastTimer); toastTimer = setTimeout(() => { root.innerHTML = ""; }, withUndo ? 6000 : 4000);
+// Lectern's own message (static/js/lectern.js, toast), one at a time, in the builder so it goes when you leave it.
+// bad: it says why something didn't work, where the words alone don't show it.
+function toast(msg, withUndo, bad) {
+  const root = $("#toast-root"); root.innerHTML = "";
+  window.Lectern.toast(msg, withUndo ? { label: "Undo", run: undo } : null, { root, bad: bad || /\b(can't|couldn't|didn't|isn't|looks empty)\b|\bfirst(,| \(|:)|^(choose a|give a size|click in|nobody)\b/i.test(msg) });
 }
 // Windows stack: a picker can open over an editor. Editors (dataset.keep)
 // close only from their own buttons, not a stray click or Escape.
@@ -2638,7 +2629,7 @@ function readCSVFile(file) { return new Promise((res, rej) => { const r = new Fi
 function fileStep(m, onText) {
   const box = $("#csv-src", m);
   box.innerHTML = `<label class="drop"><input type="file" accept=".csv,.tsv,.txt,text/csv" hidden><b>Choose a CSV file</b><span>or drop it here</span></label>`;
-  const inp = $("input", box), go = async f => { try { onText(await readCSVFile(f), f.name); } catch (e) { toast(e.message); } };
+  const inp = $("input", box), go = async f => { try { onText(await readCSVFile(f), f.name); } catch (e) { toast(e.message, false, true); } };
   inp.onchange = () => inp.files[0] && go(inp.files[0]);
   box.addEventListener("dragover", e => e.preventDefault());
   box.addEventListener("drop", e => { e.preventDefault(); e.stopPropagation(); const f = e.dataTransfer.files[0]; if (f) go(f); });
@@ -2705,7 +2696,7 @@ function importRosterText(text0, name0) {
 // A cell is points, or m (not submitted), aiv, excused or deferred; blanks are skipped.
 function pickCSV(onText) {
   const i = document.createElement("input"); i.type = "file"; i.accept = ".csv,.tsv,.txt,text/csv";
-  i.onchange = async () => { const f = i.files[0]; if (!f) return; try { onText(await readCSVFile(f), f.name); } catch (e) { toast(e.message); } };
+  i.onchange = async () => { const f = i.files[0]; if (!f) return; try { onText(await readCSVFile(f), f.name); } catch (e) { toast(e.message, false, true); } };
   i.click();
 }
 const uploadMarks = only => pickCSV((text, name) => marksPreview(text, name, only));
@@ -2796,7 +2787,7 @@ function exportMenu(anchor) {
         const n = d.file.evaluations.length;
         if (n) download(d.name, JSON.stringify(d.file, null, 2) + "\n");
         toast([n ? `Teams for ${n} evaluation${n === 1 ? "" : "s"} downloaded.` : "No teams to download yet.", ...d.notes].join(" "));
-      }).catch(err => toast(err.message));
+      }).catch(err => toast(err.message, false, true));
       const studs = [...model.students].sort((a, c) => a.num.localeCompare(c.num)), evs = model.evals;
       const g = s => { const c = courseGrade(s.num); return c.code ? c.code : c.g != null ? fmtNum(Math.round(c.g * 100) / 100) : ""; };
       const raw = s => { const c = courseGrade(s.num); return c.raw != null ? fmtNum(Math.round(c.raw * 100) / 100) : ""; };
@@ -4006,7 +3997,7 @@ document.addEventListener("click", ev => {
   if (a === "rel-mail") {   // the marks changed since students were told: email them now
     b.disabled = true;
     return window.Lectern.notifyGrades(e.id).then(r => { toast(r.emailed ? `Emailed ${r.emailed} student${r.emailed === 1 ? "" : "s"} that their mark changed.` : r.why || "Nobody to email."); drawNotices(e, true); },
-      err => { b.disabled = false; toast(err.message); });
+      err => { b.disabled = false; toast(err.message, false, true); });
   }
   if (a === "ef-add") { change(() => { e.files = [...(e.files || []), { label: (e.files || []).length ? "" : sat(e) ? "Practice" : "Handout", url: "" }]; }); const ins = $$('[data-ed="ef-url"]', $(".editor[data-eval]")); if (ins.length) ins[ins.length - 1].focus(); return; }
   if (a === "ef-del") { change(() => { e.files.splice(+b.dataset.i, 1); if (!e.files.length) delete e.files; }); return; }

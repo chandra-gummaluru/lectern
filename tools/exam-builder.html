@@ -166,13 +166,7 @@ body { background: var(--bg); color: var(--ink); font-family: var(--font-ui); }
 .fp-up select, .fp-up input[type=text] { font: 14px var(--font-ui); height: 36px; padding: 0 10px; border-radius: 7px; border: 1px solid var(--line); background: var(--field); color: var(--ink); box-sizing: border-box; width: 100%; }
 .fp-up label { display: grid; gap: 5px; font-size: 13px; font-weight: 600; }
 
-/* ── Toast & modal ─────────────────────────────────────────── */
-.toast {
-  position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 50;
-  display: flex; gap: 12px; align-items: center; padding: 10px 14px; border-radius: 10px;
-  background: var(--ink); color: var(--bar); font-size: 13.5px; box-shadow: 0 8px 24px rgb(0 0 0 / .25); max-width: calc(100% - 32px);
-}
-.toast button { font: inherit; font-weight: 700; background: transparent; border: 0; color: inherit; text-decoration: underline; cursor: pointer; padding: 0; }
+/* ── Modal ─────────────────────────────────────────── */
 .modal-bg { position: fixed; inset: 0; z-index: 100; background: rgb(0 0 0 / .4); display: flex; align-items: center; justify-content: center; padding: 16px; }
 .modal { width: min(720px, 100%); max-height: calc(100% - 32px); overflow: auto; background: var(--bar); color: var(--ink); border-radius: 12px; padding: 20px; box-shadow: 0 20px 50px rgb(0 0 0 / .3); }
 .modal h2 { margin: 0 0 6px; font-size: 17px; }
@@ -194,7 +188,6 @@ body { background: var(--bg); color: var(--ink); font-family: var(--font-ui); }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 /* Layers: the bars (top, edit, bottom) < windows < menus and messages */
 .fpop { z-index: 120 !important; }
-.toast { z-index: 130; }
 :root { --pm: 2.54cm; }   /* the page's side margins: 1 inch, as in the class */
 
 /* ══ Exam Builder ═════════════════════════════════════════════ */
@@ -1153,7 +1146,6 @@ body.on-settings, body.on-settings #stage { background: #fdfcfa; }
 /* Layers: the bars < windows < menus < messages */
 .modal-bg { z-index: 100 !important; }
 .fpop { z-index: 120 !important; }
-.toast { z-index: 130 !important; }
 
 /* Buttons in the top bar with an icon (Import, Export, Copy HTML) */
 .tb #copy { display: inline-flex; align-items: center; gap: 6px; }
@@ -4471,12 +4463,11 @@ document.addEventListener("keydown", e => {
 // ── Toasts, notices and windows ──────────────────────────────────────
 const WARN_ICON = svg("warn");
 const notice = (html, cls = "") => `<div class="notice ${cls}" role="note">${WARN_ICON}<div>${html}</div></div>`;
-let toastTimer = 0;
-function toast(msg, withUndo) {
-  const root = $("#toast-root");
-  root.innerHTML = `<div class="toast" role="status"><span>${esc(msg)}</span>${withUndo ? '<button type="button" id="t-undo">Undo</button>' : ""}</div>`;
-  const u = $("#t-undo"); if (u) u.addEventListener("click", () => { undo(); root.innerHTML = ""; });
-  clearTimeout(toastTimer); toastTimer = setTimeout(() => { root.innerHTML = ""; }, withUndo ? 6000 : 4000);
+// Lectern's own message (static/js/lectern.js, toast), one at a time, in the builder so it goes when you leave it.
+// bad: it says why something didn't work, where the words alone don't show it.
+function toast(msg, withUndo, bad) {
+  const root = $("#toast-root"); root.innerHTML = "";
+  window.Lectern.toast(msg, withUndo ? { label: "Undo", run: undo } : null, { root, bad: bad || /\b(can't|couldn't|didn't|isn't|looks empty)\b|\bfirst(,| \(|:)|^(choose a|give a size|click in|nobody)\b/i.test(msg) });
 }
 // Windows stack: a picker can open over an editor. Editors (dataset.keep)
 // close only from their own buttons, not a stray click or Escape.
@@ -4674,7 +4665,7 @@ function addFigures(list) {
     const rel = `figures/${figName(f.name)}`, p = `${dir}/${rel}`;
     pending.set(p, f); objectURLs.delete(p); removed.delete(rel); took.push(rel); });
   if (took.length) unsaved = true;
-  if (bad.length) toast(bad.join(" ")); else if (took.length) toast(`${took.length === 1 ? took[0].slice(8) : `${took.length} images`} will be uploaded when you save.`);
+  if (bad.length) toast(bad.join(" "), false, true); else if (took.length) toast(`${took.length === 1 ? took[0].slice(8) : `${took.length} images`} will be uploaded when you save.`);
   filesChanged();
   return took;
 }
@@ -4707,7 +4698,7 @@ stage.addEventListener("change", e => {
   if (t.id === "fl-rep") {
     const f = t.files[0]; t.value = ""; if (!f || !replacing) return;
     if (figExt(f.name) !== figExt(replacing)) { toast(`Choose a .${figExt(replacing)} file: the name stays ${replacing.slice(8)}.`); return; }
-    const why = figProblem(f); if (why) { toast(why); return; }
+    const why = figProblem(f); if (why) { toast(why, false, true); return; }
     const p = `${examDir()}/${replacing}`; pending.set(p, f); objectURLs.delete(p); unsaved = true;
     toast(`${replacing.slice(8)} will be replaced when you save.`); replacing = ""; filesChanged(); render({ keepSide: true });
   }

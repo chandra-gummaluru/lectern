@@ -121,12 +121,13 @@ const A_ROLE = { coordinator: "a coordinator", instructor: "an instructor", ta: 
 const ownerName = o => ((S.shared.find(x => x.owner === o) || {}).ownerName || o);
 
 // ── Messages and windows ─────────────────────────────────────────────
-function toast(msg, act) {   // act: { label, run } puts a button on it (Undo), and keeps it up longer
-  const root = $("#lt-toast-root");
+// act: { label, run } puts a button on it (Undo), and keeps it up longer. A builder shows its own here too, in its own
+// box (root), and says if it's about something that didn't work (bad).
+function toast(msg, act, { root = $("#lt-toast-root"), bad: isBad = false } = {}) {
   if (!root.classList.contains("lt-toasts")) root.className = "lt-toasts";
   const el = document.createElement("div");
   // A card in Lectern's colours: a gold tick, or a red mark for something that didn't work.
-  const bad = /^(couldn't|can't|cannot|none of them|the links? didn't|nothing was|not saved|error)\b/i.test(String(msg).trim());
+  const bad = isBad || /^(couldn't|can't|cannot|none of them|the links? didn't|nothing was|not saved|error)\b/i.test(String(msg).trim());
   el.className = "lt-toast" + (bad ? " bad" : ""); el.setAttribute("role", bad ? "alert" : "status");
   el.innerHTML = `<span class="lt-toast-ic" aria-hidden="true">${bad
     ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 7v6M12 17h.01"/></svg>'
@@ -141,6 +142,7 @@ function toast(msg, act) {   // act: { label, run } puts a button on it (Undo), 
   root.append(el);
   setTimeout(() => el.remove(), act ? 10000 : 4200);
 }
+Lectern.toast = toast;
 function modal(html, onReady, { sticky = false, onClose = null } = {}) {   // sticky: Escape and the backdrop don't close it
   const bg = document.createElement("div");
   bg.className = "lt-modal-bg";

@@ -681,7 +681,6 @@ blockquote.lt-req-body { padding: 10px 14px; border-radius: 8px; background: var
 .lx-sec + .lx-help { margin: 0 0 10px; }
 .gr-run { margin-top: 16px; }
 .gr-run .lx-help { margin: 0; font-weight: 400; }
-.lx-frow { display: grid; grid-template-columns: 200px 1fr 36px; gap: 8px; align-items: center; margin: 0 0 8px; }
 .lx-fbtns { display: flex; gap: 8px; flex-wrap: wrap; margin: 2px 0 4px; }
 .lx-editor .lx-subs { padding: 4px 0 0; }
 .lx-editor .lx-adds { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; margin-top: 10px; }
@@ -692,7 +691,7 @@ blockquote.lt-req-body { padding: 10px 14px; border-radius: 8px; background: var
 .lx-grid.when { grid-template-columns: 1fr 1fr; margin-top: 14px; }
 @media (max-width: 760px) {
   .lx-row { flex-direction: column; align-items: stretch; } .lx-side { justify-content: flex-start; }
-  .lx-grid, .lx-grid.two, .lx-grid.when, .lx-grid.ann, .lx-grid.week, .lx-grid.one, .lx-frow { grid-template-columns: 1fr; }
+  .lx-grid, .lx-grid.two, .lx-grid.when, .lx-grid.ann, .lx-grid.week, .lx-grid.one { grid-template-columns: 1fr; }
   .lx-editor { padding: 20px 16px; }
 }
 

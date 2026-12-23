@@ -206,7 +206,8 @@ body.gb-limited #view button.add:disabled, body.gb-limited #view [data-ed=mkadd]
 .miss-shares .kit-row-t .of { color: var(--ink-3, #7a7f87); }
 /* Files and Links: a list; each file's button text and address typed in place. */
 .ef-list .ef-fields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 8px; }
-.ef-list .ef-fields input { height: 34px; }
+.ef-list .ef-fields input { height: 36px; }
+.editor.on-page .ef-list .ic.trash { width: 30px; height: 30px; }
 .ef-list .ef-label { font: 500 16px var(--font-serif, "EB Garamond", Georgia, serif) !important; }
 
 </style>
@@ -857,10 +858,8 @@ body.dock-open .gshell { padding-bottom: calc(34vh + 80px); }
 /* an evaluation's accommodations */
 .ed-grid.acm-by { grid-template-columns: minmax(0, 320px); margin: 12px 0 8px; }
 /* An evaluation's files and links (shown with it on the course page) */
-.ef-row { display: grid; grid-template-columns: 170px 1fr 36px; gap: 8px; align-items: center; margin: 0 0 8px; }
-.ef-row input { width: 100%; box-sizing: border-box; height: 36px; padding: 0 10px; border-radius: 7px; border: 1px solid var(--line); background: var(--field); color: var(--ink); font: 14px var(--font-ui); }
+.ef-row input { width: 100%; min-width: 0; box-sizing: border-box; height: 36px; padding: 0 10px; border-radius: 7px; border: 1px solid var(--line); background: var(--field); color: var(--ink); font: 14px var(--font-ui); }
 .ef-row input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgb(247 197 72 / .14); }
-.ef-acts { display: flex; gap: 8px; flex-wrap: wrap; margin: 2px 0 6px; }
 /* Scripts: its test or handout script as a row, its PDFs (and a test's Print and Scan) as buttons under it. */
 .tf-list { display: grid; gap: 6px; margin: 0 0 8px; }
 .tf-list:empty { display: none; }
@@ -872,7 +871,7 @@ body.dock-open .gshell { padding-bottom: calc(34vh + 80px); }
 .tf-t b { font-weight: 600; }
 .tf-t small { font-size: 12.5px; color: var(--ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tf-build { width: fit-content; }
-@media (max-width: 560px) { .ef-row { grid-template-columns: 1fr 36px; } .ef-row input[data-ed="ef-url"] { grid-column: 1; } }
+@media (max-width: 560px) { .ef-list .ef-fields { grid-template-columns: minmax(0, 1fr); } }
 [data-scan-list]:not(:empty) + .acm-tick { margin-top: 18px; }   /* Marks: its Grading list, then the tick boxes */
 .acm-tick { display: grid; grid-template-columns: auto 1fr; gap: 1px 10px; align-items: center; margin: 0 0 10px; cursor: pointer; font: 14px var(--font-ui); color: var(--ink); }
 .acm-tick input { grid-row: span 2; align-self: start; margin-top: 4px; }
@@ -3628,7 +3627,7 @@ function filesHTML(e) {
     : `<div class="kit-row"><span class="kit-row-ic">${svg("doc")}</span><div class="kit-row-main"><div class="kit-row-t">${name}</div><div class="kit-row-m">${d ? "Its PDFs are in the Exam Builder." : `Write it in the Exam Builder: its student copy, answer key${what === "handout" ? "" : " and marking guide"} come from it.`}</div></div>
         <div class="kit-row-r"><button type="button" class="lt-btn${d ? "" : " add"}" data-act="ev-build" data-id="${esc(e.id)}">${svg(d ? "doc" : "plus")}${d ? "Edit" : "Build"} Script</button></div></div>`;
   const vis = f => (K ? K.visButton(f.vis === "signed-in" ? "enrolled" : f.vis === "off" ? "hidden" : "public", "", `data-ed="ef-vis" data-i="${fs.indexOf(f)}"`) : "");
-  const rows = fs.map((f, i) => `<div class="kit-row ef-row"><span class="kit-row-ic">${svg(/^https?:/.test(f.url || "") && !/\/files\//.test(f.url || "") ? "link" : "doc")}</span>
+  const rows = fs.map((f, i) => `<div class="kit-row ef-row"><span class="kit-row-ic">${svg(/\/(lectures|evaluations|files)\//.test(f.url || "") ? "doc" : "link")}</span>
       <div class="kit-row-main ef-fields"><input type="text" class="ef-label" data-ed="ef-label" data-i="${i}" value="${esc(f.label || "")}" placeholder="Button text, e.g. Handout" aria-label="Button text" autocomplete="off">
         <input type="url" class="ef-url" data-ed="ef-url" data-i="${i}" value="${esc(f.url || "")}" placeholder="https://…" aria-label="Link" autocomplete="off"></div>
       <div class="kit-row-r">${vis(f)}<button type="button" class="ic trash" data-ed="ef-del" data-i="${i}" title="Remove it" aria-label="Remove it">${svg("trash")}</button></div></div>`).join("");

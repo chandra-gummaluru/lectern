@@ -156,7 +156,6 @@ def main():
         assert not page.locator(X + ".sd-settings input[data-set='duration'], " + X + ".sd-settings input[data-set='target']").count(), "the duration is edited on the cover"
         rough = lambda: sum(1 for x in page.evaluate("Lectern.tools ? [] : []") or [])
         assert not page.locator(X + ".sd-settings [data-act='rough-end']").count(), "a rough-work page is added from the bottom of the page, like a page break"
-        assert "on the evaluation's page" in page.inner_text(X + ".sd-settings"), "marking from scans is ticked on the evaluation's page"
         page.click(X + "[data-act='ltx-tog'][data-v='macros']"); page.fill(X + "textarea[data-set='macros']", "\\newcommand{\\R}{\\mathbb{R}}"); page.wait_for_timeout(300)
         page.screenshot(path=f"{OUT}/225-exam-settings.png")
         assert page.inner_text(X + ".sd-dd").strip() == "Test"

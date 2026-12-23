@@ -1,6 +1,6 @@
-r"""The LaTeX above the first page (Edit only), in three frames that fold: Packages, Preamble and Macros. The packages: a list. Each line that only loads packages is a row (its options,
-what it's for), changed, removed or added there; every other line is in Preamble, in its place. What's saved is
-still the preamble's text, unchanged where nothing was changed.
+r"""The LaTeX above the first page (Edit only), as code in three frames that fold: Packages (the preamble's lines that
+only load packages), Preamble (its other lines, each kept in its place) and Macros. A package typed in the preamble moves
+to Packages when you leave it, and the other way round. What's saved is still the preamble's text.
 
     python tests/browser/flow_packages.py
 """
@@ -33,50 +33,42 @@ def main():
         page.goto(srv.base + f"#/{off}/exams/midterm"); page.reload(); E = "[data-lt-tool='exams'] "
         page.wait_for_selector(E + "#sheet[data-pg-from='pdf']", timeout=90000)
         box = page.locator(E + "#lxbox"); tab = lambda k: page.click(E + f"#lxbox [data-act='ltx-tog'][data-v='{k}']")
-        assert "array, circuitikz, TikZ libraries, multirow" in box.inner_text() and not page.locator(E + ".pk-row").count(), "folded at first"
-        page.screenshot(path=f"{OUT}/459-latex-folded.png")
-        tab("packages")
-        rows = page.locator(E + ".pk-row"); rest = page.locator(E + "#sd-rest"); names = lambda: rows.locator("b").all_inner_texts()
+        code = lambda k: page.locator(E + f"[data-lx='{k}'] textarea"); shown = lambda k: page.locator(E + f"[data-lx='{k}'] pre").inner_text().rstrip("\n")
+        still = lambda: expect(page.locator(E + ".shell.compiling")).to_have_count(0, timeout=60000)
 
         def saved():
-            page.keyboard.press("Control+s"); page.wait_for_timeout(2500); expect(page.locator(E + ".shell.compiling")).to_have_count(0, timeout=60000)
+            page.keyboard.press("Control+s"); page.wait_for_timeout(2500); still()
             return json.loads(srv.text("priv", path))["settings"]["preamble"]
 
-        assert names() == ["array", "circuitikz", "TikZ libraries", "multirow"], names()
-        assert rows.nth(1).locator("i").inner_text() == "american"
-        page.wait_for_timeout(200); page.screenshot(path=f"{OUT}/460-packages.png")
-        tab("preamble"); page.screenshot(path=f"{OUT}/462-preamble.png")
-        assert "usepackage" not in rest.input_value() and rest.input_value().startswith("\\PassOptionsToPackage"), rest.input_value()
-        assert page.locator(E + ".ltx-in pre").inner_text().rstrip("\n") == rest.input_value(), "the coloured code is the code"
-        assert page.locator(E + ".ltx-in pre i").count() == 2, "comments"
-        # Add one, with an option; it goes after the last.
-        page.click(E + ".pk-add"); page.wait_for_timeout(150); page.screenshot(path=f"{OUT}/461-package-add.png")
-        page.click(".fpop [data-v='siunitx']"); page.keyboard.type("per-mode=symbol"); page.keyboard.press("Enter")
-        expect(rows).to_have_count(5); assert names()[-1] == "siunitx"
-        # A TikZ library joins the ones there; one already there isn't added twice.
-        page.click(E + ".pk-add"); page.click(".fpop [data-v='lib']"); page.keyboard.type("calc, automata"); page.keyboard.press("Enter")
-        expect(rows.nth(2)).to_contain_text("automata, positioning, arrows.meta, calc")
-        # Change an option; remove one; Esc changes nothing.
-        rows.nth(1).locator(".pk-main").click(); page.locator(".fpop [data-pk='opts']").fill("european"); page.click(".fpop [data-pa='done']")
-        assert rows.nth(1).locator("i").inner_text() == "european"
-        rows.nth(0).locator(".pk-main").click(); page.locator(".fpop [data-pk='names']").fill("nope"); page.keyboard.press("Escape"); assert names()[0] == "array"
-        rows.nth(0).hover(); rows.nth(0).locator(".pk-x").click(); expect(rows).to_have_count(4)
-        want = PRE.replace("\\usepackage{array}\n", "").replace("american", "european").replace("arrows.meta", "arrows.meta,calc") + "\n\\usepackage[per-mode=symbol]{siunitx}"
-        got = saved(); assert got == want, got
-        # The rest: typed in place; a \usepackage pasted there joins the list, where it was.
-        rest.fill(rest.input_value().replace("% Signals in typewriter: maths letters", "% Signals\n\\usepackage{cancel}")); rest.blur(); assert "cancel" not in rest.input_value()
-        expect(rows).to_have_count(5); assert "cancel" in names()
-        got = saved(); assert got == want.replace("% Signals in typewriter: maths letters", "% Signals\n\\usepackage{cancel}"), got
-        # Typing straight in: Tab indents, Save keeps the cursor there, the macros work on the page.
-        expect(page.locator(E + ".shell.compiling")).to_have_count(0, timeout=60000)
+        assert "array, circuitikz, TikZ libraries, multirow" in box.inner_text() and not page.locator(E + "#lxbox textarea").count(), "folded at first"
+        page.screenshot(path=f"{OUT}/459-latex-folded.png")
+        tab("packages"); tab("preamble"); page.wait_for_timeout(200); page.screenshot(path=f"{OUT}/460-latex-open.png")
+        pk = [l for l in PRE.split("\n") if l.startswith(("\\usepackage", "\\usetikz"))]
+        assert code("packages").input_value() == "\n".join(pk) == shown("packages"), code("packages").input_value()
+        assert code("preamble").input_value() == "\n".join(l for l in PRE.split("\n") if l not in pk) == shown("preamble")
+        # Changed, removed and added: each line keeps its place among the preamble's; a new one follows the one before it.
+        code("packages").fill("\n".join([pk[1].replace("american", "european"), pk[2], "\\usepackage{siunitx}", pk[3]])); code("packages").blur()
+        want = PRE.replace(pk[0] + "\n", "").replace("american", "european").replace(pk[2], pk[2] + "\n\\usepackage{siunitx}")
+        page.wait_for_timeout(1500); still(); got = saved(); assert got == want, got
+        # Saved half way through a line: it stays where you're typing it.
+        code("packages").click(); page.keyboard.press("Control+End"); page.keyboard.press("Enter"); page.keyboard.type("\\usepackage{can")
+        page.keyboard.press("Control+s"); page.wait_for_timeout(2500); page.keyboard.type("cel}")
+        assert code("packages").input_value().endswith("\\usepackage{cancel}") and "can" not in code("preamble").input_value()
+        # Something else typed there goes to the preamble, and a package typed in the preamble comes here.
+        page.keyboard.press("Enter"); page.keyboard.type("\\setlength{\\parskip}{3pt}"); page.keyboard.press("Escape")
+        assert code("packages").input_value().endswith("{cancel}") and code("preamble").input_value().endswith("{3pt}")
+        page.wait_for_timeout(1500); still()
+        code("preamble").click(); page.keyboard.press("Control+Home"); page.keyboard.type("\\usepackage{bm}"); page.keyboard.press("Enter"); page.keyboard.press("Escape")
+        assert code("packages").input_value().startswith("\\usepackage{bm}\n") and "bm" not in code("preamble").input_value()
+        page.wait_for_timeout(1500); still(); got = saved(); assert got == "\\usepackage{bm}\n" + want + "\n\\usepackage{cancel}\n\\setlength{\\parskip}{3pt}", got
+        # Tab indents, Save keeps the cursor there, the macros are counted.
         tab("macros"); page.keyboard.type("\\newcommand{\\RR}{\\mathbb{R}}"); page.keyboard.press("Enter"); page.keyboard.press("Tab"); page.keyboard.type("% 50\\% & <b>")
         page.keyboard.press("Control+s"); page.wait_for_timeout(2500); page.keyboard.type("!")
-        mac = page.locator(E + "textarea[data-set='macros']"); assert mac.input_value() == "\\newcommand{\\RR}{\\mathbb{R}}\n  % 50\\% & <b>!", mac.input_value()
-        assert page.locator(E + "[data-lx='macros'] pre").inner_text().rstrip("\n") == mac.input_value() and "1 macro" in box.inner_text()
+        assert code("macros").input_value() == "\\newcommand{\\RR}{\\mathbb{R}}\n  % 50\\% & <b>!" == shown("macros")
         # Not in a preview; how it was left is remembered.
         page.locator(E + "#side button:has-text('Student')").click(); expect(box).to_be_hidden()
-        page.locator(E + "#side button:has-text('Edit')").first.click(); expect(mac).to_be_visible()
-        tab("macros"); expect(mac).to_have_count(0)
+        page.locator(E + "#side button:has-text('Edit')").first.click(); expect(code("macros")).to_be_visible()
+        tab("macros"); expect(code("macros")).to_have_count(0); assert "1 macro" in box.inner_text()
         b.close()
     assert not errors, errors
     print("flow_packages: OK")

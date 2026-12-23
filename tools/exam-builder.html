@@ -1340,9 +1340,8 @@ button.ic.trash:hover:not(:disabled), button.ic.x:hover:not(:disabled), button.c
 .sd-h { margin: 6px 0 8px; padding-top: 12px; border-top: 1px solid var(--line); font: 700 11px var(--font-ui); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); }
 /* Tick boxes as in the Kit (docs/ui-patterns.md): a bold label and a grey line under it. */
 .sd-tick { display: grid; grid-template-columns: 16px 1fr; gap: 1px 10px; margin: 0 0 12px; cursor: pointer; }
-.sd-tick input { grid-row: span 2; width: 16px; height: 16px; margin: 1px 0 0; accent-color: var(--ink); cursor: pointer; }
+.sd-tick input { width: 16px; height: 16px; margin: 1px 0 0; accent-color: var(--ink); cursor: pointer; }
 .sd-tick b { font: 600 13.5px/1.35 var(--font-ui); color: var(--ink); }
-.sd-tick small { grid-column: 2; font-size: 12.5px; line-height: 1.4; color: var(--ink-3); }
 /* A number with its unit inside the same box ("0.5 cm"). */
 .sd-unit { display: flex; align-items: center; width: 116px; height: 34px; box-sizing: border-box; border: 1px solid var(--line); border-radius: 8px; background: var(--field); }
 .sd-unit:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px rgb(247 197 72 / .14); }
@@ -1374,23 +1373,6 @@ button.ic.trash:hover:not(:disabled), button.ic.x:hover:not(:disabled), button.c
 .fl-msg { margin: 0 0 12px; font-size: 12.5px; color: var(--ink-3); }
 .fl-msg.err { color: var(--danger); }
 .sd-two select { width: 100% !important; }
-/* The preamble's packages: a row each (its name, its options, what it's for), clicked to change it */
-.pk-add { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 52px; padding: 0 12px; border: 1px dashed var(--accent); border-radius: 8px; background: transparent; color: var(--accent); font: 600 13px var(--font-ui); cursor: pointer; }
-.pk-add:hover { background: var(--accent-bg); }
-.pk-add svg { width: 14px; height: 14px; }
-.pk-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(215px, 1fr)); gap: 8px; padding: 12px; }
-.pk-row { display: flex; align-items: center; min-width: 0; border: 1px solid var(--line); border-radius: 8px; background: var(--bar); overflow: hidden; }
-.pk-row:hover, .pk-row:focus-within { background: var(--accent-bg); }
-.pk-main { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 1px 8px; padding: 7px 4px 7px 11px; border: 0; background: transparent; color: var(--ink); text-align: left; cursor: pointer; }
-.pk-main b { font: 600 13px var(--font-ui); overflow-wrap: anywhere; }
-.pk-main i { padding: 0 6px; border: 1px solid var(--line); border-radius: 5px; background: var(--bar); color: var(--ink-2); font: 500 11.5px/1.5 var(--font-ui); overflow-wrap: anywhere; }
-.pk-main small { flex-basis: 100%; font: 12px/1.4 var(--font-ui); color: var(--ink-3); overflow-wrap: anywhere; }
-.pk-x { flex: none; display: grid; place-items: center; width: 28px; height: 28px; margin-right: 5px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--ink-3); cursor: pointer; opacity: 0; }
-.pk-row:hover .pk-x, .pk-row:focus-within .pk-x { opacity: 1; }
-.pk-x:hover { color: var(--danger); background: var(--danger-bg); }
-.pk-x svg { width: 14px; height: 14px; }
-@media (hover: none) { .pk-x { opacity: 1; } }
-.pk-none { margin: 0; padding: 0 14px 12px; font-size: 12.5px; color: var(--ink-3); }
 /* The LaTeX, above the first page: a frame each for the packages, the preamble and the macros */
 .lxset { max-width: calc(21.59cm * var(--zoom)); margin: 0 auto 22px; display: grid; gap: 8px; }
 .lxset[hidden] { display: none; }
@@ -1413,11 +1395,6 @@ button.ic.trash:hover:not(:disabled), button.ic.x:hover:not(:disabled), button.c
 .ltx-in i { font-style: normal; color: var(--ink-3); }
 .ltx-in u { text-decoration: none; color: #2a62ad; }
 :root[data-theme="dark"] .ltx-in u { color: #8ab4f0; }
-.fpop.pkpop { width: 300px; box-sizing: border-box; }
-.pkpop [hidden] { display: none !important; }
-.pk-some { display: flex; flex-wrap: wrap; gap: 5px; }
-.pk-some button { padding: 3px 9px; border: 1px solid var(--line); border-radius: 999px; background: transparent; color: var(--ink-2); font: 500 12px var(--font-ui); cursor: pointer; }
-.pk-some button:hover { background: var(--accent-bg); border-color: var(--accent); color: var(--ink); }
 .sd-up { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--field); color: var(--ink); font: 600 13.5px var(--font-ui); cursor: pointer; }
 .sd-up:hover { border-color: var(--ink-3); }
 .sd-up svg { width: 16px; height: 16px; }
@@ -2561,8 +2538,8 @@ function busy(p) {
   return p;
 }
 function editingNow() {
-  const a = document.activeElement, sheet = $("#sheet"), pop = $(".fpop");
-  return ui.output === "edit" && (!!ui.sel || !!(a && sheet && sheet.contains(a)) || !!(a && a.matches("#lxbox textarea")) || !!(pop && pop._anchor && pop._anchor.closest("#lxbox")));
+  const a = document.activeElement, sheet = $("#sheet");
+  return ui.output === "edit" && (!!ui.sel || !!(a && sheet && sheet.contains(a)) || !!(a && a.matches("#lxbox textarea")));
 }
 function busyShow() {
   clearTimeout(BUSY.timer);
@@ -3150,15 +3127,10 @@ function kindMenu(anchor) {   // like Lectern's account menu: plain rows, an ico
     el => el.addEventListener("click", e => { const x = e.target.closest('[data-pa="kind"]'); if (!x) return; closePops();
       if (x.dataset.v !== lay) change(() => { model.settings.layout = x.dataset.v; if (x.dataset.v !== "exam") model.cover.on = false; }); }), "kmenu");
 }
-// ── The preamble: its packages as a list, and the rest as LaTeX ──
-// What's saved is still the preamble's text. A line that only loads packages (\usepackage, \usetikzlibrary) is a row;
-// the other lines are in the box below. at: how many of those come before it, so every line keeps its place.
+// ── The preamble: its packages, and the rest ──
+// What's saved is still the preamble's text. The lines that only load packages (\usepackage, \usetikzlibrary) are shown in
+// a frame of their own, the others in another. at: how many of those come before it, so every line keeps its place.
 const PKG_LINE = /^\s*\\(usepackage|RequirePackage|usetikzlibrary)\s*(?:\[([^\[\]]*)\])?\s*\{([^{}]*)\}\s*(%.*)?$/;
-const PKG_WHAT = { amsmath: "Maths", amssymb: "Maths symbols", mathtools: "More maths", array: "Table columns", booktabs: "Table rules", tabularx: "Tables as wide as the text", multirow: "Table cells over several rows", longtable: "Tables over several pages",
-  makecell: "Line breaks in table cells", colortbl: "Coloured table cells", circuitikz: "Circuit diagrams", "tikz-timing": "Timing diagrams", tikz: "Drawings", pgfplots: "Plots", forest: "Trees", "tikz-cd": "Commutative diagrams", "karnaugh-map": "Karnaugh maps",
-  algorithm: "Algorithms", algpseudocode: "Pseudocode", algorithm2e: "Algorithms", listings: "Code", minted: "Coloured code", siunitx: "Numbers and units", physics: "Physics notation", bm: "Bold maths", cancel: "Crossed-out maths", chemfig: "Molecules", mhchem: "Chemical formulas",
-  graphicx: "Images", subcaption: "Subfigures", caption: "Captions", wrapfig: "Figures beside text", float: "Where figures go", xcolor: "Colours", tcolorbox: "Coloured boxes", mdframed: "Framed boxes", enumitem: "Lists", multicol: "Columns of text", hyperref: "Links", soul: "Highlighting", ulem: "Underlining", bytefield: "Memory and packet layouts" };
-const PKG_COMMON = ["circuitikz", "tikz-timing", "pgfplots", "karnaugh-map", "algpseudocode", "siunitx", "multirow", "tabularx"];
 const pkgNames = s => String(s || "").split(",").map(x => x.trim()).filter(Boolean);
 function splitPreamble(text) {
   const rows = []; let rest = [], depth = 0;
@@ -3175,7 +3147,6 @@ function splitPreamble(text) {
   return { rows, rest };
 }
 const joinPreamble = ({ rows, rest }) => [...rest, null].flatMap((l, i) => [...rows.filter(r => r.at === i).map(r => r.line), ...(l === null ? [] : [l])]).join("\n");
-const pkgLine = r => { r.line = `\\${r.cmd}${r.opts ? `[${r.opts}]` : ""}{${r.names.join(r.cmd === "usetikzlibrary" ? "," : ", ")}}${r.note ? ` ${r.note}` : ""}`; return r; };
 // The other lines, changed: a package keeps its place among the ones that are the same before and after the change.
 function withRest(was, rest) {
   const a = was.rest, n = Math.min(a.length, rest.length); let p = 0, q = 0;
@@ -3183,20 +3154,20 @@ function withRest(was, rest) {
   while (q < n - p && a[a.length - 1 - q] === rest[rest.length - 1 - q]) q++;
   return { rest, rows: was.rows.map(r => ({ ...r, at: r.at <= p ? r.at : r.at >= a.length - q ? r.at + rest.length - a.length : p })) };
 }
-function preambleHTML() {
-  const { rows, rest } = splitPreamble(model.settings.preamble);
-  const row = (r, i) => {
-    const lib = r.cmd === "usetikzlibrary", what = lib ? r.names.join(", ") : [...new Set(r.names.map(n => PKG_WHAT[n]).filter(Boolean))].join(", ");
-    return `<div class="pk-row"><button type="button" class="pk-main" data-act="pk-edit" data-v="${i}" title="${esc(r.line.trim())}"><b>${lib ? "TikZ libraries" : esc(r.names.join(", "))}</b>${r.opts ? `<i>${esc(r.opts)}</i>` : ""}${what ? `<small>${esc(what)}</small>` : ""}</button><button type="button" class="pk-x" data-act="pk-rm" data-v="${i}" title="Remove" aria-label="Remove ${lib ? "the TikZ libraries" : esc(r.names.join(", "))}">${pic("x")}</button></div>`;
-  };
-  return `<div class="pk-list">${rows.map(row).join("")}<button type="button" class="pk-add" data-act="pk-add" aria-haspopup="dialog">${pic("plus")}Add a Package</button></div>
-    ${rows.length ? "" : `<p class="pk-none">Maths, tables, code and TikZ work without adding any.</p>`}`;
+// The package lines, changed: one that's the same, or changed where it was, keeps its place; a new one follows the one before it.
+function withPackages(was, lines) {
+  const a = was.rows, n = Math.min(a.length, lines.length); let p = 0, q = 0;
+  while (p < n && a[p].line === lines[p]) p++;
+  while (q < n - p && a[a.length - 1 - q].line === lines[lines.length - 1 - q]) q++;
+  const place = i => (i < p || lines.length === a.length ? a[i].at : i >= lines.length - q ? a[i + a.length - lines.length].at : p ? a[p - 1].at : a.length ? a[0].at : 0);
+  return { rest: was.rest, rows: lines.map((line, i) => ({ line, at: place(i) })).filter(r => r.line.trim()) };
 }
 // ── The LaTeX, above the first page (in Edit: it isn't printed) ──
 // Three frames, each folded to a line that says what's in it, or open: the packages, the rest of the preamble, the macros.
 const LXFRAMES = [["packages", "Packages"], ["preamble", "Preamble"], ["macros", "Macros"]];
 ui.lx = (() => { try { return JSON.parse(localStorage.getItem("exam-builder.latex") || "{}") || {}; } catch (_) { return {}; } })();   // which are open
-const lxCode = tab => (tab === "macros" ? String(model.settings.macros || "") : splitPreamble(model.settings.preamble).rest.join("\n"));
+const lxCode = k => { if (k === "macros") return String(model.settings.macros || ""); const x = splitPreamble(model.settings.preamble); return (k === "packages" ? x.rows.map(r => r.line) : x.rest).join("\n"); };
+const LXHINT = { packages: "e.g. \\usepackage[american]{circuitikz}", preamble: "Settings and definitions, e.g. \\tikzset{…}", macros: "\\newcommand lines, also used on the page" };
 // LaTeX, coloured: comments grey, commands gold, #1 blue.
 const lxPaint = src => src.replace(/\\(?:[A-Za-z@]+|.)|#\d|%.*|[^\\#%]+|[^]/g, x => (x[0] === "%" ? `<i>${esc(x)}</i>` : x[0] === "\\" && x.length > 1 ? `<b>${esc(x)}</b>` : /^#\d$/.test(x) ? `<u>${x}</u>` : esc(x)));
 function lxNote(k) {
@@ -3214,19 +3185,19 @@ function drawTexBox() {
 }
 function drawFrame(k) {
   const el = $(`#lxbox [data-lx="${k}"]`), open = !!ui.lx[k], body = $(".ltx-b", el), ta = $("textarea", body);
-  el.classList.toggle("open", open); $(".ltx-t", el).setAttribute("aria-expanded", open); $(".ltx-n", el).textContent = lxNote(k);
+  el.classList.toggle("open", open); $(".ltx-t", el).setAttribute("aria-expanded", open); $(".ltx-n", el).textContent = open ? "" : lxNote(k);
   if (!open) { body.innerHTML = ""; return; }
-  if (k === "packages") { body.innerHTML = preambleHTML(); return; }
-  const code = lxCode(k), mac = k === "macros";
+  const at = document.activeElement;
+  if (ta && ta.dataset.pre && at && at._was && at.dataset.pre) return;   // in the middle of typing the preamble (Save draws everything again): its lines are sorted when you leave
+  const code = lxCode(k);
   if (ta && ta.value === code) { ta._was = null; return; }   // as it is, with the cursor where it was
-  body.innerHTML = `<div class="ltx-code"><div class="ltx-gut" aria-hidden="true"></div><div class="ltx-in"><pre aria-hidden="true"></pre><textarea ${mac ? 'data-set="macros"' : 'id="sd-rest"'} spellcheck="false" autocapitalize="off" wrap="off" aria-label="${mac ? "Macros" : "Preamble"}" placeholder="${mac ? "\\newcommand lines, also used on the page" : "Settings and definitions, e.g. \\tikzset{…}"}"></textarea></div></div>`;
+  body.innerHTML = `<div class="ltx-code"><div class="ltx-gut" aria-hidden="true"></div><div class="ltx-in"><pre aria-hidden="true"></pre><textarea ${k === "macros" ? 'data-set="macros"' : `data-pre="${k}"`} spellcheck="false" autocapitalize="off" wrap="off" aria-label="${k[0].toUpperCase() + k.slice(1)}" placeholder="${LXHINT[k]}"></textarea></div></div>`;
   const t = $("textarea", body); t.value = code; lxFit(t);
 }
 // The code behind the text box, coloured, and its line numbers. (The box itself is see-through, and as big as its code.)
 function lxFit(t) {
   t.previousElementSibling.innerHTML = lxPaint(t.value) + "\n";
   t.closest(".ltx-code").firstElementChild.textContent = t.value.split("\n").map((_, i) => i + 1).join("\n");
-  const el = t.closest("[data-lx]"); $(".ltx-n", el).textContent = lxNote(el.dataset.lx);
 }
 // Back at the start of a line after a long one: the code scrolls back too, out from under the line numbers.
 const lxHome = t => { const at = t.selectionStart, col = at - (t.value.lastIndexOf("\n", at - 1) + 1); if (col < 30) t.closest(".ltx-code").scrollLeft = 0; };
@@ -3238,55 +3209,19 @@ stage.addEventListener("keydown", e => {
   if (e.key === "Escape") t.blur();
 });
 stage.addEventListener("focusout", e => { if (e.target.matches && e.target.matches("#lxbox textarea")) setTimeout(busyShow); });   // (what's still compiling is covered now)
-const setPackages = p => change(() => { model.settings.preamble = joinPreamble(p); });
-// Adding a package or TikZ library (i null), or changing a row. What's typed counts when it closes; Esc leaves it as it was.
-function pkgPop(anchor, i) {
-  const p = splitPreamble(model.settings.preamble), r = i == null ? null : p.rows[i], lib = !!r && r.cmd === "usetikzlibrary", have = new Set(p.rows.filter(x => x.cmd !== "usetikzlibrary").flatMap(x => x.names));
-  let kind = lib ? "lib" : "pkg";
-  const some = r ? [] : PKG_COMMON.filter(n => !have.has(n));
-  popover(anchor, `<div class="fp-h">${r ? (lib ? "TikZ libraries" : "Package") : "Add a Package"}</div>
-    ${r ? "" : segs("pk-kind", [["pkg", "Package"], ["lib", "TikZ library"]], kind)}
-    <label class="pf"><span data-pk="label">${lib ? "Libraries, separated by commas" : "Name"}</span><input data-pk="names" spellcheck="false" autocapitalize="off" value="${esc(r ? r.names.join(", ") : "")}" placeholder="${lib ? "automata, positioning" : "circuitikz"}"></label>
-    <label class="pf" data-pk="optsf"${lib ? " hidden" : ""}><span>Options (optional)</span><input data-pk="opts" spellcheck="false" autocapitalize="off" value="${esc(r ? r.opts : "")}" placeholder="american"></label>
-    ${some.length ? `<div class="pk-some" data-pk="some">${some.map(n => `<button type="button" data-pa="pk-pick" data-v="${n}" title="${esc(PKG_WHAT[n])}">${n}</button>`).join("")}</div>` : ""}
-    <div class="fp-f">${r ? `<button type="button" class="link danger" data-pa="rm">Remove</button>` : ""}<span class="spacer"></span><button type="button" class="btn" data-pa="done">${r ? "Done" : "Add"}</button></div>`, pop => {
-    const f = k => $(`[data-pk="${k}"]`, pop);
-    pop._onClose = () => {
-      const names = pkgNames(f("names").value), opts = kind === "lib" ? (r ? r.opts : "") : f("opts").value.trim();
-      if (!names.length || (r && names.join() === r.names.join() && opts === r.opts)) return;
-      if (names.some(n => !/^[\w.\-]+$/.test(n)) || /[\[\]\n%]/.test(opts)) return toast(`Couldn't use that: a package's name has only letters, numbers, dots and dashes, and its options no [ ] or %.`);
-      if (r) { r.names = names; r.opts = opts; pkgLine(r); return setPackages(p); }
-      if (kind === "lib") {
-        const t = p.rows.find(x => x.cmd === "usetikzlibrary" && !x.opts);
-        if (t) { const more = names.filter(n => !t.names.includes(n)); if (!more.length) return toast(`${names.join(", ")}: already there.`); t.names.push(...more); pkgLine(t); return setPackages(p); }
-      } else if (names.every(n => have.has(n))) return toast(`${names.join(", ")}: already there.`);
-      const last = p.rows[p.rows.length - 1];
-      p.rows.push(pkgLine({ cmd: kind === "lib" ? "usetikzlibrary" : "usepackage", opts, names, note: "", at: last ? last.at : 0 })); setPackages(p);
-    };
-    pop.addEventListener("keydown", e => { if (e.key === "Escape") pop._onClose = null; if (e.key === "Enter" && e.target.matches("input")) { e.preventDefault(); closePops(); } });
-    pop.addEventListener("click", e => {
-      const b = e.target.closest("[data-pa]"); if (!b) return;
-      if (b.dataset.pa === "done") return closePops();
-      if (b.dataset.pa === "rm") { pop._onClose = null; closePops(); p.rows.splice(i, 1); return setPackages(p); }
-      if (b.dataset.pa === "pk-pick") { f("names").value = b.dataset.v; return f("opts").focus(); }
-      kind = b.dataset.v; $$('[data-pa="pk-kind"]', pop).forEach(x => x.setAttribute("aria-pressed", x === b));
-      f("label").textContent = kind === "lib" ? "Libraries, separated by commas" : "Name"; f("names").placeholder = kind === "lib" ? "automata, positioning" : "circuitikz";
-      f("optsf").hidden = kind === "lib"; if (f("some")) f("some").hidden = kind === "lib"; f("names").focus();
-    });
-  }, "pkpop");
-}
-// The rest of the preamble, as it's typed; a \usepackage typed or pasted there joins the list when you leave the box.
+// The packages and the rest of the preamble, as they're typed. When you leave the box, a \usepackage typed in the preamble
+// moves to the packages, and anything else typed there moves to the preamble.
 stage.addEventListener("input", e => {
-  const t = e.target; if (t.id !== "sd-rest") return;
+  const t = e.target, k = t.dataset && t.dataset.pre; if (!k) return;
   t._was = t._was || splitPreamble(model.settings.preamble);
   noteTyping();
-  model.settings.preamble = joinPreamble(withRest(t._was, t.value ? t.value.split("\n") : []));
+  model.settings.preamble = joinPreamble((k === "packages" ? withPackages : withRest)(t._was, t.value ? t.value.split("\n") : []));
   lxFit(t); refreshDerived();
 });
-stage.addEventListener("change", e => { if (e.target.id !== "sd-rest") return; drawTexBox(); preSettle(); fillPreviews(); schedulePaginate(); });
+stage.addEventListener("change", e => { if (!e.target.dataset || !e.target.dataset.pre) return; e.target._was = null; drawTexBox(); preSettle(); fillPreviews(); schedulePaginate(); });
 function settingsHTML() {
   const S = model.settings, lay = layoutOf(), N = S.versions;
-  const tick = (attrs, on, label, line) => `<label class="sd-tick"><input type="checkbox" ${attrs}${on ? " checked" : ""}><b>${label}</b><small>${line}</small></label>`;
+  const tick = (attrs, on, label, line) => `<label class="sd-tick" title="${esc(line)}"><input type="checkbox" ${attrs}${on ? " checked" : ""}><b>${label}</b></label>`;
   // (The title, date, duration and the rest are edited on the page itself.)
   return `<div class="sd-f"><span class="sd-l">Kind</span><button type="button" class="sd-dd" data-act="m-kind" aria-haspopup="menu">${kindPic(lay)}<span>${KINDS[lay]}</span>${pic("caret")}</button></div>
     ${lay === "handout" ? "" : `<div class="sd-two"><label class="sd-f"><span class="sd-l">Versions</span><select id="set-ver-n">${[1, 2, 3, 4, 5, 6].map(k => `<option value="${k}"${N === k ? " selected" : ""}>${k}</option>`).join("")}</select></label>
@@ -3294,11 +3229,8 @@ function settingsHTML() {
     <h3 class="sd-h">The Pages</h3>
     ${lay === "handout" ? "" : tick(`data-act="cover-toggle"`, model.cover.on, "Cover page", "The title, the student's details, the points table and instructions")}
     ${tick(`id="set-pnum"`, S.pageNumbers, "Page numbers", "“Page 2 of 5” at the foot of each page")}
-    <label class="sd-f"><span class="sd-l">Space at the top of each page</span><span class="sd-unit"><input type="number" min="0" max="5" step="0.5" data-set="topSpace" value="${esc(num(S.topSpace))}" aria-label="Space at the top of each page, in centimetres"><span>cm</span></span><span class="sd-help">Blank, above the header: for stapling, or a scanner's codes</span></label>
-    ${lay === "handout" ? "" : `<p class="sd-help">Marking from scans: on the evaluation's page, in Scripts and Scans.</p>`}
-    <h3 class="sd-h">The File</h3>
-    <p class="sd-help">Replace this script with an exam.json, or a .zip of an exam's folder (its exam.json and figures), from your computer. Save to keep it; Undo brings back the script.</p>
-    <button type="button" class="sd-up" data-act="up-json">${svg("upload")}Upload JSON or ZIP</button><input type="file" id="sd-json" accept=".json,.zip,application/json,application/zip" hidden>`;
+    <label class="sd-f" title="Blank, above the header: for stapling, or a scanner's codes"><span class="sd-l">Space at the top of each page</span><span class="sd-unit"><input type="number" min="0" max="5" step="0.5" data-set="topSpace" value="${esc(num(S.topSpace))}" aria-label="Space at the top of each page, in centimetres"><span>cm</span></span></label>
+    <button type="button" class="sd-up" data-act="up-json" title="Replaces this script with an exam.json, or a .zip of an exam's folder. Save to keep it, or Undo.">${svg("upload")}Upload JSON or ZIP</button><input type="file" id="sd-json" accept=".json,.zip,application/json,application/zip" hidden>`;
 }
 function drawSide() {
   const el = $("#side"); if (!el) return;
@@ -4453,9 +4385,6 @@ function act(b, e) {
     case "ed-output": case "view": ui.output = b.dataset.v; return render();
     case "m-kind": return kindMenu(b);
     case "ltx-tog": { const k = b.dataset.v; ui.lx[k] = !ui.lx[k]; lxKeep(); drawFrame(k); const t = ui.lx[k] && $(`#lxbox [data-lx="${k}"] textarea`); if (t) t.focus({ preventScroll: true }); return; }
-    case "pk-add": return pkgPop(b, null);
-    case "pk-edit": return pkgPop(b, +b.dataset.v);
-    case "pk-rm": { const p = splitPreamble(model.settings.preamble), [r] = p.rows.splice(+b.dataset.v, 1); if (!r) return; setPackages(p); return toast(`${r.cmd === "usetikzlibrary" ? "TikZ libraries" : r.names.join(", ")} removed.`, true); }
     case "side-tog": { ui.open[b.dataset.v] = !ui.open[b.dataset.v]; try { localStorage.setItem("exam-builder.side", JSON.stringify(ui.open)); } catch (_) {} return drawSide(); }
     case "goto": {   // a row of the outline: select it and bring it into view (in a preview, back to Edit first)
       if (ui.output !== "edit") { ui.output = "edit"; render(); }
@@ -4860,8 +4789,7 @@ function filesHTML() {
   const rows = fileRows(), dir = examDir(), loading = FILES.dir !== dir || !FILES.list;
   return `${FILES.err ? `<p class="fl-msg err">${esc(FILES.err)}</p>` : ""}${loading && !rows.length ? `<p class="fl-msg">Reading the exam's figures…</p>` : rows.length ? "" : `<p class="fl-msg">No images yet.</p>`}
     <div class="fl-list">${rows.map(fileRowHTML).join("")}</div>
-    <p class="sd-help">PNG, JPG, PDF or EPS. Drop images here, or onto a question's text to put them there.</p>
-    <button type="button" class="sd-up" data-act="fl-up">${svg("upload")}Upload Images</button><input type="file" id="fl-file" accept="${FIG_ACCEPT}" multiple hidden><input type="file" id="fl-rep" accept="${FIG_ACCEPT}" hidden>`;
+    <button type="button" class="sd-up" data-act="fl-up" title="PNG, JPG, PDF or EPS. You can also drop them here, or onto a question's text.">${svg("upload")}Upload Images</button><input type="file" id="fl-file" accept="${FIG_ACCEPT}" multiple hidden><input type="file" id="fl-rep" accept="${FIG_ACCEPT}" hidden>`;
 }
 // Redraw the panel's Files (its list and count), then read the previews it's missing.
 function filesChanged() {

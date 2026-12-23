@@ -523,13 +523,10 @@ body { background: var(--bg); color: var(--ink); font-family: var(--font-ui); }
 .rchip.block.pv::after { content: "TeX"; position: absolute; top: 4px; right: 4px; padding: 1px 5px; border-radius: 4px; background: #f1f1ef; border: 1px solid #dcdcd8; font: 700 9.5px var(--font-ui); letter-spacing: .04em; color: #7a7f87; opacity: 0; transition: opacity .15s; }
 .rchip.block.pv:hover::after { opacity: 1; }
 .rchip.block.pv-wait:not(.pv-stale)::after { content: ""; flex: none; width: 10px; height: 10px; border: 2px solid #dcdcd8; border-top-color: var(--accent); border-radius: 50%; animation: pv-spin .8s linear infinite; }
-/* "Compiling…": the server is drawing a figure or working out the page breaks; it sits over the page, so nothing moves */
-#eb-busy { position: fixed; right: 18px; bottom: 18px; z-index: 120; display: flex; align-items: center; gap: 8px; padding: 7px 12px 7px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--bar); color: var(--ink-3); font: 500 12.5px var(--font-ui); box-shadow: 0 2px 10px rgb(0 0 0 / .08); opacity: 0; transform: translateY(4px); transition: opacity .15s, transform .15s; pointer-events: none; }
-#eb-busy.on { opacity: 1; transform: none; }
-#eb-busy::before { content: ""; width: 11px; height: 11px; border: 2px solid var(--line); border-top-color: var(--accent); border-radius: 50%; animation: pv-spin .8s linear infinite; }
-/* The cover: a script that's just been opened (or another version or PDF of it) is covered until its figures are drawn
+/* The cover: a script that's just been opened (or another version or PDF of it), or compiled again while nothing on it is being edited, is covered until its figures are drawn
    and its pages are where the PDF puts them, so it can't be scrolled or clicked while it moves about (see coverCheck) */
 .ed-col { position: relative; }
+#stage { overflow-anchor: none; }   /* the builder keeps your place itself (keepStill) */
 .eb-cover { position: absolute; inset: 0; z-index: 30; background: var(--bg); display: none; }
 .shell.compiling .ed-col { min-height: calc(100vh - var(--tbh, 57px)); box-sizing: border-box; }
 .shell.compiling .eb-cover { display: block; cursor: progress; }
@@ -1379,6 +1376,30 @@ button.ic.trash:hover:not(:disabled), button.ic.x:hover:not(:disabled), button.c
 /* LaTeX boxes: no resize handle; they grow with what's in them (fitCode), and long lines scroll rather than break. */
 .sd-body .sd-code { min-height: 34px; padding: 7px 9px; font-size: 12.5px; line-height: 1.45; resize: none; overflow-y: hidden; white-space: pre; overflow-x: auto; scrollbar-width: thin; }
 .sd-two select { width: 100% !important; }
+/* The preamble's packages: a row each (its name, its options, what it's for), clicked to change it */
+.pk-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 2px; }
+.pk-add { display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 10px 0 7px; border: 1px dashed var(--accent); border-radius: 7px; background: transparent; color: var(--accent); font: 600 12.5px var(--font-ui); cursor: pointer; }
+.pk-add:hover { background: var(--accent-bg); }
+.pk-add svg { width: 14px; height: 14px; }
+.pk-list { border: 1px solid var(--line); border-radius: 8px; background: var(--field); overflow: hidden; }
+.pk-row { display: flex; align-items: center; border-top: 1px solid var(--line); }
+.pk-row:first-child { border-top: 0; }
+.pk-row:hover, .pk-row:focus-within { background: var(--accent-bg); }
+.pk-main { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 1px 8px; padding: 7px 4px 7px 11px; border: 0; background: transparent; color: var(--ink); text-align: left; cursor: pointer; }
+.pk-main b { font: 600 13px var(--font-ui); overflow-wrap: anywhere; }
+.pk-main i { padding: 0 6px; border: 1px solid var(--line); border-radius: 5px; background: var(--bar); color: var(--ink-2); font: 500 11.5px/1.5 var(--font-ui); overflow-wrap: anywhere; }
+.pk-main small { flex-basis: 100%; font: 12px/1.4 var(--font-ui); color: var(--ink-3); overflow-wrap: anywhere; }
+.pk-x { flex: none; display: grid; place-items: center; width: 28px; height: 28px; margin-right: 5px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--ink-3); cursor: pointer; opacity: 0; }
+.pk-row:hover .pk-x, .pk-row:focus-within .pk-x { opacity: 1; }
+.pk-x:hover { color: var(--danger); background: var(--danger-bg); }
+.pk-x svg { width: 14px; height: 14px; }
+@media (hover: none) { .pk-x { opacity: 1; } }
+.pk-none { margin: 0; padding: 9px 11px; font-size: 12.5px; color: var(--ink-3); }
+.fpop.pkpop { width: 300px; box-sizing: border-box; }
+.pkpop [hidden] { display: none !important; }
+.pk-some { display: flex; flex-wrap: wrap; gap: 5px; }
+.pk-some button { padding: 3px 9px; border: 1px solid var(--line); border-radius: 999px; background: transparent; color: var(--ink-2); font: 500 12px var(--font-ui); cursor: pointer; }
+.pk-some button:hover { background: var(--accent-bg); border-color: var(--accent); color: var(--ink); }
 .sd-up { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--field); color: var(--ink); font: 600 13.5px var(--font-ui); cursor: pointer; }
 .sd-up:hover { border-color: var(--ink-3); }
 .sd-up svg { width: 16px; height: 16px; }
@@ -2511,29 +2532,31 @@ const PV = new Map();   // key → { png, w } | { err } | "wait"
 // The last picture drawn for a source (whatever its width, preamble or macros), shown faded while a new one is drawn,
 // so a figure or table keeps its place instead of shrinking to its "TeX" tag and growing back.
 const PV_LAST = new Map();   // src → { png, w, ox, tw }
-// What the server is working on (figures, page breaks): "Compiling…" shows while there's any, after a moment.
+// What the server is working on (figures, page breaks). While there's any, the pages are covered ("Compiling…"), unless
+// you're in the middle of editing something on them: then it's done quietly behind you, and what you're on stays put
+// (keepStill); a figure being drawn again shows it in its own corner.
 const BUSY = { n: 0, timer: 0 };
 function busy(p) {
   BUSY.n++; busyShow();
-  const done = () => { BUSY.n = Math.max(0, BUSY.n - 1); busyShow(); };
+  const done = () => { BUSY.n = Math.max(0, BUSY.n - 1); if (!BUSY.n) COVER.gaveUp = false; busyShow(); };
   p.then(done, done);
   return p;
 }
+function editingNow() {
+  const a = document.activeElement, sheet = $("#sheet");
+  return ui.output === "edit" && (!!ui.sel || !!(a && sheet && sheet.contains(a)));
+}
 function busyShow() {
-  let el = document.getElementById("eb-busy");
-  if (!el) { el = document.createElement("div"); el.id = "eb-busy"; el.setAttribute("role", "status"); el.setAttribute("aria-live", "polite"); document.body.appendChild(el); }
   clearTimeout(BUSY.timer);
   coverCheck();
-  const on = BUSY.n > 0 && !stage.hidden && !COVER.on;   // (the cover says so itself)
-  if (on) BUSY.timer = setTimeout(() => { el.textContent = "Compiling…"; el.classList.add("on"); }, 250);
-  else { el.classList.remove("on"); el.textContent = ""; }
+  const due = () => BUSY.n > 0 && !COVER.on && !COVER.gaveUp && !stage.hidden && !!$("#sheet") && canCompile() && !editingNow();
+  if (due()) BUSY.timer = setTimeout(() => { if (due()) coverSet(true); }, 200);   // (not for what's done at once)
 }
 // ── The cover ──
-// While a script that's just been opened, or another version or PDF of it, is compiled, its pages are covered and don't
-// scroll: figures and page breaks are still moving. It lifts once they've settled, if the PDF can't be made, or after a
-// minute whatever happens. Compiling after an edit doesn't cover the page (it'd get in the way of typing): that has
-// the "Compiling…" pill.
-const COVER = { key: "", on: false, timer: 0, cap: 0 };
+// While a script is compiled (just opened, another version or PDF of it, or changed and then left), its pages are covered
+// and don't scroll: figures and page breaks are still moving. It lifts once they've settled, if the PDF can't be made,
+// or after a minute whatever happens.
+const COVER = { key: "", on: false, timer: 0, cap: 0, gaveUp: false };
 const COVER_HTML = `<div class="eb-cover"><div class="eb-cover-in" role="status"></div></div>`;
 const COVER_IN = `<div class="cv-pile" aria-hidden="true"><div class="cv-sheet"><i></i><i></i><i></i><i></i><i></i><i></i></div></div><span>Compiling…</span>`;
 const canCompile = () => !!(window.Lectern && window.Lectern.hosting && window.Lectern.texPages);
@@ -2542,7 +2565,7 @@ function coverSet(on) {
   COVER.on = on; clearTimeout(COVER.timer); clearTimeout(COVER.cap); COVER.timer = 0;
   $(".shell").classList.toggle("compiling", on);
   ["#sheet", "#qbar", ".addbar"].forEach(q => { $(q).inert = on; });
-  if (on) { closePops(); $(".eb-cover-in").innerHTML = COVER_IN; COVER.cap = setTimeout(() => coverSet(false), 60000); }
+  if (on) { const pop = $(".fpop"); if (pop && !(pop._anchor && pop._anchor.closest(".eb-side"))) closePops(); $(".eb-cover-in").innerHTML = COVER_IN; COVER.cap = setTimeout(() => { COVER.gaveUp = true; coverSet(false); }, 60000); }
   else $(".eb-cover-in").innerHTML = "";
   coverLock(); busyShow();
 }
@@ -2575,7 +2598,10 @@ function coverCheck() {
 // table's letters are the size of the text around it (drawn at the PDF's own width it would be squeezed to fit).
 const pvWidth = chip => { const host = chip.parentElement || chip, pt = (parseFloat(getComputedStyle(host).fontSize) || 16) / 11;
   return Math.round(host.getBoundingClientRect().width / (ui.zoom || 1) / pt); };
-const pvKey = (src, w) => JSON.stringify([src, model.settings.preamble || "", model.settings.macros || "", w]);
+// The preamble and macros figures are drawn with: as they were when you left their boxes, not half typed.
+const PRE = { preamble: "", macros: "" };
+const preSettle = () => { PRE.preamble = model.settings.preamble || ""; PRE.macros = model.settings.macros || ""; };
+const pvKey = (src, w) => JSON.stringify([src, PRE.preamble, PRE.macros, w]);
 // A code block's LaTeX, as it's saved (see richToTex).
 const codeSrc = c => { const own = c.closest(".ed.rich"), comps = (own && own.dataset.item && compOwner(c).node || {}).comps || {};
   const code = codeText($(".code-code", c)).replace(CODE_PIECE, (m, id) => (comps[id] ? `(*${compTex(comps[id])}*)` : "")), opts = codeOpts(c, codeText($(".code-code", c)));
@@ -2583,19 +2609,21 @@ const codeSrc = c => { const own = c.closest(".ed.rich"), comps = (own && own.da
 const pvSrc = el => el.classList.contains("codeblk") ? codeSrc(el) : el.classList.contains("tblk") ? tablePv(el) : el.dataset.src || "";
 function fillPreviews(root = stage) {
   if (!(window.Lectern && window.Lectern.hosting && window.Lectern.texPreview)) return;
+  let tops = null; const moving = () => { tops = tops || takeTops(); };
   root.querySelectorAll(".rchip.block, .codeblk:not(.open), .tblk:not(.open)").forEach(chip => {
     const src = pvSrc(chip), w = pvWidth(chip), key = pvKey(src, w);
     if (!src) return;
     if (chip.dataset.pv === key) return;
     const got = PV.get(key);
-    if (got && got !== "wait") return showPreview(chip, key, got);
-    if (chip.dataset.pvWait !== key) { chip.dataset.pvWait = key; showStale(chip); }
+    if (got && got !== "wait") { moving(); return showPreview(chip, key, got); }
+    if (chip.dataset.pvWait !== key) { moving(); chip.dataset.pvWait = key; showStale(chip); }
     if (got === "wait") return;
     PV.set(key, "wait");
-    busy(window.Lectern.texPreview(src, model.settings.preamble || "", model.settings.macros || "", w))
+    busy(window.Lectern.texPreview(src, PRE.preamble, PRE.macros, w))
       .then(x => { PV.set(key, x); if (x && x.png) PV_LAST.set(src, x); }, e => PV.set(key, { err: e.message || "It couldn't be drawn." }))
       .then(() => fillPreviews());
   });
+  if (tops) putBack(tops);
 }
 // Waiting for a chip's picture: the last one drawn for it, faded, if there is one; else its "TeX" tag with a spinner.
 function showStale(chip) {
@@ -2622,8 +2650,62 @@ function placePreview(chip, x) {
   let at = "margin: 0 auto";
   if (typeof x.ox === "number" && typeof x.tw === "number" && Math.abs(x.ox + x.w / 2 - x.tw / 2) > 3)
     at = `margin-left: max(0px, min(${Math.round(x.ox * pt)}px, 100% - ${W}px))`;
-  chip.insertAdjacentHTML("beforeend", `<img alt="" src="data:image/png;base64,${x.png}" style="width:${W}px;${at}">`);
+  chip.insertAdjacentHTML("beforeend", `<img alt="" src="data:image/png;base64,${x.png}" style="width:${W}px;${x.h > 0 ? `aspect-ratio:auto ${x.w} / ${x.h};` : ""}${at}">`);   // (its height is known before it's decoded)
 }
+// ── Keeping your place ──
+// Selecting a question opens it (its figures show their source) and closes the one before, and the page breaks are
+// drawn again after a change: all of that moves what's below. So whatever you clicked, or the line you're typing in,
+// or else the first thing in view, is kept where it is on the screen, by scrolling as much as it moved.
+const HOLD = { tops: null, until: 0 };   // what was just clicked: it's kept still while the page settles after the click
+const holdKey = el => (el.matches(".ed[data-item][data-f]") ? `.ed[data-item="${CSS.escape(el.dataset.item)}"][data-f="${CSS.escape(el.dataset.f)}"]`
+  : el.dataset.sel ? `[data-sel="${CSS.escape(el.dataset.sel)}"][data-path="${CSS.escape(el.dataset.path || "")}"]` : "");
+// Where el, and each thing it's in, is on the screen (one that's drawn again is found by its key).
+// text: a spot in its text, [node, offset], kept first (a line of text isn't always an element of its own).
+function charTop([node, at]) {
+  const r = document.createRange(), i = Math.max(0, Math.min(at, node.length - 1)); r.setStart(node, i); r.setEnd(node, i + 1);
+  const b = r.getClientRects()[0]; return b ? b.top : null;
+}
+function topsOf(el, text) {
+  const out = [], sheet = $("#sheet");
+  if (text && text[0] && text[0].nodeType === 3 && text[0].length && sheet.contains(text[0])) { const top = charTop(text); if (top !== null) out.push({ text, top }); }
+  for (; el && el !== sheet && sheet.contains(el); el = el.parentElement)
+    if (el.dataset && el.getClientRects().length) out.push({ el, key: holdKey(el), top: el.getBoundingClientRect().top });
+  return out;
+}
+function takeTops() {
+  const sheet = $("#sheet"); if (!sheet || stage.hidden) return [];
+  if (HOLD.tops && performance.now() < HOLD.until) return HOLD.tops;
+  const a = document.activeElement, from = $("#qbar") ? $("#qbar").getBoundingClientRect().bottom : 60;
+  const seen = el => { const r = el.getBoundingClientRect(); return r.height > 0 && r.bottom > from && r.top < innerHeight; };
+  if (a && a !== sheet && sheet.contains(a)) {
+    const at = lastRange && a.contains(lastRange.startContainer) ? lastRange.startContainer : a, line = at.nodeType === 1 ? at : at.parentElement;
+    if (line && seen(line)) return topsOf(line, lastRange && a.contains(lastRange.startContainer) ? [lastRange.startContainer, lastRange.startOffset] : null);
+  }
+  if (scrollY < 5) return [];
+  const first = $$("#sheet .cover-blk, #sheet .it, #sheet .it .pq-part, #sheet .it .ed.rich > *").find(e => { const r = e.getBoundingClientRect(); return r.height > 0 && r.top >= from; });
+  return first && seen(first) ? topsOf(first) : [];
+}
+function putBack(tops) {
+  const move = d => { if (Math.abs(d) >= 1) window.scrollBy({ top: d, behavior: "instant" }); };
+  for (const h of tops) {
+    if (h.text) { const top = h.text[0].isConnected && h.text[0].length ? charTop(h.text) : null; if (top === null) continue; return move(top - h.top); }
+    let el = h.el.isConnected ? h.el : h.key ? $(`#sheet ${h.key}`) : null;
+    if (el && !el.getClientRects().length) { const n = el.nextElementSibling; el = n && n.matches(".texed-in") ? n : null; }   // a figure that opened: its source
+    if (!el) continue;
+    return move(el.getBoundingClientRect().top - h.top);
+  }
+}
+function keepStill(fn) { const tops = takeTops(); const r = fn(); putBack(tops); return r; }
+const letGo = () => { HOLD.tops = null; };
+addEventListener("pointerdown", e => {
+  const t = e.target.closest && e.target.closest("#sheet") && !e.target.closest(".pg-gap, .pg-end") ? e.target.closest(".rchip.block") || e.target : null;
+  const doc = stage.ownerDocument, c = t && !t.matches(".rchip") && t.closest(".ed") && doc.caretRangeFromPoint ? doc.caretRangeFromPoint(e.clientX, e.clientY) : null;
+  const near = c && t.contains(c.startContainer) ? c.getBoundingClientRect() : null;   // (the text under the pointer, not the nearest there is)
+  HOLD.tops = t ? topsOf(t, near && Math.abs(near.top - e.clientY) < 40 ? [c.startContainer, c.startOffset] : null) : null; HOLD.until = performance.now() + 1500; HOLD.x = e.clientX; HOLD.y = e.clientY;
+  if (HOLD.tops && !HOLD.tops.length) letGo();
+}, true);
+addEventListener("pointermove", e => { if (HOLD.tops && e.buttons && Math.hypot(e.clientX - HOLD.x, e.clientY - HOLD.y) > 4) letGo(); }, true);   // dragging something, not a click
+["wheel", "touchmove", "keydown"].forEach(k => addEventListener(k, letGo, { capture: true, passive: true }));
 let pvQueued = false;
 new MutationObserver(() => { if (pvQueued) return; pvQueued = true; requestAnimationFrame(() => { pvQueued = false; fillPreviews(); }); })
   .observe(document.getElementById("stage"), { childList: true, subtree: true });
@@ -2678,8 +2760,8 @@ function pgCanvas(sheet) {   // the colour behind the sheets
   for (let e = sheet.parentElement; e; e = e.parentElement) { const b = getComputedStyle(e).backgroundColor; if (b && b !== "transparent" && !/rgba\(.*,\s*0\)$/.test(b)) return b; }
   return "#ecebe7";
 }
-function paginate() {
-  PG.raf = 0;
+function paginate() { cancelAnimationFrame(PG.raf); PG.raf = 0; keepStill(paginateNow); }
+function paginateNow() {
   const sheet = $("#sheet"); if (!sheet || stage.hidden) return;
   sheet.querySelectorAll(".pg-gap, .pg-end").forEach(e => e.remove());
   sheet.querySelectorAll(".pg-b").forEach(e => { e.classList.remove("pg-b"); e.style.removeProperty("--pgm"); });
@@ -2970,7 +3052,7 @@ const nodeAt = (q, path) => (path ? getP(shownVariant(q), path) : shownVariant(q
 
 function render(opts = {}) {
   $$("#sheet .texed-in").forEach(box => box._flush && box._flush());   // a figure's source being typed: it goes in first
-  MACROS = parseMacros(model.settings.macros);
+  MACROS = parseMacros(model.settings.macros); preSettle();
   if (ui.version >= model.settings.versions) ui.version = 0;
   // What's shown: Edit (everything editable), or a preview of one of the PDFs, read-only, as it prints.
   ui.output = ({ preview: "student", settings: "edit", key: "guide" })[ui.output] || ui.output;
@@ -2988,7 +3070,7 @@ function render(opts = {}) {
   $("#tb-view").innerHTML = ""; $("#tb-right").innerHTML = "";
   const tbh = $(".tb").offsetHeight; if (tbh) document.documentElement.style.setProperty("--tbh", `${tbh}px`);   // what sticks starts just below it
   applyZoom();
-  const y = window.scrollY;
+  const y = window.scrollY, tops = $("#sheet").children.length ? takeTops() : [];
   $("#sheet").className = `ed-paper mode-${ui.output}`;
   $("#sheet").innerHTML = sheetHTML(); delete $("#sheet").dataset.pgFrom;
   coverStart();
@@ -3002,7 +3084,8 @@ function render(opts = {}) {
   placeToolbar();
   refreshDerived();
   updateStatus();
-  schedulePaginate();
+  // The page breaks again straight away, so the page is as long as it was and what you were on is where it was.
+  if (tops.length) { paginateNow(); putBack(tops); } else schedulePaginate();
 }
 
 // The four views, in the side panel's toggle: [view, its button, the PDF's name (its tooltip and the preview line)].
@@ -3048,6 +3131,96 @@ function kindMenu(anchor) {   // like Lectern's account menu: plain rows, an ico
     el => el.addEventListener("click", e => { const x = e.target.closest('[data-pa="kind"]'); if (!x) return; closePops();
       if (x.dataset.v !== lay) change(() => { model.settings.layout = x.dataset.v; if (x.dataset.v !== "exam") model.cover.on = false; }); }), "kmenu");
 }
+// ── The preamble: its packages as a list, and the rest as LaTeX ──
+// What's saved is still the preamble's text. A line that only loads packages (\usepackage, \usetikzlibrary) is a row;
+// the other lines are in the box below. at: how many of those come before it, so every line keeps its place.
+const PKG_LINE = /^\s*\\(usepackage|RequirePackage|usetikzlibrary)\s*(?:\[([^\[\]]*)\])?\s*\{([^{}]*)\}\s*(%.*)?$/;
+const PKG_WHAT = { amsmath: "Maths", amssymb: "Maths symbols", mathtools: "More maths", array: "Table columns", booktabs: "Table rules", tabularx: "Tables as wide as the text", multirow: "Table cells over several rows", longtable: "Tables over several pages",
+  makecell: "Line breaks in table cells", colortbl: "Coloured table cells", circuitikz: "Circuit diagrams", "tikz-timing": "Timing diagrams", tikz: "Drawings", pgfplots: "Plots", forest: "Trees", "tikz-cd": "Commutative diagrams", "karnaugh-map": "Karnaugh maps",
+  algorithm: "Algorithms", algpseudocode: "Pseudocode", algorithm2e: "Algorithms", listings: "Code", minted: "Coloured code", siunitx: "Numbers and units", physics: "Physics notation", bm: "Bold maths", cancel: "Crossed-out maths", chemfig: "Molecules", mhchem: "Chemical formulas",
+  graphicx: "Images", subcaption: "Subfigures", caption: "Captions", wrapfig: "Figures beside text", float: "Where figures go", xcolor: "Colours", tcolorbox: "Coloured boxes", mdframed: "Framed boxes", enumitem: "Lists", multicol: "Columns of text", hyperref: "Links", soul: "Highlighting", ulem: "Underlining", bytefield: "Memory and packet layouts" };
+const PKG_COMMON = ["circuitikz", "tikz-timing", "pgfplots", "karnaugh-map", "algpseudocode", "siunitx", "multirow", "tabularx"];
+const pkgNames = s => String(s || "").split(",").map(x => x.trim()).filter(Boolean);
+function splitPreamble(text) {
+  const rows = []; let rest = [], depth = 0;
+  String(text || "").split("\n").forEach(line => {
+    const m = depth === 0 && line.match(PKG_LINE);
+    if (m && pkgNames(m[3]).length) return rows.push({ cmd: m[1], opts: (m[2] || "").trim(), names: pkgNames(m[3]), note: m[4] || "", line, at: rest.length });
+    rest.push(line);
+    const bare = line.replace(/\\./g, "").replace(/%.*$/, "");
+    depth = Math.max(0, depth + (bare.match(/\{/g) || []).length - (bare.match(/\}/g) || []).length);
+  });
+  let lead = 0; while (lead < rest.length && !rest[lead].trim()) lead++;
+  rest = rest.slice(lead); while (rest.length && !rest[rest.length - 1].trim()) rest.pop();
+  rows.forEach(r => { r.at = Math.min(rest.length, Math.max(0, r.at - lead)); });
+  return { rows, rest };
+}
+const joinPreamble = ({ rows, rest }) => [...rest, null].flatMap((l, i) => [...rows.filter(r => r.at === i).map(r => r.line), ...(l === null ? [] : [l])]).join("\n");
+const pkgLine = r => { r.line = `\\${r.cmd}${r.opts ? `[${r.opts}]` : ""}{${r.names.join(r.cmd === "usetikzlibrary" ? "," : ", ")}}${r.note ? ` ${r.note}` : ""}`; return r; };
+// The other lines, changed: a package keeps its place among the ones that are the same before and after the change.
+function withRest(was, rest) {
+  const a = was.rest, n = Math.min(a.length, rest.length); let p = 0, q = 0;
+  while (p < n && a[p] === rest[p]) p++;
+  while (q < n - p && a[a.length - 1 - q] === rest[rest.length - 1 - q]) q++;
+  return { rest, rows: was.rows.map(r => ({ ...r, at: r.at <= p ? r.at : r.at >= a.length - q ? r.at + rest.length - a.length : p })) };
+}
+function preambleHTML() {
+  const { rows, rest } = splitPreamble(model.settings.preamble);
+  const row = (r, i) => {
+    const lib = r.cmd === "usetikzlibrary", what = lib ? r.names.join(", ") : [...new Set(r.names.map(n => PKG_WHAT[n]).filter(Boolean))].join(", ");
+    return `<div class="pk-row"><button type="button" class="pk-main" data-act="pk-edit" data-v="${i}" title="${esc(r.line.trim())}"><b>${lib ? "TikZ libraries" : esc(r.names.join(", "))}</b>${r.opts ? `<i>${esc(r.opts)}</i>` : ""}${what ? `<small>${esc(what)}</small>` : ""}</button><button type="button" class="pk-x" data-act="pk-rm" data-v="${i}" title="Remove" aria-label="Remove ${lib ? "the TikZ libraries" : esc(r.names.join(", "))}">${pic("x")}</button></div>`;
+  };
+  return `<div class="sd-f"><div class="pk-head"><span class="sd-l">Packages</span><button type="button" class="pk-add" data-act="pk-add" aria-haspopup="dialog">${pic("plus")}Add a Package</button></div>
+      <div class="pk-list">${rows.map(row).join("") || `<p class="pk-none">None added. Maths, tables, code and TikZ work without any.</p>`}</div></div>
+    <label class="sd-f"><span class="sd-l">Other LaTeX</span><textarea class="sp-code sd-code" id="sd-rest" rows="${Math.min(14, Math.max(1, rest.length))}" wrap="off" spellcheck="false" placeholder="Settings and definitions for the preamble">${esc(rest.join("\n"))}</textarea></label>`;
+}
+function drawPreamble() { const el = $("#sd-pre"); if (!el) return; el.innerHTML = preambleHTML(); $$(".sd-code", el).forEach(t => { if (codeSizer) codeSizer.observe(t); fitCode(t); }); }
+const setPackages = p => change(() => { model.settings.preamble = joinPreamble(p); });
+// Adding a package or TikZ library (i null), or changing a row. What's typed counts when it closes; Esc leaves it as it was.
+function pkgPop(anchor, i) {
+  const p = splitPreamble(model.settings.preamble), r = i == null ? null : p.rows[i], lib = !!r && r.cmd === "usetikzlibrary", have = new Set(p.rows.filter(x => x.cmd !== "usetikzlibrary").flatMap(x => x.names));
+  let kind = lib ? "lib" : "pkg";
+  const some = r ? [] : PKG_COMMON.filter(n => !have.has(n));
+  popover(anchor, `<div class="fp-h">${r ? (lib ? "TikZ libraries" : "Package") : "Add a Package"}</div>
+    ${r ? "" : segs("pk-kind", [["pkg", "Package"], ["lib", "TikZ library"]], kind)}
+    <label class="pf"><span data-pk="label">${lib ? "Libraries, separated by commas" : "Name"}</span><input data-pk="names" spellcheck="false" autocapitalize="off" value="${esc(r ? r.names.join(", ") : "")}" placeholder="${lib ? "automata, positioning" : "circuitikz"}"></label>
+    <label class="pf" data-pk="optsf"${lib ? " hidden" : ""}><span>Options (optional)</span><input data-pk="opts" spellcheck="false" autocapitalize="off" value="${esc(r ? r.opts : "")}" placeholder="american"></label>
+    ${some.length ? `<div class="pk-some" data-pk="some">${some.map(n => `<button type="button" data-pa="pk-pick" data-v="${n}" title="${esc(PKG_WHAT[n])}">${n}</button>`).join("")}</div>` : ""}
+    <div class="fp-f">${r ? `<button type="button" class="link danger" data-pa="rm">Remove</button>` : ""}<span class="spacer"></span><button type="button" class="btn" data-pa="done">${r ? "Done" : "Add"}</button></div>`, pop => {
+    const f = k => $(`[data-pk="${k}"]`, pop);
+    pop._onClose = () => {
+      const names = pkgNames(f("names").value), opts = kind === "lib" ? (r ? r.opts : "") : f("opts").value.trim();
+      if (!names.length || (r && names.join() === r.names.join() && opts === r.opts)) return;
+      if (names.some(n => !/^[\w.\-]+$/.test(n)) || /[\[\]\n%]/.test(opts)) return toast(`Couldn't use that: a package's name has only letters, numbers, dots and dashes, and its options no [ ] or %.`);
+      if (r) { r.names = names; r.opts = opts; pkgLine(r); return setPackages(p); }
+      if (kind === "lib") {
+        const t = p.rows.find(x => x.cmd === "usetikzlibrary" && !x.opts);
+        if (t) { const more = names.filter(n => !t.names.includes(n)); if (!more.length) return toast(`${names.join(", ")}: already there.`); t.names.push(...more); pkgLine(t); return setPackages(p); }
+      } else if (names.every(n => have.has(n))) return toast(`${names.join(", ")}: already there.`);
+      const last = p.rows[p.rows.length - 1];
+      p.rows.push(pkgLine({ cmd: kind === "lib" ? "usetikzlibrary" : "usepackage", opts, names, note: "", at: last ? last.at : 0 })); setPackages(p);
+    };
+    pop.addEventListener("keydown", e => { if (e.key === "Escape") pop._onClose = null; if (e.key === "Enter" && e.target.matches("input")) { e.preventDefault(); closePops(); } });
+    pop.addEventListener("click", e => {
+      const b = e.target.closest("[data-pa]"); if (!b) return;
+      if (b.dataset.pa === "done") return closePops();
+      if (b.dataset.pa === "rm") { pop._onClose = null; closePops(); p.rows.splice(i, 1); return setPackages(p); }
+      if (b.dataset.pa === "pk-pick") { f("names").value = b.dataset.v; return f("opts").focus(); }
+      kind = b.dataset.v; $$('[data-pa="pk-kind"]', pop).forEach(x => x.setAttribute("aria-pressed", x === b));
+      f("label").textContent = kind === "lib" ? "Libraries, separated by commas" : "Name"; f("names").placeholder = kind === "lib" ? "automata, positioning" : "circuitikz";
+      f("optsf").hidden = kind === "lib"; if (f("some")) f("some").hidden = kind === "lib"; f("names").focus();
+    });
+  }, "pkpop");
+}
+// The rest of the preamble, as it's typed; a \usepackage typed or pasted there joins the list when you leave the box.
+stage.addEventListener("input", e => {
+  const t = e.target; if (t.id !== "sd-rest") return;
+  t._was = t._was || splitPreamble(model.settings.preamble);
+  noteTyping(); fitCode(t);
+  model.settings.preamble = joinPreamble(withRest(t._was, t.value ? t.value.split("\n") : []));
+  refreshDerived();
+});
+stage.addEventListener("change", e => { if (e.target.id !== "sd-rest") return; drawPreamble(); preSettle(); fillPreviews(); schedulePaginate(); });
 function settingsHTML() {
   const S = model.settings, lay = layoutOf(), N = S.versions;
   const tick = (attrs, on, label, line) => `<label class="sd-tick"><input type="checkbox" ${attrs}${on ? " checked" : ""}><b>${label}</b><small>${line}</small></label>`;
@@ -3061,7 +3234,7 @@ function settingsHTML() {
     <label class="sd-f"><span class="sd-l">Space at the top of each page</span><span class="sd-unit"><input type="number" min="0" max="5" step="0.5" data-set="topSpace" value="${esc(num(S.topSpace))}" aria-label="Space at the top of each page, in centimetres"><span>cm</span></span><span class="sd-help">Blank, above the header: for stapling, or a scanner's codes</span></label>
     ${lay === "handout" ? "" : `<p class="sd-help">Marking from scans: on the evaluation's page, in Scripts and Scans.</p>`}
     <h3 class="sd-h">LaTeX</h3>
-    <label class="sd-f"><span class="sd-l">Extra preamble</span><textarea class="sp-code sd-code" rows="${Math.min(14, String(S.preamble || "").split("\n").length)}" wrap="off" spellcheck="false" data-set="preamble" placeholder="e.g. \\usepackage{circuitikz}">${esc(S.preamble)}</textarea></label>
+    <div id="sd-pre">${preambleHTML()}</div>
     <label class="sd-f"><span class="sd-l">Macros</span><textarea class="sp-code sd-code" rows="${Math.min(14, String(S.macros || "").split("\n").length)}" wrap="off" spellcheck="false" data-set="macros" placeholder="\\newcommand lines, also used on the page">${esc(S.macros)}</textarea></label>
     <h3 class="sd-h">The File</h3>
     <p class="sd-help">Replace this script with an exam.json, or a .zip of an exam's folder (its exam.json and figures), from your computer. Save to keep it; Undo brings back the script.</p>
@@ -3519,13 +3692,17 @@ const segs = (act, opts, cur) => `<div class="seg2">${opts.map(([v, l]) => `<but
 const selEl = () => (ui.sel ? $(`#sheet [data-sel="${CSS.escape(ui.sel)}"][data-path="${ui.path}"]`) : null);
 function select(sel, path = "") {
   if (ui.sel === sel && ui.path === path) return;
+  keepStill(() => selectNow(sel, path));
+  busyShow();   // (nothing selected any more: what's still compiling is covered)
+}
+function selectNow(sel, path) {
   ui.field = null;
   ui.sel = sel; ui.path = sel ? path : "";
   $$("#sheet .sel").forEach(e => e.classList.remove("sel"));
   const el = selEl(); if (el) el.classList.add("sel");
   closePops(); placeToolbar();
 }
-function reveal(el) { if (!el) return; const r = el.getBoundingClientRect(); if (r.top < 90 || r.top > innerHeight - 120) el.scrollIntoView({ block: "center", behavior: "smooth" }); }
+function reveal(el) { if (!el) return; letGo(); paginate(); const r = el.getBoundingClientRect(); if (r.top < 90 || r.top > innerHeight - 120) el.scrollIntoView({ block: "center", behavior: "smooth" }); }
 
 // ── The floating toolbar ─────────────────────────────────────────────
 let activeRich = null;   // the text box the formatting buttons act on
@@ -4230,10 +4407,13 @@ function act(b, e) {
     case "ed-version": ui.version = +b.dataset.v; return render();
     case "ed-output": case "view": ui.output = b.dataset.v; return render();
     case "m-kind": return kindMenu(b);
+    case "pk-add": return pkgPop(b, null);
+    case "pk-edit": return pkgPop(b, +b.dataset.v);
+    case "pk-rm": { const p = splitPreamble(model.settings.preamble), [r] = p.rows.splice(+b.dataset.v, 1); if (!r) return; setPackages(p); return toast(`${r.cmd === "usetikzlibrary" ? "TikZ libraries" : r.names.join(", ")} removed.`, true); }
     case "side-tog": { ui.open[b.dataset.v] = !ui.open[b.dataset.v]; try { localStorage.setItem("exam-builder.side", JSON.stringify(ui.open)); } catch (_) {} return drawSide(); }
     case "goto": {   // a row of the outline: select it and bring it into view (in a preview, back to Edit first)
       if (ui.output !== "edit") { ui.output = "edit"; render(); }
-      select(b.dataset.v, ""); const el = selEl(); if (el) el.scrollIntoView({ block: "center", behavior: "smooth" }); return;
+      letGo(); select(b.dataset.v, ""); paginate(); const el = selEl(); if (el) el.scrollIntoView({ block: "center", behavior: "smooth" }); return;
     }
     case "up-json": { const i = $("#sd-json"); if (i) i.click(); return; }
     case "fl-up": case "fl-ins": case "fl-rep": case "fl-rm": case "fl-keep": return fileAct(a, b.dataset.v);

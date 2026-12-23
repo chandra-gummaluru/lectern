@@ -60,7 +60,7 @@ def main():
         f.locator("[data-act='figadd']").click(); pick("blue.png")
         f = fig(); assert f.locator(".fg-sub").count() == 3 and f.get_attribute("data-cols") == "3" and f.get_attribute("data-sw") == "0.32"
         f.hover(); f.locator("[data-act='figlayout'][data-v='grid']").click(); page.wait_for_timeout(200)
-        f = fig(); assert f.get_attribute("data-cols") == "2" and f.locator(".fg-row").count() == 2 and "2 across" in f.locator(".fg-cols").inner_text()
+        f = fig(); f.hover(); assert f.get_attribute("data-cols") == "2" and f.locator(".fg-row").count() == 2 and "2 across" in f.locator(".fg-cols").inner_text()
         f.hover(); page.wait_for_timeout(150); page.locator(q1).screenshot(path=f"{OUT}/491-subfig-grid.png")
         page.keyboard.press("Control+s"); page.wait_for_timeout(3000)
         t = body(); print(t)

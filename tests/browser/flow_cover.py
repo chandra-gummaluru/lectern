@@ -1,5 +1,5 @@
 """The Exam Builder's cover: a script that's just been opened is covered, and doesn't scroll, until its figures are drawn
-and its pages are the PDF's. So is another version or PDF of it; an edit isn't (it has the "Compiling…" pill). The cover
+and its pages are the PDF's. So is another version or PDF of it, and a change once you've clicked away; not while you're editing. The cover
 lifts if the PDF can't be made, and the page scrolls again if you go elsewhere in Lectern meanwhile.
 
     python tests/browser/flow_cover.py
@@ -48,10 +48,11 @@ def main():
         assert not cover.is_visible(), "gone at once, no fade"; page.screenshot(path=f"{OUT}/441-cover-lifted.png")
         page.mouse.wheel(0, 900); page.wait_for_timeout(400); assert Y() > 0, "it scrolls again"
 
-        # An edit: the pill, not the cover.
+        # An edit: not covered while you're at it; covered once you've clicked away.
         q = page.locator(E + ".blk.q[data-i='1'] .ed.rich").first; q.click(); page.keyboard.press("End"); page.keyboard.type(" More.")
-        page.wait_for_selector("#eb-busy.on", timeout=10000); expect(on).to_have_count(0)
+        page.wait_for_timeout(2500); expect(on).to_have_count(0)
         page.keyboard.type(" And more."); assert "And more." in q.inner_text()
+        page.keyboard.press("Escape"); expect(on).to_have_count(1, timeout=8000); expect(on).to_have_count(0, timeout=60000)
         page.wait_for_selector(E + "#sheet[data-pg-from='pdf']", timeout=60000)
 
         # The answers are another PDF: covered. The student copy's pages are known already: not.

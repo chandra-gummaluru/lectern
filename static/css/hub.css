@@ -538,7 +538,7 @@ a.hs-sec-h:hover svg { transform: translateX(3px); color: var(--ink); }
 .hb-head .hb-who { display: flex; justify-content: flex-end; }
 .hb-acct-wrap { position: relative; }
 .hb .hb-acct { display: inline-flex; align-items: center; gap: 8px; max-width: 280px; height: 36px; padding: 0 12px; border: 1px solid var(--line-2); border-radius: 7px; background: var(--card); color: var(--ink); font: 500 14px var(--font-ui); text-decoration: none; cursor: pointer; transition: background .12s, border-color .12s; }
-.hb .hb-acct:hover { background: var(--accent-bg); border-color: var(--accent); }
+.hb .hb-acct:hover, .hb .hb-acct[aria-expanded="true"] { background: var(--accent-bg); border-color: var(--accent); }
 .hb-acct svg { width: 16px; height: 16px; flex: none; }
 .hb-acct span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hb-acct svg.hb-chev { width: 14px; height: 14px; margin-left: -2px; opacity: .6; transition: transform .15s; }

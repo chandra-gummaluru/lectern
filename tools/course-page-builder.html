@@ -1281,7 +1281,7 @@ function parseTime(v) {
   return `${String(h).padStart(2, "0")}:${String(mi).padStart(2, "0")}`;
 }
 document.addEventListener("keydown", ev => { if (ev.key === "Escape" && document.querySelector(".when-pop")) closeWhen(); });
-function closeWhen() { const p = document.querySelector(".when-pop"); if (p) { const f = p._onClose; p.remove(); document.removeEventListener("mousedown", p._out, true); if (f) f(); } }
+function closeWhen() { const p = document.querySelector(".when-pop"); if (p) { const f = p._onClose; p.remove(); p._btn.classList.remove("menu-on"); document.removeEventListener("mousedown", p._out, true); if (f) f(); } }
 // v: { date, time }; onChange(v) after every pick.
 function openWhen(btn, v, onChange, label = "Time") {
   if (document.querySelector(".when-pop")) return closeWhen();
@@ -1298,7 +1298,7 @@ function openWhen(btn, v, onChange, label = "Time") {
       <div class="wp-days">${["S", "M", "T", "W", "T", "F", "S"].map(x => `<i>${x}</i>`).join("")}${days.map(d => `<button type="button" data-day="${iso(d)}" class="${d.getMonth() !== first.getMonth() ? "out" : ""}${iso(d) === today ? " today" : ""}${iso(d) === v.date ? " on" : ""}">${d.getDate()}</button>`).join("")}</div>
       <div class="wp-time"><div class="wp-trow"><label>${label}<input type="text" id="wp-t" value="${esc(v.time)}" placeholder="No time" autocomplete="off"></label><button type="button" class="wp-clear" data-w="clear" title="No date and no time">Clear</button></div></div>`;
   };
-  draw(); document.body.appendChild(pop);
+  draw(); document.body.appendChild(pop); pop._btn = btn; btn.classList.add("menu-on");   // yellow while it's open (shell.css)
   const r = btn.getBoundingClientRect(), w = pop.offsetWidth, h = pop.offsetHeight;
   pop.style.left = `${Math.max(8, Math.min(innerWidth - w - 8, r.left)) + scrollX}px`;
   pop.style.top = `${(r.bottom + 6 + h > innerHeight - 8 && r.top - h - 6 > 8 ? r.top - h - 6 : r.bottom + 6) + scrollY}px`;
@@ -1579,7 +1579,7 @@ function openRange(btn, v, later, onDone) {
       <div class="wp-foot"><button type="button" class="clear" data-w="clear">Clear</button><button type="button" class="done" data-w="done">Done</button></div>`;
   };
   const close = apply => { if (apply) onDone(v, next); closeWhen(); };
-  draw(); document.body.appendChild(pop);
+  draw(); document.body.appendChild(pop); pop._btn = btn; btn.classList.add("menu-on");   // yellow while it's open (shell.css)
   const r = btn.getBoundingClientRect(), w = pop.offsetWidth, h = pop.offsetHeight;
   pop.style.left = `${Math.max(8, Math.min(innerWidth - w - 8, r.left)) + scrollX}px`;
   pop.style.top = `${(r.bottom + 6 + h > innerHeight - 8 && r.top - h - 6 > 8 ? r.top - h - 6 : r.bottom + 6) + scrollY}px`;

@@ -653,6 +653,7 @@ body { background: var(--bg); color: var(--ink); font-family: var(--font-ui); }
 .fpop .pop-prev:empty { display: none; }
 .fpop .tiles, .tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
 .fpop.kmenu { width: auto; min-width: 240px; padding: 6px; border-radius: 12px; box-shadow: 0 10px 30px rgb(0 0 0 / .18); }
+.fpop.kmenu.dlm { min-width: 134px; }
 .kind-menu { display: flex; flex-direction: column; }
 .kind-menu button { display: flex; align-items: center; gap: 10px; height: 34px; padding: 0 10px; border: 0; border-radius: 6px; background: transparent; color: var(--ink); font: 14px var(--font-ui); text-align: left; cursor: pointer; }
 .kind-menu button:hover { background: var(--bg); }
@@ -1334,26 +1335,32 @@ button.ic.trash:hover:not(:disabled), button.ic.x:hover:not(:disabled), button.c
 .sd-io { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
 .sd-io .sd-up { justify-content: center; height: 34px; padding: 0 8px; }
 .sd-io .sd-up svg:last-child:not(:first-child) { width: 13px; height: 13px; color: var(--ink-3); }
-/* Margins: a small page with its edges to drag, a number beside each */
+/* Margins: a small page with its edges to drag, and beside it a number for each */
 .mg-head { display: flex; align-items: baseline; justify-content: space-between; }
 .mg-head .link { padding: 0; border: 0; background: none; color: var(--accent); font: 600 12.5px var(--font-ui); cursor: pointer; }
 .mg-head [hidden] { display: none; }
-.mg-box { display: grid; grid-template: auto auto auto / 54px 1fr 54px; grid-template-areas: ". t ." "l p r" ". b ."; gap: 7px 8px; align-items: center; justify-items: center; }
-.sd-body .mg-box .mg-in { width: 54px; height: 30px; padding: 0 2px; text-align: center; font-size: 13px; -moz-appearance: textfield; appearance: textfield; }
-.mg-box .mg-in::-webkit-inner-spin-button { display: none; }
-.mg-t { grid-area: t; } .mg-l { grid-area: l; } .mg-r { grid-area: r; } .mg-b { grid-area: b; }
-.mg-page { grid-area: p; position: relative; width: 100%; aspect-ratio: 8.5 / 11; background: var(--accent-bg); border: 1px solid var(--line); border-radius: 3px; box-shadow: 0 1px 4px rgb(0 0 0 / .1); touch-action: none; }
-.mg-txt { position: absolute; top: var(--t); right: var(--r); bottom: var(--b); left: var(--l); background: repeating-linear-gradient(#d3d3ce 0 2px, #fff 2px 8px); outline: 1px solid var(--accent); }
-.mg-hd, .mg-ft { position: absolute; left: var(--l); right: var(--r); height: 1px; background: #8d8d86; }
-.mg-hd { top: calc(var(--t) - 1.6%); } .mg-ft { bottom: calc(var(--b) - 3%); }
+.mg-box { display: grid; grid-template-columns: 104px 1fr; gap: 18px; align-items: center; margin-top: 3px; }
+.mg-nums { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 8px; }
+.mg-nums label { display: grid; gap: 3px; min-width: 0; font: 12px var(--font-ui); color: var(--ink-3); }
+.mg-page { --mk: color-mix(in srgb, var(--accent) 45%, transparent); position: relative; aspect-ratio: 8.5 / 11; background: #fff; border: 1px solid var(--line); border-radius: 3px; box-shadow: 0 1px 3px rgb(0 0 0 / .07); overflow: hidden; touch-action: none; }
+.mg-txt { position: absolute; top: var(--t); right: var(--r); bottom: var(--b); left: var(--l); box-sizing: border-box; padding: 4px 3px 0; overflow: hidden; }
+.mg-txt i { display: block; height: 2px; margin: 0 0 4px; border-radius: 1px; background: #dcdcd7; }
+.mg-txt i:nth-child(4n) { width: 58%; margin-bottom: 9px; }
+/* Each edge: a dashed line right across the page, as in a design tool; its margin is tinted while you're on it */
 .mg-h { position: absolute; z-index: 1; }
-.mg-h::after { content: ""; position: absolute; inset: 0; margin: auto; border-radius: 3px; background: var(--accent); opacity: 0; transition: opacity .12s; }
-.mg-page:hover .mg-h::after { opacity: .55; } .mg-page .mg-h:hover::after, .mg-page .mg-h.on::after { opacity: 1; }
-.mg-ht, .mg-hb { left: var(--l); right: var(--r); height: 13px; cursor: ns-resize; } .mg-ht::after, .mg-hb::after { width: 24px; height: 5px; }
-.mg-hl, .mg-hr { top: var(--t); bottom: var(--b); width: 13px; cursor: ew-resize; } .mg-hl::after, .mg-hr::after { width: 5px; height: 24px; }
-.mg-ht { top: calc(var(--t) - 7px); } .mg-hb { bottom: calc(var(--b) - 7px); } .mg-hl { left: calc(var(--l) - 7px); } .mg-hr { right: calc(var(--r) - 7px); }
+.mg-h::before { content: ""; position: absolute; }
+.mg-ht, .mg-hb { left: 0; right: 0; height: 11px; cursor: ns-resize; } .mg-hl, .mg-hr { top: 0; bottom: 0; width: 11px; cursor: ew-resize; }
+.mg-ht { top: calc(var(--t) - 5px); } .mg-hb { bottom: calc(var(--b) - 5px); } .mg-hl { left: calc(var(--l) - 5px); } .mg-hr { right: calc(var(--r) - 5px); }
+.mg-ht::before, .mg-hb::before { left: 0; right: 0; top: 5px; border-top: 1px dashed var(--mk); } .mg-hl::before, .mg-hr::before { top: 0; bottom: 0; left: 5px; border-left: 1px dashed var(--mk); }
+.mg-h:hover::before, .mg-h.on::before { border-style: solid; border-color: var(--accent); }
+.mg-band { position: absolute; background: var(--accent-bg); opacity: 0; transition: opacity .12s; }
+.mg-bt { inset: 0 0 auto; height: var(--t); } .mg-bb { inset: auto 0 0; height: var(--b); } .mg-bl { inset: 0 auto 0 0; width: var(--l); } .mg-br { inset: 0 0 0 auto; width: var(--r); }
+.mg-box:has([data-mg="t"]:focus, .mg-ht:hover, .mg-ht.on) .mg-bt, .mg-box:has([data-mg="b"]:focus, .mg-hb:hover, .mg-hb.on) .mg-bb,
+.mg-box:has([data-mg="l"]:focus, .mg-hl:hover, .mg-hl.on) .mg-bl, .mg-box:has([data-mg="r"]:focus, .mg-hr:hover, .mg-hr.on) .mg-br { opacity: 1; }
+.sd-body .mg-nums .mg-in { height: 32px; -moz-appearance: textfield; appearance: textfield; }
+.mg-nums .mg-in::-webkit-inner-spin-button { display: none; }
 .sd-dd { display: flex; align-items: center; gap: 8px; width: 100%; height: 36px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--field); color: var(--ink); font: 500 13.5px var(--font-ui); text-align: left; cursor: pointer; }
-.sd-dd:hover, .sd-dd[aria-expanded="true"] { border-color: var(--ink-3); }
+.sd-dd:hover, .sd-up:hover { background: var(--accent-bg); border-color: var(--accent); }
 .sd-dd > span { flex: 1; }
 .sd-dd svg { flex: none; width: 18px; height: 18px; color: var(--ink-2); }
 .sd-dd svg:last-child { width: 14px; height: 14px; color: var(--ink-3); }
@@ -1419,7 +1426,6 @@ button.ic.trash:hover:not(:disabled), button.ic.x:hover:not(:disabled), button.c
 .ltx-in u { text-decoration: none; color: #2a62ad; }
 :root[data-theme="dark"] .ltx-in u { color: #8ab4f0; }
 .sd-up { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--field); color: var(--ink); font: 600 13.5px var(--font-ui); cursor: pointer; }
-.sd-up:hover { border-color: var(--ink-3); }
 .sd-up svg { width: 16px; height: 16px; }
 .sd-help { margin: 2px 0 6px; font-size: 12.5px; line-height: 1.45; color: var(--ink-3); }
 .ol-row { display: flex; align-items: center; gap: 8px; width: 100%; padding: 7px 8px; border: 0; border-radius: 7px; background: transparent; color: var(--ink); font: 13px var(--font-ui); text-align: left; cursor: pointer; }
@@ -3259,13 +3265,13 @@ stage.addEventListener("input", e => {
 });
 stage.addEventListener("change", e => { if (!e.target.dataset || !e.target.dataset.pre) return; e.target._was = null; drawTexBox(); preSettle(); fillPreviews(); schedulePaginate(); });
 // ── Margins: a small page, its edges to drag, and a number for each ──
-const MGNAME = { t: "Top", l: "Left", r: "Right", b: "Bottom" };
+const MGNAME = { t: "Top", b: "Bottom", l: "Left", r: "Right" };
 const mgShown = v => String(Math.round(v * 10) / 10);
 function marginsHTML() {
   const m = marginsOf(), lo = marginMin();
   return `<div class="sd-f mg" id="sd-mg"><div class="mg-head"><span class="sd-l">Margins (cm)</span><button type="button" class="link" data-act="mg-reset"${model.settings.margins ? "" : " hidden"}>Reset</button></div>
-      <div class="mg-box">${Object.keys(MGNAME).map(k => `<input type="number" class="mg-in mg-${k}" data-mg="${k}" min="${lo[k]}" max="${marginMax[k]}" step="0.1" value="${mgShown(m[k])}" aria-label="${MGNAME[k]} margin, in centimetres" title="${MGNAME[k]}">`).join("")}
-        <div class="mg-page" style="${mgStyle(m)}"><i class="mg-hd"></i><div class="mg-txt"></div><i class="mg-ft"></i>${Object.keys(MGNAME).map(k => `<span class="mg-h mg-h${k}" data-mgh="${k}" title="Drag to change the ${MGNAME[k].toLowerCase()} margin"></span>`).join("")}</div></div></div>`;
+      <div class="mg-box"><div class="mg-page" style="${mgStyle(m)}">${Object.keys(MGNAME).map(k => `<span class="mg-band mg-b${k}"></span>`).join("")}<div class="mg-txt">${"<i></i>".repeat(24)}</div>${Object.keys(MGNAME).map(k => `<span class="mg-h mg-h${k}" data-mgh="${k}" title="Drag to change the ${MGNAME[k].toLowerCase()} margin"></span>`).join("")}</div>
+        <div class="mg-nums">${Object.keys(MGNAME).map(k => `<label>${MGNAME[k]}<input type="number" class="mg-in" data-mg="${k}" min="${lo[k]}" max="${marginMax[k]}" step="0.1" value="${mgShown(m[k])}"></label>`).join("")}</div></div></div>`;
 }
 const mgStyle = m => `--t:${(m.t / 27.94 * 100).toFixed(2)}%;--b:${(m.b / 27.94 * 100).toFixed(2)}%;--l:${(m.l / 21.59 * 100).toFixed(2)}%;--r:${(m.r / 21.59 * 100).toFixed(2)}%`;
 // The margins with one of them changed (within its limits; what shows as the class's own is exactly that).
@@ -3911,12 +3917,12 @@ function popover(anchor, html, bind, cls = "") {
   const left = Math.max(8, Math.min(innerWidth - w - 8, r.left + w > innerWidth - 8 ? r.right - w : r.left));
   const top = r.bottom + 6 + h > innerHeight - 8 && r.top - h - 6 > 8 ? r.top - h - 6 : r.bottom + 6;
   el.style.left = `${left + (pinned ? 0 : scrollX)}px`; el.style.top = `${top + (pinned ? 0 : scrollY)}px`;
-  anchor.setAttribute("aria-expanded", "true");
+  anchor.setAttribute("aria-expanded", "true"); anchor.classList.add("menu-on");   // yellow while its menu is open (shell.css)
   if (bind) bind(el);
   const f = $("input:not([type=checkbox]), textarea", el); if (f) { f.focus(); if (f.select) f.select(); }
   return el;
 }
-function closePops() { $$(".fpop").forEach(e => { const f = e._onClose; e._onClose = null; if (e._anchor) e._anchor.removeAttribute("aria-expanded"); e.remove(); if (f) f(); }); }
+function closePops() { $$(".fpop").forEach(e => { const f = e._onClose; e._onClose = null; if (e._anchor) { e._anchor.removeAttribute("aria-expanded"); e._anchor.classList.remove("menu-on"); } e.remove(); if (f) f(); }); }
 document.addEventListener("mousedown", e => { const p = $(".fpop"); if (!p || e.target.closest(".fpop")) return; if (p._anchor && p._anchor.contains(e.target)) return; closePops(); });   // its own button toggles it (on click)
 // (Esc: the Exam Builder's own key handler closes a menu first, before clearing the selection.)
 addEventListener("resize", () => closePops());
@@ -4411,7 +4417,7 @@ async function uploadZip(file) {
 const DLKINDS = { json: ["Download JSON", "The script itself, to upload here again"], zip: ["Download ZIP", "The whole folder: the script, its LaTeX (the student copy, answer key and marking guide), course.cls and the figures"], tex: ["Download LaTeX", "The student copy's .tex"] };
 function dlMenu(anchor) {
   popover(anchor, `<div class="kind-menu" role="menu">${Object.entries(DLKINDS).map(([k, [l, t]]) => `<button type="button" role="menuitem" data-pa="dl" data-v="${k}" title="${esc(t)}"><span>${l}</span></button>`).join("")}</div>`,
-    el => el.addEventListener("click", e => { const x = e.target.closest('[data-pa="dl"]'); if (!x) return; closePops(); download(x.dataset.v); }), "kmenu");
+    el => el.addEventListener("click", e => { const x = e.target.closest('[data-pa="dl"]'); if (!x) return; closePops(); download(x.dataset.v); }), "kmenu dlm");
 }
 function saveAs(name, data, type) {
   const url = URL.createObjectURL(new Blob([data], { type })), a = document.createElement("a");

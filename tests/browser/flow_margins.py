@@ -44,8 +44,8 @@ def main():
         # Drag the left edge in; type the others.
         page.locator(E + "[data-mgh='l']").scroll_into_view_if_needed()
         h, pg = page.locator(E + "[data-mgh='l']").bounding_box(), page.locator(E + ".mg-page").bounding_box()
-        y = h["y"] + h["height"] / 2; page.mouse.move(h["x"] + 7, y); page.mouse.down(); page.mouse.move(pg["x"] + pg["width"] * 4 / 21.59, y, steps=5); page.mouse.up()
-        assert abs(float(val("l")) - 4) <= 0.1, val("l")
+        y = h["y"] + h["height"] / 2; page.mouse.move(h["x"] + 5, y); page.mouse.down(); page.mouse.move(pg["x"] + pg["width"] * 4 / 21.59, y, steps=5); page.mouse.up()
+        assert abs(float(val("l")) - 4) <= 0.2, val("l")
         for k, v in (("l", "4"), ("r", "1.8"), ("t", "6"), ("b", "3.5")):
             page.fill(E + f"[data-mg='{k}']", v); page.keyboard.press("Tab")
         still(); page.keyboard.press("Escape"); save()

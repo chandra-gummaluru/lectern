@@ -890,7 +890,6 @@ blockquote.lt-req-body { padding: 10px 14px; border-radius: 8px; background: var
 .gr-dd-btn span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .gr-dd-btn svg { flex: none; width: 15px; height: 15px; color: var(--home-ink-3); }
 .gr-dd-btn:hover:not(:disabled) { border-color: var(--home-ink-3); }
-.gr-dd-btn[aria-expanded="true"] { border-color: var(--accent); box-shadow: 0 0 0 3px rgb(247 197 72 / .14); }
 .gr-dd-btn:disabled { cursor: default; background: var(--home-strip); color: var(--home-ink-2); }
 .gr-dd-pop { position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 30; max-height: 260px; overflow: auto; padding: 4px; border: 1px solid var(--lx-line); border-radius: 10px; background: var(--home-card); box-shadow: 0 10px 30px rgb(0 0 0 / .14); }
 .gr-dd-opt { display: flex; align-items: center; gap: 9px; padding: 7px 9px; border-radius: 6px; font: 14px var(--font-ui); color: var(--home-ink); cursor: pointer; }
@@ -906,8 +905,7 @@ blockquote.lt-req-body { padding: 10px 14px; border-radius: 8px; background: var
 .pk-btn { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; height: 36px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--lx-line); background: var(--home-card); color: var(--home-ink); font: 400 14.5px var(--font-ui); cursor: pointer; text-align: left; box-sizing: border-box; }
 .pk-btn span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pk-btn svg { flex: none; width: 15px; height: 15px; color: var(--home-ink-3); }
-.pk-btn:hover:not(:disabled) { border-color: var(--home-ink-3); }
-.pk-btn[aria-expanded="true"] { border-color: var(--accent); box-shadow: 0 0 0 3px rgb(247 197 72 / .14); }
+.pk-btn:hover:not(:disabled) { background: var(--accent-bg); border-color: var(--accent); }
 .pk-btn:disabled { cursor: default; background: var(--home-strip); color: var(--home-ink-2); }
 .pk-pop { position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 30; max-height: 280px; overflow: auto; padding: 4px; border: 1px solid var(--lx-line); border-radius: 10px; background: var(--home-card); box-shadow: 0 10px 30px rgb(0 0 0 / .14); }
 .pk-opt { display: flex; align-items: center; gap: 9px; padding: 7px 9px; border-radius: 6px; color: var(--home-ink); cursor: pointer; }
@@ -2452,3 +2450,8 @@ button.link.at-open { font-weight: 600; color: var(--home-ink); }
 .lt-olist.lxa-users { overflow: visible; }
 
 #lxa-accounts { overflow: visible; }   /* (a card clips what overflows it: not the ⋯ menu) */
+
+/* A button whose menu, list or calendar is open is yellow until it closes, as it is when you point at it. (The builders'
+   menus, dates and downloads mark theirs .menu-on; the rest say aria-haspopup and aria-expanded. The id matches
+   nothing: it only makes this outrank each button's own colours.) */
+button:is(.menu-on, .gr-dd-btn[aria-expanded="true"], [aria-haspopup][aria-expanded="true"], #lt#on#top) { background: var(--accent-bg) !important; border-color: var(--accent) !important; }

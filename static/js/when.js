@@ -67,7 +67,8 @@ export function whenField(host, { date = "", time = "", withTime = true, empty =
     const r = btn.getBoundingClientRect(), w = pop.offsetWidth;
     pop.style.top = `${r.bottom + scrollY + 6}px`;
     pop.style.left = `${Math.max(8 + scrollX, Math.min(r.left + scrollX, scrollX + document.documentElement.clientWidth - w - 8))}px`;
-    open = { pop, btn, close: () => { pop.remove(); open = null; } };
+    btn.classList.add("menu-on");   // yellow while it's open (shell.css)
+    open = { pop, btn, close: () => { pop.remove(); btn.classList.remove("menu-on"); open = null; } };
     pop.addEventListener("mousedown", e => { if (!e.target.closest("input")) e.preventDefault(); });
     pop.addEventListener("click", e => {
       const b = e.target.closest("button"); if (!b) return;

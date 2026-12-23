@@ -2570,7 +2570,7 @@ function popover(anchor, html, bind, cls = "") {
   const left = Math.max(8, Math.min(innerWidth - w - 8, r.left + w > innerWidth - 8 ? r.right - w : r.left));
   const top = r.bottom + 6 + h > innerHeight - 8 && r.top - h - 6 > 8 ? r.top - h - 6 : r.bottom + 6;
   el.style.left = `${left + (pinned ? 0 : scrollX)}px`; el.style.top = `${top + (pinned ? 0 : scrollY)}px`;
-  anchor.setAttribute("aria-expanded", "true");
+  anchor.setAttribute("aria-expanded", "true"); anchor.classList.add("menu-on");   // yellow while its menu is open (shell.css)
   if (bind) bind(el);
   const f = $("input:not([type=checkbox]), textarea", el); if (f) { f.focus(); if (f.select) f.select(); }
   return el;
@@ -2582,7 +2582,7 @@ function leaveStudent(num) {
   const back = ui.stFrom === "grades" || (tabs && !tabs.includes("students")) ? "grades" : "students";
   ui.student = ""; ui.stAcc = ""; ui.view = back; render();
 }
-function closePops() { $$(".fpop").forEach(e => { const f = e._onClose; e._onClose = null; if (e._anchor) e._anchor.removeAttribute("aria-expanded"); e.remove(); if (f) f(); }); }
+function closePops() { $$(".fpop").forEach(e => { const f = e._onClose; e._onClose = null; if (e._anchor) { e._anchor.removeAttribute("aria-expanded"); e._anchor.classList.remove("menu-on"); } e.remove(); if (f) f(); }); }
 document.addEventListener("mousedown", e => { const p = $(".fpop"); if (!p || e.target.closest(".fpop")) return; if (p._anchor && p._anchor.contains(e.target)) return; closePops(); });   // its own button toggles it (on click)
 document.addEventListener("keydown", e => { if (e.key === "Escape" && $(".fpop")) closePops(); });
 document.addEventListener("keydown", e => {   // the student's page: Enter finishes the grade; Ctrl+Enter adds the note
@@ -4741,7 +4741,7 @@ function act(b) {
       return popover(b, `<div class="fx-fpop"><b>Filter</b>${list.map(([k, l, h]) => `<label class="check"><input type="checkbox" data-fxf="${k}"${ui.fxOff[k] ? " checked" : ""}><span>${esc(l)}${h ? `<small>${esc(h)}</small>` : ""}</span></label>`).join("")}
         <button type="button" class="link" data-fxclear${list.some(([k]) => ui.fxOff[k]) ? "" : " hidden"}>Clear Filters</button></div>`,
         pop => { pop.addEventListener("change", ev => { const k = ev.target.dataset.fxf; if (!k) return; if (ev.target.checked) ui.fxOff[k] = true; else delete ui.fxOff[k]; pop.querySelector("[data-fxclear]").hidden = !list.some(([x]) => ui.fxOff[x]);
-            pop.remove(); render(); document.body.appendChild(pop); pop._anchor = $("#view .fx-filt"); if (pop._anchor) pop._anchor.setAttribute("aria-expanded", "true"); });   // the menu stays open while you tick
+            pop.remove(); render(); document.body.appendChild(pop); pop._anchor = $("#view .fx-filt"); if (pop._anchor) { pop._anchor.setAttribute("aria-expanded", "true"); pop._anchor.classList.add("menu-on"); } });   // the menu stays open while you tick
           pop.addEventListener("click", ev => { if (!ev.target.closest("[data-fxclear]")) return; list.forEach(([k]) => delete ui.fxOff[k]); closePops(); render(); }); }, "dd-pop");
     }
     case "fx-menu": {

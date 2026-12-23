@@ -70,10 +70,14 @@
 %  Changes in v2.13:
 %    - Before the points table can be filled in (the first run), a table of the
 %      same height stands in for it, so the pages break as they will in the end.
+%  Changes in v2.14:
+%    * \PageMargins{top}{right}{bottom}{left} sets the page's margins, from
+%      its edges to the text (the header and footer are inside them). The
+%      cover follows them, starting half an inch higher, as before.
 % ============================================================================
 
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesClass{course}[2026/12/22 v2.13 course handout/assignment/exam/quiz class]
+\ProvidesClass{course}[2026/12/23 v2.14 course handout/assignment/exam/quiz class]
 
 % ---- switches (defined first so the class options can set them) ------------
 \newif\ifshowstudentinfo
@@ -242,9 +246,20 @@
 % ---- blank space at the top of every page, for scanner codes ---------------
 % Use in the preamble, e.g. \SetScanMargin{1.5cm}.
 \newlength{\CT@scan}
+% The margins: \PageMargins{4.4cm}{2.5cm}{2.5cm}{2.5cm} is top, right, bottom,
+% left. Use in the preamble.
+\newlength{\CT@mt}\setlength{\CT@mt}{1.75in}
+\newlength{\CT@mr}\setlength{\CT@mr}{1in}
+\newlength{\CT@mb}\setlength{\CT@mb}{1in}
+\newlength{\CT@ml}\setlength{\CT@ml}{1in}
+\newcommand{\PageMargins}[4]{%
+  \setlength{\CT@mt}{#1}\setlength{\CT@mr}{#2}\setlength{\CT@mb}{#3}\setlength{\CT@ml}{#4}%
+  \geometry{top=\dimexpr\CT@mt+\CT@scan\relax, right=\CT@mr, bottom=\CT@mb, left=\CT@ml}%
+  \AtBeginDocument{\setlength{\headwidth}{\textwidth}}% (the header and footer: as wide as the text)
+}
 \newcommand{\SetScanMargin}[1]{%
   \setlength{\CT@scan}{#1}%
-  \geometry{top=\dimexpr1.75in+#1\relax}%
+  \geometry{top=\dimexpr\CT@mt+#1\relax}%
 }
 
 % ============================================================================
@@ -472,7 +487,7 @@
 % second page, shorten \CoverInstructionsList.
 \newcommand{\MakeCoverPage}{%
   \thispagestyle{empty}
-  \newgeometry{margin=1in, top=\dimexpr1.25in+\CT@scan\relax, footskip=0.5in}%
+  \newgeometry{left=\CT@ml, right=\CT@mr, bottom=\CT@mb, top=\dimexpr\CT@mt-0.5in+\CT@scan\relax, footskip=0.5in}%
   \begin{center}
 
   \vspace*{0pt}

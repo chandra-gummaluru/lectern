@@ -151,8 +151,8 @@ def main():
         page.select_option(X + "#set-ver-n", "2"); page.wait_for_timeout(400)
         assert "2 versions" in page.inner_text(X + ".sd-stats") and page.locator(X + "#ver-sel").count() == 1
         page.uncheck(X + "#set-pnum"); page.wait_for_timeout(300)
-        page.fill(X + "input[data-set='topSpace']", "1"); page.keyboard.press("Tab"); page.wait_for_timeout(300)
-        assert page.locator(X + ".top-space-pv").count() == 1
+        page.fill(X + "[data-mg='l']", "3"); page.keyboard.press("Tab"); page.wait_for_timeout(300)
+        assert not page.locator(X + ".sd-settings h3").count(), "one section, no headings"
         assert not page.locator(X + ".sd-settings input[data-set='duration'], " + X + ".sd-settings input[data-set='target']").count(), "the duration is edited on the cover"
         rough = lambda: sum(1 for x in page.evaluate("Lectern.tools ? [] : []") or [])
         assert not page.locator(X + ".sd-settings [data-act='rough-end']").count(), "a rough-work page is added from the bottom of the page, like a page break"
@@ -169,7 +169,7 @@ def main():
         page.click(X + ".sd-dd"); page.click(".fpop .kind-menu [data-v='exam']"); page.wait_for_timeout(400)
         page.keyboard.press("Control+s"); page.wait_for_timeout(2500)
         S = exam()["settings"]
-        assert S["versions"] == 2 and S["pageNumbers"] is False and S["topSpace"] == 1 and S["layout"] == "exam" and "\\R" in S["macros"], S
+        assert S["versions"] == 2 and S["pageNumbers"] is False and S["margins"] == {"t": 4.445, "r": 2.54, "b": 2.54, "l": 3} and S["layout"] == "exam" and "\\R" in S["macros"], S
         b.close()
     assert not errors, errors
     print("flow_examui: OK")

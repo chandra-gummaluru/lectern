@@ -27,7 +27,7 @@ from server.autograde import grade, layout, report, scan  # noqa: E402
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BUILDER = os.path.join(ROOT, "tools", "exam-builder.html")
 NAMES = ["LET", "num", "fmtNum", "TOKEN", "isQ", "levelOf", "LEVEL_NAME", "nodePoints", "variantFor", "numbering", "KINDS", "layoutOf", "assignment", "handout", "braced", "findEnv", "paras", "calloutTex", "paraTex", "texEsc", "ptsTex", "cm",
-         "examSlug", "pts", "scanning", "scanReady", "spaced", "scanId", "scanCode", "spaceTex", "solutionTex", "markingTex", "itemize", "widestRow",
+         "examSlug", "pts", "scanning", "scanReady", "MARGINS", "marginMin", "marginMax", "marginsOf", "spaced", "scanId", "scanCode", "spaceTex", "solutionTex", "markingTex", "itemize", "widestRow",
          "boxSizeTex", "studentInfoTex", "pgm", "cellCount", "cellItems", "cellGiven", "TBL_W", "compTex", "bodyTex", "choicesTex", "nodeTex", "genTex"]
 
 
@@ -68,7 +68,7 @@ def make_exam():
         "format": "exam-builder/2",
         "settings": {"title": "Midterm", "courseCode": "CSC258", "courseName": "", "term": "Fall 2026", "instructors": "", "date": "",
                      "duration": "", "university": "University of Toronto", "department": "", "target": 0, "versions": 2,
-                     "topSpace": 0, "pageNumbers": True, "macros": "", "preamble": "", "layout": "exam", "instructions": "",
+                     "margins": None, "pageNumbers": True, "macros": "", "preamble": "", "layout": "exam", "instructions": "",
                      "link": "", "scan": True},
         "cover": {"on": True, "pointsTable": True, "scoreRow": True, "instructionsOn": False, "goodLuck": False, "aids": "", "instructions": "",
                   "fields": [{"id": "f1", "label": "Last Name", "type": "boxes", "count": 16, "beside": False},

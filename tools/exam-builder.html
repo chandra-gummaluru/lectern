@@ -1373,17 +1373,13 @@ button.ic.trash:hover:not(:disabled), button.ic.x:hover:not(:disabled), button.c
 .fl-row.gone .fl-txt b { text-decoration: line-through; }
 .fl-msg { margin: 0 0 12px; font-size: 12.5px; color: var(--ink-3); }
 .fl-msg.err { color: var(--danger); }
-/* LaTeX boxes: no resize handle; they grow with what's in them (fitCode), and long lines scroll rather than break. */
-.sd-body .sd-code { min-height: 34px; padding: 7px 9px; font-size: 12.5px; line-height: 1.45; resize: none; overflow-y: hidden; white-space: pre; overflow-x: auto; scrollbar-width: thin; }
 .sd-two select { width: 100% !important; }
 /* The preamble's packages: a row each (its name, its options, what it's for), clicked to change it */
-.pk-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 2px; }
-.pk-add { display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 10px 0 7px; border: 1px dashed var(--accent); border-radius: 7px; background: transparent; color: var(--accent); font: 600 12.5px var(--font-ui); cursor: pointer; }
+.pk-add { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 52px; padding: 0 12px; border: 1px dashed var(--accent); border-radius: 8px; background: transparent; color: var(--accent); font: 600 13px var(--font-ui); cursor: pointer; }
 .pk-add:hover { background: var(--accent-bg); }
 .pk-add svg { width: 14px; height: 14px; }
-.pk-list { border: 1px solid var(--line); border-radius: 8px; background: var(--field); overflow: hidden; }
-.pk-row { display: flex; align-items: center; border-top: 1px solid var(--line); }
-.pk-row:first-child { border-top: 0; }
+.pk-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(215px, 1fr)); gap: 8px; padding: 12px; }
+.pk-row { display: flex; align-items: center; min-width: 0; border: 1px solid var(--line); border-radius: 8px; background: var(--bar); overflow: hidden; }
 .pk-row:hover, .pk-row:focus-within { background: var(--accent-bg); }
 .pk-main { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 1px 8px; padding: 7px 4px 7px 11px; border: 0; background: transparent; color: var(--ink); text-align: left; cursor: pointer; }
 .pk-main b { font: 600 13px var(--font-ui); overflow-wrap: anywhere; }
@@ -1394,7 +1390,29 @@ button.ic.trash:hover:not(:disabled), button.ic.x:hover:not(:disabled), button.c
 .pk-x:hover { color: var(--danger); background: var(--danger-bg); }
 .pk-x svg { width: 14px; height: 14px; }
 @media (hover: none) { .pk-x { opacity: 1; } }
-.pk-none { margin: 0; padding: 9px 11px; font-size: 12.5px; color: var(--ink-3); }
+.pk-none { margin: 0; padding: 0 14px 12px; font-size: 12.5px; color: var(--ink-3); }
+/* The LaTeX, above the first page: a frame each for the packages, the preamble and the macros */
+.lxset { max-width: calc(21.59cm * var(--zoom)); margin: 0 auto 22px; display: grid; gap: 8px; }
+.lxset[hidden] { display: none; }
+.lxbox { min-width: 0; border: 1px solid var(--line); border-radius: 8px; background: var(--bar); box-shadow: 0 1px 3px rgb(0 0 0 / .05); overflow: hidden; }
+.lxbox.open .ltx-t { border-bottom: 1px solid var(--line); }
+.ltx-t { width: 100%; box-sizing: border-box; display: flex; align-items: center; gap: 9px; height: 40px; padding: 0 14px 0 12px; border: 0; background: transparent; color: var(--ink); text-align: left; cursor: pointer; }
+.ltx-t:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 8px; }
+.ltx-t svg { flex: none; width: 15px; height: 15px; color: var(--ink-3); }
+.lxbox.open .ltx-t svg { transform: rotate(90deg); }
+.ltx-t b { font: 600 13.5px var(--font-ui); }
+.ltx-n { font: 12.5px var(--font-ui); color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ltx-b { background: color-mix(in srgb, var(--bg) 22%, var(--bar)); }
+.ltx-code { display: flex; max-height: 440px; overflow: auto; font: 13px/1.65 var(--font-mono); scrollbar-width: thin; }
+.ltx-gut { position: sticky; left: 0; z-index: 1; flex: none; box-sizing: border-box; width: 46px; height: max-content; min-height: 100%; padding: 10px 12px 10px 0; background: color-mix(in srgb, var(--bg) 22%, var(--bar)); color: color-mix(in srgb, var(--ink-3) 75%, var(--bar)); text-align: right; white-space: pre; user-select: none; }
+.ltx-in { position: relative; flex: 1 0 auto; height: max-content; }
+.ltx-in pre { min-height: 1.65em; margin: 0; padding: 10px 16px 10px 4px; font: inherit; white-space: pre; tab-size: 2; color: var(--ink); }
+.ltx-in textarea { position: absolute; inset: 0; width: 100%; height: 100%; box-sizing: border-box; margin: 0; padding: 10px 16px 10px 4px; border: 0; background: transparent; color: transparent; caret-color: var(--ink); font: inherit; white-space: pre; tab-size: 2; overflow: hidden; resize: none; outline: none; }
+.ltx-in textarea::placeholder { color: var(--ink-3); }
+.ltx-in b { font-weight: inherit; color: var(--accent); }
+.ltx-in i { font-style: normal; color: var(--ink-3); }
+.ltx-in u { text-decoration: none; color: #2a62ad; }
+:root[data-theme="dark"] .ltx-in u { color: #8ab4f0; }
 .fpop.pkpop { width: 300px; box-sizing: border-box; }
 .pkpop [hidden] { display: none !important; }
 .pk-some { display: flex; flex-wrap: wrap; gap: 5px; }
@@ -2543,8 +2561,8 @@ function busy(p) {
   return p;
 }
 function editingNow() {
-  const a = document.activeElement, sheet = $("#sheet");
-  return ui.output === "edit" && (!!ui.sel || !!(a && sheet && sheet.contains(a)));
+  const a = document.activeElement, sheet = $("#sheet"), pop = $(".fpop");
+  return ui.output === "edit" && (!!ui.sel || !!(a && sheet && sheet.contains(a)) || !!(a && a.matches("#lxbox textarea")) || !!(pop && pop._anchor && pop._anchor.closest("#lxbox")));
 }
 function busyShow() {
   clearTimeout(BUSY.timer);
@@ -2564,7 +2582,7 @@ function coverSet(on) {
   if (COVER.on === on) return;
   COVER.on = on; clearTimeout(COVER.timer); clearTimeout(COVER.cap); COVER.timer = 0;
   $(".shell").classList.toggle("compiling", on);
-  ["#sheet", "#qbar", ".addbar"].forEach(q => { $(q).inert = on; });
+  ["#sheet", "#qbar", "#lxbox", ".addbar"].forEach(q => { $(q).inert = on; });
   if (on) { const pop = $(".fpop"); if (pop && !(pop._anchor && pop._anchor.closest(".eb-side"))) closePops(); $(".eb-cover-in").innerHTML = COVER_IN; COVER.cap = setTimeout(() => { COVER.gaveUp = true; coverSet(false); }, 60000); }
   else $(".eb-cover-in").innerHTML = "";
   coverLock(); busyShow();
@@ -3062,7 +3080,7 @@ function render(opts = {}) {
   if (ui.sel && ui.sel !== "cover" && selIndex() < 0) { ui.sel = null; ui.path = ""; }
   if (ui.sel && ui.sel !== "cover" && (!isQ(itemById(ui.sel)) || !nodeAt(itemById(ui.sel), ui.path))) ui.path = "";
   if (!$("#sheet")) stage.innerHTML = `<div class="shell"><aside class="eb-side" id="side" aria-label="The exam"></aside>
-    <section class="ed-col"><div class="qstrip qbar" id="qbar" contenteditable="false" aria-label="Formatting and the selected question"></div><div class="ed-paper" id="sheet"></div><div class="addbar"></div>${COVER_HTML}</section></div>`;
+    <section class="ed-col"><div class="qstrip qbar" id="qbar" contenteditable="false" aria-label="Formatting and the selected question"></div><div class="lxset" id="lxbox"></div><div class="ed-paper" id="sheet"></div><div class="addbar"></div>${COVER_HTML}</section></div>`;
   closePops();
   { const ab = $(".addbar"), k = layoutOf(); if (ab.dataset.k !== k) { ab.dataset.k = k; ab.innerHTML = addbarHTML(); } }
   $(".addbar").hidden = !editing;
@@ -3079,6 +3097,7 @@ function render(opts = {}) {
     $$("#sheet input, #sheet textarea, #sheet select").forEach(e => { e.readOnly = true; e.tabIndex = -1; });
     $$("#sheet button").forEach(e => { e.tabIndex = -1; });
   } else $$("#sheet .ed.ro [contenteditable]").forEach(e => e.setAttribute("contenteditable", "false"));   // figures and code inside read-only text
+  drawTexBox();
   if (!opts.keepSide) drawSide();   // (not while you're leaving one of its fields: the click that did it would be lost)
   window.scrollTo(0, y);
   placeToolbar();
@@ -3170,11 +3189,55 @@ function preambleHTML() {
     const lib = r.cmd === "usetikzlibrary", what = lib ? r.names.join(", ") : [...new Set(r.names.map(n => PKG_WHAT[n]).filter(Boolean))].join(", ");
     return `<div class="pk-row"><button type="button" class="pk-main" data-act="pk-edit" data-v="${i}" title="${esc(r.line.trim())}"><b>${lib ? "TikZ libraries" : esc(r.names.join(", "))}</b>${r.opts ? `<i>${esc(r.opts)}</i>` : ""}${what ? `<small>${esc(what)}</small>` : ""}</button><button type="button" class="pk-x" data-act="pk-rm" data-v="${i}" title="Remove" aria-label="Remove ${lib ? "the TikZ libraries" : esc(r.names.join(", "))}">${pic("x")}</button></div>`;
   };
-  return `<div class="sd-f"><div class="pk-head"><span class="sd-l">Packages</span><button type="button" class="pk-add" data-act="pk-add" aria-haspopup="dialog">${pic("plus")}Add a Package</button></div>
-      <div class="pk-list">${rows.map(row).join("") || `<p class="pk-none">None added. Maths, tables, code and TikZ work without any.</p>`}</div></div>
-    <label class="sd-f"><span class="sd-l">Other LaTeX</span><textarea class="sp-code sd-code" id="sd-rest" rows="${Math.min(14, Math.max(1, rest.length))}" wrap="off" spellcheck="false" placeholder="Settings and definitions for the preamble">${esc(rest.join("\n"))}</textarea></label>`;
+  return `<div class="pk-list">${rows.map(row).join("")}<button type="button" class="pk-add" data-act="pk-add" aria-haspopup="dialog">${pic("plus")}Add a Package</button></div>
+    ${rows.length ? "" : `<p class="pk-none">Maths, tables, code and TikZ work without adding any.</p>`}`;
 }
-function drawPreamble() { const el = $("#sd-pre"); if (!el) return; el.innerHTML = preambleHTML(); $$(".sd-code", el).forEach(t => { if (codeSizer) codeSizer.observe(t); fitCode(t); }); }
+// ── The LaTeX, above the first page (in Edit: it isn't printed) ──
+// Three frames, each folded to a line that says what's in it, or open: the packages, the rest of the preamble, the macros.
+const LXFRAMES = [["packages", "Packages"], ["preamble", "Preamble"], ["macros", "Macros"]];
+ui.lx = (() => { try { return JSON.parse(localStorage.getItem("exam-builder.latex") || "{}") || {}; } catch (_) { return {}; } })();   // which are open
+const lxCode = tab => (tab === "macros" ? String(model.settings.macros || "") : splitPreamble(model.settings.preamble).rest.join("\n"));
+// LaTeX, coloured: comments grey, commands gold, #1 blue.
+const lxPaint = src => src.replace(/\\(?:[A-Za-z@]+|.)|#\d|%.*|[^\\#%]+|[^]/g, x => (x[0] === "%" ? `<i>${esc(x)}</i>` : x[0] === "\\" && x.length > 1 ? `<b>${esc(x)}</b>` : /^#\d$/.test(x) ? `<u>${x}</u>` : esc(x)));
+function lxNote(k) {
+  const many = (n, w) => (n ? `${n} ${w}${n === 1 ? "" : "s"}` : "None"), { rows, rest } = splitPreamble(model.settings.preamble);
+  if (k === "packages") return rows.map(r => (r.cmd === "usetikzlibrary" ? "TikZ libraries" : r.names.join(", "))).join(", ") || "None";
+  if (k === "preamble") return many(rest.length, "line");
+  return many((String(model.settings.macros || "").match(/^\s*\\(?:(?:re)?newcommand|providecommand|DeclareMathOperator|def)\b/gm) || []).length, "macro");
+}
+// (The frames' heads are kept, not drawn again, so a click on one isn't lost when leaving the code redraws what's in it.)
+function drawTexBox() {
+  const set = $("#lxbox"); if (!set) return;
+  set.hidden = ui.output !== "edit"; if (set.hidden) return;
+  if (!set.children.length) set.innerHTML = LXFRAMES.map(([k, l]) => `<section class="lxbox" data-lx="${k}"><button type="button" class="ltx-t" data-act="ltx-tog" data-v="${k}">${svg("right")}<b>${l}</b><span class="ltx-n"></span></button><div class="ltx-b"></div></section>`).join("");
+  LXFRAMES.forEach(([k]) => drawFrame(k));
+}
+function drawFrame(k) {
+  const el = $(`#lxbox [data-lx="${k}"]`), open = !!ui.lx[k], body = $(".ltx-b", el), ta = $("textarea", body);
+  el.classList.toggle("open", open); $(".ltx-t", el).setAttribute("aria-expanded", open); $(".ltx-n", el).textContent = lxNote(k);
+  if (!open) { body.innerHTML = ""; return; }
+  if (k === "packages") { body.innerHTML = preambleHTML(); return; }
+  const code = lxCode(k), mac = k === "macros";
+  if (ta && ta.value === code) { ta._was = null; return; }   // as it is, with the cursor where it was
+  body.innerHTML = `<div class="ltx-code"><div class="ltx-gut" aria-hidden="true"></div><div class="ltx-in"><pre aria-hidden="true"></pre><textarea ${mac ? 'data-set="macros"' : 'id="sd-rest"'} spellcheck="false" autocapitalize="off" wrap="off" aria-label="${mac ? "Macros" : "Preamble"}" placeholder="${mac ? "\\newcommand lines, also used on the page" : "Settings and definitions, e.g. \\tikzset{…}"}"></textarea></div></div>`;
+  const t = $("textarea", body); t.value = code; lxFit(t);
+}
+// The code behind the text box, coloured, and its line numbers. (The box itself is see-through, and as big as its code.)
+function lxFit(t) {
+  t.previousElementSibling.innerHTML = lxPaint(t.value) + "\n";
+  t.closest(".ltx-code").firstElementChild.textContent = t.value.split("\n").map((_, i) => i + 1).join("\n");
+  const el = t.closest("[data-lx]"); $(".ltx-n", el).textContent = lxNote(el.dataset.lx);
+}
+// Back at the start of a line after a long one: the code scrolls back too, out from under the line numbers.
+const lxHome = t => { const at = t.selectionStart, col = at - (t.value.lastIndexOf("\n", at - 1) + 1); if (col < 30) t.closest(".ltx-code").scrollLeft = 0; };
+["input", "keyup"].forEach(k => stage.addEventListener(k, e => { if (e.target.matches && e.target.matches("#lxbox textarea")) lxHome(e.target); }));
+const lxKeep = () => { try { localStorage.setItem("exam-builder.latex", JSON.stringify(ui.lx)); } catch (_) {} };
+stage.addEventListener("keydown", e => {
+  const t = e.target; if (!t.matches || !t.matches("#lxbox textarea")) return;
+  if (e.key === "Tab" && !e.shiftKey) { e.preventDefault(); document.execCommand("insertText", false, "  "); }
+  if (e.key === "Escape") t.blur();
+});
+stage.addEventListener("focusout", e => { if (e.target.matches && e.target.matches("#lxbox textarea")) setTimeout(busyShow); });   // (what's still compiling is covered now)
 const setPackages = p => change(() => { model.settings.preamble = joinPreamble(p); });
 // Adding a package or TikZ library (i null), or changing a row. What's typed counts when it closes; Esc leaves it as it was.
 function pkgPop(anchor, i) {
@@ -3216,11 +3279,11 @@ function pkgPop(anchor, i) {
 stage.addEventListener("input", e => {
   const t = e.target; if (t.id !== "sd-rest") return;
   t._was = t._was || splitPreamble(model.settings.preamble);
-  noteTyping(); fitCode(t);
+  noteTyping();
   model.settings.preamble = joinPreamble(withRest(t._was, t.value ? t.value.split("\n") : []));
-  refreshDerived();
+  lxFit(t); refreshDerived();
 });
-stage.addEventListener("change", e => { if (e.target.id !== "sd-rest") return; drawPreamble(); preSettle(); fillPreviews(); schedulePaginate(); });
+stage.addEventListener("change", e => { if (e.target.id !== "sd-rest") return; drawTexBox(); preSettle(); fillPreviews(); schedulePaginate(); });
 function settingsHTML() {
   const S = model.settings, lay = layoutOf(), N = S.versions;
   const tick = (attrs, on, label, line) => `<label class="sd-tick"><input type="checkbox" ${attrs}${on ? " checked" : ""}><b>${label}</b><small>${line}</small></label>`;
@@ -3233,9 +3296,6 @@ function settingsHTML() {
     ${tick(`id="set-pnum"`, S.pageNumbers, "Page numbers", "“Page 2 of 5” at the foot of each page")}
     <label class="sd-f"><span class="sd-l">Space at the top of each page</span><span class="sd-unit"><input type="number" min="0" max="5" step="0.5" data-set="topSpace" value="${esc(num(S.topSpace))}" aria-label="Space at the top of each page, in centimetres"><span>cm</span></span><span class="sd-help">Blank, above the header: for stapling, or a scanner's codes</span></label>
     ${lay === "handout" ? "" : `<p class="sd-help">Marking from scans: on the evaluation's page, in Scripts and Scans.</p>`}
-    <h3 class="sd-h">LaTeX</h3>
-    <div id="sd-pre">${preambleHTML()}</div>
-    <label class="sd-f"><span class="sd-l">Macros</span><textarea class="sp-code sd-code" rows="${Math.min(14, String(S.macros || "").split("\n").length)}" wrap="off" spellcheck="false" data-set="macros" placeholder="\\newcommand lines, also used on the page">${esc(S.macros)}</textarea></label>
     <h3 class="sd-h">The File</h3>
     <p class="sd-help">Replace this script with an exam.json, or a .zip of an exam's folder (its exam.json and figures), from your computer. Save to keep it; Undo brings back the script.</p>
     <button type="button" class="sd-up" data-act="up-json">${svg("upload")}Upload JSON or ZIP</button><input type="file" id="sd-json" accept=".json,.zip,application/json,application/zip" hidden>`;
@@ -3251,22 +3311,7 @@ function drawSide() {
     ${sec("outline", "Outline", "", `<div id="sd-outline">${outlineHTML()}</div>`, "sd-ometa")}
     ${sec("files", "Files", filesMeta(), filesHTML(), "sd-fmeta")}`;
   if (O.files) loadFiles();
-  $$(".sd-code", el).forEach(t => { if (codeSizer) codeSizer.observe(t); fitCode(t); });
   sideDerived();
-}
-// A LaTeX box in the settings: as tall as its lines (at most about fourteen, then it scrolls), its scroll bar allowed for.
-// One drawn while the builder is hidden (opening it with Exam Settings open) can't be measured: it's fitted when it
-// shows (codeSizer), as it is if its width changes.
-const codeSizer = typeof ResizeObserver === "function" ? new ResizeObserver(es => es.forEach(({ target: t }) => {
-  if (!t.isConnected) return codeSizer.unobserve(t);
-  if (t.clientWidth && t._fitW !== t.clientWidth) fitCode(t);
-})) : null;
-function fitCode(t) {
-  if (!t.clientWidth) return;   // hidden: codeSizer fits it when it shows
-  t._fitW = t.clientWidth;
-  t.style.height = "auto";
-  const h = t.scrollHeight + (t.offsetHeight - t.clientHeight), max = 280;
-  t.style.height = `${Math.min(h, max)}px`; t.style.overflowY = h > max ? "auto" : "hidden";
 }
 // What changes as you type (the marks, the outline's text and warnings), without redrawing the settings being typed in.
 function sideDerived() {
@@ -4257,9 +4302,9 @@ stage.addEventListener("focusout", e => {   // a tag typed but not yet added is 
 // The settings page: changes apply as you type.
 stage.addEventListener("input", e => {
   const t = e.target, k = t.dataset && t.dataset.set; if (!k) return;
-  noteTyping(); if (t.classList.contains("sd-code")) fitCode(t);
+  noteTyping();
   model.settings[k] = t.type === "checkbox" ? t.checked : t.type === "number" ? num(t.value) : t.value;
-  if (k === "macros") MACROS = parseMacros(model.settings.macros);
+  if (k === "macros") { MACROS = parseMacros(model.settings.macros); lxFit(t); }
   if (t.type === "text") $$(`#sheet .ed.plain[data-item="settings"][data-f="${k}"]`).forEach(o => { o.textContent = t.value; });
   refreshDerived();
 });
@@ -4407,6 +4452,7 @@ function act(b, e) {
     case "ed-version": ui.version = +b.dataset.v; return render();
     case "ed-output": case "view": ui.output = b.dataset.v; return render();
     case "m-kind": return kindMenu(b);
+    case "ltx-tog": { const k = b.dataset.v; ui.lx[k] = !ui.lx[k]; lxKeep(); drawFrame(k); const t = ui.lx[k] && $(`#lxbox [data-lx="${k}"] textarea`); if (t) t.focus({ preventScroll: true }); return; }
     case "pk-add": return pkgPop(b, null);
     case "pk-edit": return pkgPop(b, +b.dataset.v);
     case "pk-rm": { const p = splitPreamble(model.settings.preamble), [r] = p.rows.splice(+b.dataset.v, 1); if (!r) return; setPackages(p); return toast(`${r.cmd === "usetikzlibrary" ? "TikZ libraries" : r.names.join(", ")} removed.`, true); }

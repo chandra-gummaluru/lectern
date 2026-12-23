@@ -157,7 +157,7 @@ def main():
         rough = lambda: sum(1 for x in page.evaluate("Lectern.tools ? [] : []") or [])
         assert not page.locator(X + ".sd-settings [data-act='rough-end']").count(), "a rough-work page is added from the bottom of the page, like a page break"
         assert "on the evaluation's page" in page.inner_text(X + ".sd-settings"), "marking from scans is ticked on the evaluation's page"
-        page.fill(X + "textarea[data-set='macros']", "\\newcommand{\\R}{\\mathbb{R}}"); page.wait_for_timeout(300)
+        page.click(X + "[data-act='ltx-tog'][data-v='macros']"); page.fill(X + "textarea[data-set='macros']", "\\newcommand{\\R}{\\mathbb{R}}"); page.wait_for_timeout(300)
         page.screenshot(path=f"{OUT}/225-exam-settings.png")
         assert page.inner_text(X + ".sd-dd").strip() == "Test"
         page.click(X + ".sd-dd"); page.wait_for_selector(".fpop .kind-menu"); page.screenshot(path=f"{OUT}/225b-exam-kind.png")
